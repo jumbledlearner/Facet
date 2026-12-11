@@ -1,12 +1,12 @@
 // Case Spotter service worker: makes the app open and run offline.
 // Bump VERSION whenever you change app files, so phones pick up the new copy.
-const VERSION = 'cs-v13';
+const VERSION = 'cs-v14';
 const SHELL = ['./', 'index.html', 'app-shim.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'maskable-512.png'];
 const CDN = ['https://esm.sh/'];   // the Bluetooth library and its dependencies (versioned, so cache-first is safe)
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))
@@ -28,11 +28,24 @@ self.addEventListener('fetch', e => {
   }
   if (url.origin !== location.origin) return;
 
-  // app files: serve the cached copy straight away, refresh it in the background
+  // the page itself: always try the network first so updates show on the next open; cached copy when offline
+  if (req.mode === 'navigate') {
+    e.respondWith(caches.open(VERSION).then(async c => {
+      try {
+        const res = await fetch(req, { cache: 'no-cache' });
+        if (res.ok) c.put('index.html', res.clone());
+        return res;
+      } catch (err) {
+        return (await c.match('index.html')) || new Response('Offline', { status: 503 });
+      }
+    }));
+    return;
+  }
+
+  // other app files: serve the cached copy straight away, refresh it in the background
   e.respondWith(caches.open(VERSION).then(async c => {
-    const key = req.mode === 'navigate' ? 'index.html' : req;
-    const hit = await c.match(key, { ignoreSearch: req.mode === 'navigate' });
-    const net = fetch(req).then(res => { if (res.ok) c.put(key, res.clone()); return res; }).catch(() => null);
+    const hit = await c.match(req);
+    const net = fetch(req, { cache: 'no-cache' }).then(res => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => null);
     if (hit) { e.waitUntil(net); return hit; }
     return (await net) || new Response('Offline', { status: 503 });
   }));

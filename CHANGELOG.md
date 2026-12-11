@@ -2,6 +2,9 @@
 
 Facet is the phone app version of Case Spotter, a smart-cube timer and trainer. Newest changes first.
 
+## 1.12.1 (11 Dec 2026)
+- Updates reach your phone faster: the app now loads the newest version whenever you're online, and checks for updates each time you come back to it. Offline it still opens the last saved copy.
+
 ## 1.12 (11 Dec 2026)
 - Move tracker in training: each move of your alg turns green as you do it, and the first quarter of a double turn shows amber.
 - A wrong turn shows a red "Wrong turn. Undo: …" line with the exact turns to get back, and it clears when you're back on track. It also works in from-memory attempts, without revealing the alg.

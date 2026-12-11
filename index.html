@@ -1992,7 +1992,7 @@ let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('installBtn').hidden=false; });
 addEventListener('appinstalled',()=>{ installEvt=null; $('installBtn').hidden=true; });
 $('installBtn').onclick=async()=>{ if(!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt=null; $('installBtn').hidden=true; };
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW',e));
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible') r.update().catch(()=>{});});}).catch(e=>console.warn('SW',e));
 try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
 SDK&&SDK.preload();   // fetch the Bluetooth library now so Connect is instant and it's cached for offline
 if(!navigator.bluetooth){ $('dev').textContent='No Web Bluetooth here: open this in Chrome.'; $('connBtn').disabled=true; }
