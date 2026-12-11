@@ -161,6 +161,8 @@ textarea{width:100%;min-height:80px;background:var(--panel2);color:var(--ink);bo
 .sm-alg .d{color:#555c66}.sm-alg .c{color:#fff;text-decoration:underline;text-underline-offset:6px}.sm-alg .r{color:#b9bec7}
 .sm-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.sm-btns .k{font-size:11px;opacity:.7;margin-left:4px}
 .sm-msg{font-size:14px;margin:6px 0 0}
+.sm-alg .g{color:var(--grn)}.sm-alg .h{color:var(--amb)}
+.sm-undo{min-height:22px;font-size:15px;margin-top:4px}.sm-undo .undo{color:var(--red);font-weight:700}
 .sm-q{list-style:none;margin:0;padding:0;font-size:13px}.sm-q li{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:6px}
 .sm-q li.cur{background:var(--panel2)}.sm-q .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sm-q .t{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
@@ -393,7 +395,7 @@ body.focus .smart{border:0;padding:0}
 <script src="app-shim.js"></script>
 <script>
 {
-// Case Spotter 1.11
+// Case Spotter 1.12
 // Cube engine: cubies with integer rotation matrices. Coords: x=R, y=U, z=F.
 const Engine = (() => {
   const I = [1,0,0,0,1,0,0,0,1];
@@ -1218,6 +1220,36 @@ function smartResult(rows){ if(!smartAtt||!smartOn()) return; const r=rows.find(
     else { c.stage='learn'; c.good=0; c.box=0; smartMsg='Not remembered, so it goes back to Learn.'; } }
   else { if(!clean){ c.due=Date.now(); smartMsg='A bit shaky: it will be checked again next.'; } else smartMsg='Clean.'; }
   smartMsg=caseTitle(r.key,data.algs[algKeyFor(r.key)])+': '+smartMsg; smartAtt.done=true; }
+// ---------- alg tracker: each move turns green as you do it; a wrong turn shows how to undo it ----------
+// It compares where the pieces are, so a U to line the case up first, holding the cube from another side
+// (any y), or a slice move reported as two face turns all still count as on track.
+let trk=null, undoT=null;
+function trackStart(alg,S0){ trk=null; let toks; try{ toks=Engine.parse(alg); }catch(e){ return; } if(!toks.length) return;
+  const tracks=[];
+  for(let n=0;n<4;n++) for(const auf of ['','U','U2',"U'"]){ const pre=('y '.repeat(n)+auf).trim(); let seq;
+    try{ seq=Trainer.faceTurns(Engine.parse((pre+' '+alg).trim())); }catch(e){ continue; }
+    const st=[Engine.clone(S0)], half=[], c=Engine.clone(S0);
+    for(const m of seq){ if(m.q===2){ const a=Engine.clone(c); Engine.apply(a,{face:m.face,q:1}); const b=Engine.clone(c); Engine.apply(b,{face:m.face,q:-1}); half.push([a,b]); } else half.push(null); Engine.apply(c,m); st.push(Engine.clone(c)); }
+    const ends=toks.map((_,i)=>Trainer.faceTurns(Engine.parse((pre+' '+toks.slice(0,i+1).map(t=>t.label).join(' ')).trim())).length);
+    tracks.push({n,auf,st,half,ends,pre:pre?Trainer.faceTurns(Engine.parse(pre)).length:0}); }
+  trk={alg,toks,tracks,best:tracks[0],k:0,half:false,off:[]}; drawTrack(); }
+function trackMove(m){ if(!trk) return; let bt=null, bk=-1;
+  for(const t of trk.tracks) for(let j=t.st.length-1;j>=0;j--) if(Engine.sameState(cube,t.st[j])){ if(j>bk||(j===bk&&t===trk.best)){ bk=j; bt=t; } break; }
+  if(bt){ if(bk>0||trk.k===0) trk.best=bt; trk.k=bk; trk.half=false; trk.off=[]; }
+  else { const t=trk.best, h=t.half[trk.k];
+    if(!trk.off.length&&h&&(Engine.sameState(cube,h[0])||Engine.sameState(cube,h[1]))) trk.half=true;
+    else { const top=trk.off[trk.off.length-1]; if(top&&top.face===m.face&&top.q===-m.q) trk.off.pop(); else trk.off.push({face:m.face,q:m.q}); } }
+  drawTrack(); }
+function trackHTML(){ const t=trk.best, k=trk.k; let cur=-1;
+  const auf=t.auf&&k>=t.pre?`<span class="g" title="Lined up the case first">(${esc(t.auf)})</span> `:'';
+  return auf+trk.toks.map((tk,i)=>{ const end=t.ends[i], start=i?t.ends[i-1]:t.pre; let cls;
+    if(k>=end&&end>start) cls='g'; else if(end<=start) cls=cur<0&&k>=end?'g':'r';
+    else if(cur<0){ cur=i; cls=trk.half&&k===start?'h':'c'; } else cls='r';
+    return `<span class="${cls}">${esc(tk.label)}</span>`; }).join(' '); }
+function drawTrack(){ const a=$('smAlg'); if(a&&trk&&smartAtt&&(!smartAtt.memory||smartAtt.peek)) a.innerHTML=trackHTML();
+  const u=$('smUndo'); if(!u) return; clearTimeout(undoT);
+  if(trk&&trk.off.length) undoT=setTimeout(()=>{ if(trk&&trk.off.length) u.innerHTML=`<span class="undo">Wrong turn. Undo: ${esc(trk.off.slice().reverse().map(m=>lab(m.face,-m.q)).join(' '))}</span>`; },300);
+  else u.innerHTML=''; }
 function caseTitle(ck,a){ if(!a) return ck; return a.stage==='f2l'?`${SLOTNAME[a.slot]||''} · ${a.name}`:(caseName(ck)||a.name); }
 const ring=v=>`<svg width="54" height="54" viewBox="0 0 54 54" role="img" aria-label="Memorisation ${v}%"><circle cx="27" cy="27" r="22" fill="none" style="stroke:var(--line)" stroke-width="5"/><circle cx="27" cy="27" r="22" fill="none" stroke="${v>=100?'#19c37d':'#f59e0b'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(v/100*138.2).toFixed(1)} 138.2" transform="rotate(-90 27 27)"/><text x="27" y="32" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">${v}</text></svg>`;
 function caseSpark(ck){ const a=(((data.cs||{})[ck]||{}).a||[]).slice(-15).map(x=>(x.rec||0)+x.exe); if(a.length<2) return '';
@@ -1238,7 +1270,7 @@ function drawSmart(){ const el=$('smart'); if(!smartOn()){ el.hidden=true; retur
       ${hide?'<div class="sub">Which case is it? Recognise it on the cube.</div>':algPic(a)}
       <div class="sm-stats">${ring(p.memo)}<span>Memorisation<br><span class="sub">Best ${best?fmt(best):'–'}</span></span></div>${caseSpark(att.ck)}</div>`;
     const showAlg=!att.memory||att.peek;
-    mid=`<div><div class="sm-alg" id="smAlg">${showAlg?algTokens(a.alg,smartProg):`<span class="r" style="font-size:18px">${att.mode==='check'?'Recall check: nothing shown. Solve it from memory.':'From memory: no moves shown.'}</span>`}</div>
+    mid=`<div><div class="sm-alg" id="smAlg">${showAlg?(trk&&trk.alg===a.alg?trackHTML():algTokens(a.alg,0)):`<span class="r" style="font-size:18px">${att.mode==='check'?'Recall check: nothing shown. Solve it from memory.':'From memory: no moves shown.'}</span>`}</div><div class="sm-undo" id="smUndo" aria-live="polite"></div>
       <p class="sub" style="margin:4px 0 0">${att.mode==='show'?'First time with this case: follow the moves. Already know it? Press Ready and do it from memory.':att.mode==='learn'&&!att.memory?'When you think you remember the alg, press Ready and do it from memory.':''}</p>
       ${smartMsg?`<p class="sm-msg">${esc(smartMsg)}</p>`:''}
       <div class="sm-btns"><button class="btn sm" data-sm="skip">Skip<span class="k">L×4</span></button>${!att.memory?'<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>':att.peek?'':'<button class="btn sm" data-sm="peek">Show the alg</button>'}<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button></div></div>`; }
@@ -1478,7 +1510,7 @@ function scrambleMove(rawFace,prime){
   updateSticky(); live(); drawScr();
 }
 let inspMs=null;
-function toReady(){ resetSticky(); helpLv=new Set(); clearTimeout(setupT); if(set('timer')==='off'){ phase='idle'; setTimer(0,''); showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}Untimed: the case and your algs follow the cube as you solve.${scrNote?' '+esc(scrNote):''}</span>`); setStatus('Live aid (timer off)'); bLevel=-1; live(); return; }
+function toReady(){ resetSticky(); helpLv=new Set(); clearTimeout(setupT); if(smartOn()&&smartAtt&&data.algs[smartAtt.ak]) trackStart(data.algs[smartAtt.ak].alg,cube); else trk=null; if(set('timer')==='off'){ phase='idle'; setTimer(0,''); showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}Untimed: the case and your algs follow the cube as you solve.${scrNote?' '+esc(scrNote):''}</span>`); setStatus('Live aid (timer off)'); bLevel=-1; live(); return; }
   phase='ready'; inspStart=performance.now(); const on=set('insp')!=='off';
   showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}${on?'Inspect now: the':'The'} timer starts on your first turn.${scrNote?' '+esc(scrNote):''}</span>`); setStatus(on?'Inspection':'Ready: start turning'); if(!on) setTimer(0,''); live(); tick(); }
 
@@ -1489,8 +1521,8 @@ function solveMove(m,raw){
     inspMs=now-inspStart; const insp=(now-inspStart)/1000; pen=set('insp')==='off'?'':insp>17?'DNF':insp>15?'+2':''; }
   const view=raw?viewMove(raw[0],raw[1]):null; Engine.apply(cube,m); log.push({m,view,t:now-t0}); anim(m);
   if(smartOn()&&log.length===4&&log.every(e=>e.m.face===m.face&&e.m.q===m.q)&&Engine.sameState(cube,startState)&&GEST[m.face]){
-    phase='ready'; log=[]; inspStart=performance.now(); setTimer(0,''); gbuf=[]; smartAct(GEST[m.face]); return; }
-  if(smartOn()&&smartAtt&&(!smartAtt.memory||smartAtt.peek)){ smartProg=merge(log.map(e=>e.m)).length; const el=$('smAlg'); if(el) el.innerHTML=algTokens(data.algs[smartAtt.ak].alg,smartProg); }
+    phase='ready'; log=[]; inspStart=performance.now(); setTimer(0,''); gbuf=[]; smartAct(GEST[m.face]); if(smartAtt&&data.algs[smartAtt.ak]) trackStart(data.algs[smartAtt.ak].alg,cube); return; }
+  if(smartOn()&&trk) trackMove(m);
   live();
   if(level(cube)>=TARGET[modeKey()]) finish(now-t0);
 }
@@ -1920,7 +1952,7 @@ function onMove(face,prime){
   if(phase==='ready'||phase==='solving') return solveMove(m,[face,prime]);
   if(phase==='setup'){ Engine.apply(cube,m); anim(m); updateSticky(); live(); clearTimeout(setupT); setupT=setTimeout(checkSetup,600); return; }
   if(phase==='done'){ phase='idle'; resetSticky(); }
-  Engine.apply(cube,m); anim(m); updateSticky(); live();
+  Engine.apply(cube,m); anim(m); updateSticky(); live(); if(trk&&smartOn()) trackMove(m);
 }
 let resyncT=null;
 function onState(f){ if(virt) return;
