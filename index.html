@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facet</title>
+<meta name="theme-color" content="#141219">
+<meta name="description" content="Smart-cube timer and trainer: live case recognition, alg hints, cross and F2L trainers, stats.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* Case Spotter (standalone app, from plugin 1.9): smart-cube timer + trainer. Names each case live, shows your alg for it, logs solves.
+   Same page as the acubemy plugin, with the SDK swapped for app-shim.js (Web Bluetooth). */
+:root{--bg:#121417;--panel:#1b1e23;--panel2:#23272e;--ink:#eef0f3;--soft:#9aa1ac;--line:#2e333b;--blue:#3d8bff;--grn:#19c37d;--amb:#ffb020;--red:#ff5a5f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.bar h1{font-size:18px;margin:0 auto 0 0;font-weight:800}
+.dev{font-size:13px;color:var(--soft)}
+.btn{min-height:40px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);font-weight:600}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--panel2);padding:0 12px;min-height:38px;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+select{min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);padding:0 8px;font-size:13px}
+.modes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.modes label{font-size:13px;color:var(--soft);display:flex;gap:6px;align-items:center}
+.scr{background:var(--panel);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;min-height:48px}
+.scr b{font-size:19px;font-weight:700}
+.scr b.done{color:#555c66}.scr b.half{color:var(--amb)}.scr b.next{color:#fff;text-decoration:underline;text-underline-offset:5px}
+.scr .msg{font-size:14px;color:var(--soft);flex-basis:100%}
+.scr .undo{color:var(--red);font-weight:700}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid .card{margin-bottom:0}
+.card h3{margin:0 0 8px;font-size:16px}
+.timer{font-size:clamp(48px,9vw,84px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;margin:4px 0 6px}
+.timer.insp{color:var(--amb)}
+.status{color:var(--soft);font-size:14px;min-height:20px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chip{font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;background:var(--panel2);color:var(--soft);border:1px solid var(--line)}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}.chip.ok{color:var(--grn);border-color:#1d4d39}.chip.off{opacity:.35}
+.now h2{font-size:22px;margin:2px 0 6px;line-height:1.15}
+.pair{border-top:1px solid var(--line);padding:8px 0}
+.pair:first-of-type{border-top:0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:2px;vertical-align:-1px;border:1px solid rgba(0,0,0,.3)}
+.pair strong{font-size:15px}.pair p{margin:2px 0 0;color:var(--soft);font-size:13px}
+.hint{margin-top:10px;background:#16263f;border:1px solid #24426e;border-radius:10px;padding:10px 12px}
+.hint .h{font-size:12px;color:#8fb6ff;font-weight:700}
+.hint .alg{font-size:20px;font-weight:700;word-spacing:3px}
+.hint .alg i{font-style:normal;color:var(--amb)}
+.mvs{font-size:17px;font-weight:600;word-spacing:4px;min-height:24px;margin-top:8px}
+.tg{font-size:11px;color:var(--amb);font-weight:700;word-spacing:0;margin-right:4px}
+.stage3d{height:230px;position:relative;perspective:900px}
+.cube{position:absolute;left:50%;top:50%;transform-style:preserve-3d}
+.cubie{position:absolute;transform-style:preserve-3d}
+.face{position:absolute;left:calc(var(--s)/-2);top:calc(var(--s)/-2);width:var(--s);height:var(--s);background:#0b0c0e;padding:calc(var(--s)*.06)}
+.face b{display:block;width:100%;height:100%;border-radius:calc(var(--s)*.14)}
+/* cartoon stickerless speedcube: chunky rounded tiles, bold outline, glossy shine, plain centre caps */
+.cube.toon .face{background:#101113;padding:calc(var(--s)*.03);border-radius:calc(var(--s)*.1)}
+.cube.toon .face b{border-radius:calc(var(--s)*.22);position:relative;box-shadow:inset 0 0 0 calc(var(--s)*.04) rgba(0,0,0,.6),inset calc(var(--s)*.07) calc(var(--s)*.09) 0 rgba(255,255,255,.32),inset calc(var(--s)*-.06) calc(var(--s)*-.08) 0 rgba(0,0,0,.18)}
+.cube.toon .face b.ctr::after{content:"";position:absolute;inset:24%;border-radius:50%;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 calc(var(--s)*.03) rgba(0,0,0,.25)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600;font-size:12px;border-top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub{color:var(--soft);font-size:12px}
+.pause-hi{color:var(--amb);font-weight:700}
+.note{font-size:12px;color:var(--soft);margin:8px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:10px}
+.kpi{background:var(--panel2);border-radius:10px;padding:8px 10px}
+.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--soft)}
+.spark{height:70px;margin:6px 0 10px}
+.spark svg{width:100%;height:100%;display:block}
+.hist tr{cursor:pointer}.hist tr:hover td{background:var(--panel2)}
+.x{border:0;background:none;color:var(--soft);font-size:16px;padding:0 6px;cursor:pointer}
+.addrow{display:flex;gap:8px;flex-wrap:wrap}
+.addrow input{flex:1 1 260px;min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);padding:0 12px;font-size:16px}
+.msgline{font-size:13px;min-height:19px;margin:6px 0}
+.msgline.err{color:var(--red)}.msgline.ok{color:var(--grn)}
+.algs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;margin-top:8px}
+.algs div{background:var(--panel2);border-radius:9px;padding:7px 10px;display:flex;gap:8px;align-items:flex-start}
+.algs div p{margin:0;flex:1}.algs div p b{display:block;font-size:13px}.algs div p code{font:600 14px system-ui;word-spacing:2px}
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin-top:6px}
+.cc{background:var(--panel2);border-radius:10px;padding:8px;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center}
+.cc b{display:block;font-size:13px}.cc code{font:600 14px system-ui;word-spacing:2px;overflow-wrap:anywhere}.cc .none{color:var(--soft);font-size:13px}
+.cc .ed{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.cc .ed input{flex:1 1 180px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.cc .err{grid-column:1/-1;color:var(--red);font-size:12px}
+.cc .btns{display:flex;flex-direction:column;gap:4px}
+.cc .tip{grid-column:1/-1;font-size:12px;color:var(--soft);border-top:1px solid var(--line);padding-top:5px}
+.rtips{background:var(--panel2);border-radius:10px;padding:2px 12px;margin:8px 0}
+.rtips ul{margin:4px 0 10px;padding-left:18px;font-size:13px}.rtips li{margin:3px 0}.rtips .by{color:var(--soft)}
+.grp{font-size:13px;font-weight:700;color:var(--soft);margin:14px 0 2px}
+
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.sets label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--soft)}
+.sets select{width:100%;color:var(--ink)}
+body.nopics .cc svg,body.nopics .pair svg,body.nopics .hint svg{display:none}
+body.nocube .grid{grid-template-columns:minmax(0,1fr)}body.nocube .grid>section:last-child{display:none}
+details summary{cursor:pointer;font-weight:700;font-size:14px;margin:8px 0}
+textarea{width:100%;min-height:80px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:12px ui-monospace,monospace;padding:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:6px 0;border-top:1px solid var(--line)}.stack td{border:0;padding:2px 0;text-align:left}}
+.timer.hid{font-size:clamp(28px,6vw,44px);color:var(--soft)}
+.sessbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.sessbar select{min-width:140px;color:var(--ink)}
+.sessbar input{min-height:36px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:16px;flex:1 1 160px}
+.chart{height:210px;margin:8px 0 4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--soft);margin:0 0 4px}
+.legend b{font-weight:700;color:var(--ink)}.legend .dn{color:var(--grn)}.legend .up{color:var(--red)}
+.chart:has(>p){height:auto}
+.chart svg{width:100%;height:100%;display:block}
+.chart circle{cursor:pointer}
+.rhead{display:flex;align-items:center;gap:8px}.rhead h3{flex:1;margin:0}
+.kp6{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:1px;background:var(--line);border-radius:10px;overflow:hidden;margin:10px 0}
+.kp6 div{background:var(--panel2);padding:8px 10px}.kp6 span{display:block;font-size:11px;color:var(--soft)}
+.kp6 b{display:block;font:700 18px ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp6 abbr{text-decoration:none;cursor:help}
+.rscr{background:var(--panel2);border-radius:10px;padding:10px 12px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rscr code{flex:1 1 220px;font:600 14px ui-monospace,monospace;word-spacing:3px}
+.racts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.racts .on{background:var(--amb);border-color:var(--amb);color:#111}
+.rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:12px}
+@media(max-width:760px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+.rplay{background:var(--panel2);border-radius:12px;padding:10px;align-self:start}
+.rplay .stage3d{height:200px}
+.rbar{width:100%;height:8px;-webkit-appearance:none;appearance:none;border-radius:6px;background:#30353d;margin:4px 0}
+.rbar::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:24px;border-radius:5px;background:#fff;border:0}
+.rbar::-moz-range-thumb{width:12px;height:24px;border-radius:5px;background:#fff;border:0}
+.rctl{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.rctl button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;padding:0}
+.rctl button svg{width:18px;height:18px;fill:currentColor}
+.rctl select{min-height:36px}
+.rtime{text-align:center;font:13px ui-monospace,monospace;color:var(--soft);margin:4px 0}
+.step{border-left:3px solid transparent;padding:7px 10px;border-radius:8px;cursor:pointer}
+.step+.step{margin-top:2px}
+.step.cur{border-left-color:var(--blue);background:#1a2433}
+.step .sh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700;font-size:14px}
+.step .bd{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--panel);color:var(--soft);border:1px solid var(--line)}
+.step .mv{font:600 13px ui-monospace,monospace;word-spacing:3px;margin-top:3px;overflow-wrap:anywhere}
+.step .sm{font-size:12px;color:var(--soft)}
+.dotc{display:inline-block;width:10px;height:10px;border-radius:50%}
+.smart{padding:12px 14px}
+.sm-grid{display:grid;grid-template-columns:210px minmax(0,1fr) 200px;gap:14px;align-items:start}
+@media(max-width:860px){.sm-grid{grid-template-columns:minmax(0,1fr)}}
+.sm-case{background:var(--panel2);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.sm-head{display:flex;align-items:center;gap:8px}.sm-head b{font-size:17px}
+.sm-tag{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#111;padding:2px 8px;border-radius:6px}
+.sm-stats{display:flex;align-items:center;gap:10px;font-size:13px}
+.sm-alg{font:700 clamp(20px,3vw,30px) ui-monospace,monospace;word-spacing:6px;line-height:1.45;overflow-wrap:anywhere;min-height:44px}
+.sm-alg .d{color:#555c66}.sm-alg .c{color:#fff;text-decoration:underline;text-underline-offset:6px}.sm-alg .r{color:#b9bec7}
+.sm-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.sm-btns .k{font-size:11px;opacity:.7;margin-left:4px}
+.sm-msg{font-size:14px;margin:6px 0 0}
+.sm-q{list-style:none;margin:0;padding:0;font-size:13px}.sm-q li{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:6px}
+.sm-q li.cur{background:var(--panel2)}.sm-q .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm-q .t{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.prog{grid-column:1/-1;font-size:12px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.pbar{display:inline-block;width:60px;height:6px;border-radius:4px;background:var(--line);overflow:hidden;vertical-align:middle}.pbar i{display:block;height:100%}
+.cpsum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--soft);margin:0 0 8px}.cpsum b{color:var(--ink);font-size:16px}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sgrp{font-weight:700;font-size:14px;padding:8px 10px 2px}
+.step.ind{margin-left:12px}
+.macbox{background:#2a2110;border:1px solid #6b5216;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.macbox p{margin:0 0 8px;font-size:14px}
+.macbox input{min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);padding:0 12px;font:16px ui-monospace,monospace;flex:1 1 200px;text-transform:uppercase}
+body{padding-bottom:env(safe-area-inset-bottom)}
+/* phone: case cards get a full-width button row under the alg instead of a narrow side column */
+@media(max-width:600px){
+  .cases{grid-template-columns:minmax(0,1fr)}
+  .cc{grid-template-columns:56px minmax(0,1fr);gap:8px 10px}
+  .cc .btns{grid-column:1/-1;flex-direction:row}
+  .cc .btns .btn{flex:1;min-height:38px}
+  .cc .tip{font-size:12.5px;line-height:1.4}
+  .modes>span[style]{margin-left:0!important;width:100%}
+  .modes>span[style] .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== Facet: calm, minimal; muted violet is the only accent, sticker colours live on the cube ===== */
+:root,[data-theme=dark]{--bg:#141219;--panel:#1C1A23;--panel2:#26232F;--ink:#ECE9F3;--soft:#9A94A8;--line:#302C3A;--acc:#9A88D4;--blue:#6D5AAE;--grn:#5DB08A;--amb:#D4A65E;--red:#DD7480;color-scheme:dark}
+[data-theme=light]{--bg:#F5F4F8;--panel:#FFFFFF;--panel2:#EDEBF2;--ink:#1E1B26;--soft:#625C70;--line:#DCD8E4;--acc:#5F4BA3;--blue:#5F4BA3;--grn:#2B8560;--amb:#946510;--red:#B23B49;color-scheme:light}
+body{font:15px/1.5 system-ui,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;padding-bottom:calc(78px + env(safe-area-inset-bottom));transition:background-color .2s}
+.wrap{max-width:980px;padding:12px 16px}
+.bar{gap:8px;margin-bottom:14px}
+.bar h1{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:650;letter-spacing:.01em}
+.bar h1 svg{width:24px;height:24px;color:var(--ink)}
+.btn{border-color:var(--line);background:var(--panel2)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.icon{width:40px;padding:0;display:inline-grid;place-items:center}
+.btn.icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.btn[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
+.seg{border-color:var(--line)}.seg button{background:var(--panel2)}
+select{border-color:var(--line);background:var(--panel2)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line)}
+.view[hidden]{display:none!important}
+.vhead{font-size:22px;font-weight:650;margin:4px 0 14px}
+/* timer screen: flat on the background, the numerals carry the page */
+#vTimer .grid .card{background:transparent;border:0;padding:4px 0}
+.timer{font-weight:200;font-size:clamp(68px,19vw,132px);letter-spacing:-.035em;line-height:.95;margin:6px 0 10px}
+.timer.insp{color:var(--amb)} .timer.hid{font-weight:300;color:var(--soft)}
+.status{font-size:14px}
+.now h2{font-weight:600}
+.scr{background:transparent;border:1px solid var(--line);border-radius:12px}
+.scr b{font-weight:500}.scr b.done{color:var(--soft);opacity:.45}.scr b.half{color:var(--amb)}
+.scr b.next{color:var(--ink);text-decoration-color:var(--acc);text-decoration-thickness:2px}
+.hint{background:color-mix(in srgb,var(--acc) 9%,var(--panel));border:1px solid color-mix(in srgb,var(--acc) 30%,transparent)}
+.hint .h{color:var(--acc)}.hint .alg i{color:var(--acc)}
+.chip{background:transparent;border-color:var(--line)}.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip.ok{color:var(--grn);border-color:color-mix(in srgb,var(--grn) 40%,transparent)}
+.step.cur{background:color-mix(in srgb,var(--acc) 12%,transparent);border-left-color:var(--acc)}
+.smart{background:transparent;border:1px solid var(--line)}
+.sm-case{background:var(--panel2)}
+.sm-tag,.sm-q .t{text-transform:none;letter-spacing:0}
+.sm-alg .d{color:var(--soft);opacity:.5}.sm-alg .c{color:var(--ink);text-decoration-color:var(--acc)}.sm-alg .r{color:var(--soft)}
+.sm-q li.cur{background:var(--panel2)}
+.kpi{background:var(--panel2)}
+.macbox{background:color-mix(in srgb,var(--amb) 12%,var(--panel));border-color:color-mix(in srgb,var(--amb) 40%,transparent)}
+.cc,.algs div{background:var(--panel2)}
+.cc .ed input,.addrow input,textarea,.sessbar input{background:var(--bg);border-color:var(--line)}
+.rbar{background:var(--line)}
+.stage3d .face{background:#0d0c10}
+/* the row of solve options */
+.modes{gap:8px}
+.modes .acts{margin-left:auto;display:flex;gap:8px}.modes .acts .btn{white-space:nowrap}
+details.opts{margin:-2px 0 12px}
+details.opts summary{font-size:13px;font-weight:600;color:var(--soft);cursor:pointer;margin:0;padding:4px 0;list-style-position:inside}
+details.opts[open] summary{margin-bottom:8px}
+details.opts .row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+details.opts label{font-size:13px;color:var(--soft);display:flex;gap:6px;align-items:center}
+@media(max-width:600px){ .modes .acts{margin-left:0;width:100%} .modes .acts .btn{flex:1} .bar .dev{order:5;width:100%} }
+/* bottom tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;max-width:170px;min-height:62px;border:0;background:none;color:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;position:relative}
+nav.tabs button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-current=page]{color:var(--acc)}
+nav.tabs button[aria-current=page]::before{content:"";position:absolute;top:0;left:32%;right:32%;height:2px;border-radius:2px;background:var(--acc)}
+body[data-view=train] #modeSeg{display:none}
+/* focus mode while solving: just the time, the case and the cube */
+body.focus .bar,body.focus nav.tabs,body.focus .modes,body.focus details.opts,body.focus #scr,body.focus #recon,body.focus #macBox,
+body.focus .sm-case,body.focus .status,body.focus .sm-grid>div:last-child,body.focus .sm-btns,body.focus #cubenote{display:none!important}
+body.focus{padding-bottom:0}
+body.focus .timer{font-size:clamp(86px,27vw,176px)}
+body.focus .smart{border:0;padding:0}
+@media (prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <h1>Case Spotter</h1>
+    <span class="dev" id="dev" role="status">No cube connected</span>
+    <button class="btn pri" id="connBtn">Connect cube</button>
+    <button class="btn" id="solvedBtn" hidden title="Tell the cube it is solved, if the app shows it scrambled but it really is solved">Mark solved</button>
+    <button class="btn" id="installBtn" hidden>Install app</button>
+    <div class="seg" role="group" aria-label="Cross colour"><button id="cw" aria-pressed="true">White cross</button><button id="cy" aria-pressed="false">Yellow cross</button></div>
+    <button class="btn" id="setBtn" aria-expanded="false" aria-controls="setPanel">Settings</button>
+    <button class="btn" id="cal" hidden title="Hold the cube white on top, green in front, then press">Calibrate gyro</button>
+  </div>
+
+  <section class="macbox" id="macBox" hidden>
+    <p><span id="macMsg"></span>Type your cube's MAC address. It's in GAN's Cube Station app (cube settings), or on Android under Settings › Connected devices. It's saved for next time.</p>
+    <div class="addrow"><input id="macIn" placeholder="AB:12:CD:34:EF:56" spellcheck="false" autocomplete="off" aria-label="Cube MAC address"><button class="btn pri" id="macOk">Connect</button><button class="btn" id="macCancel">Cancel</button></div>
+  </section>
+
+  <section class="card" id="setPanel" hidden>
+    <h3>Settings</h3>
+    <div class="sets">
+      <label><span>Inspection</span><select id="sInsp"><option value="15">15 seconds (+2 after 15s, DNF after 17s)</option><option value="off">Off: timer starts on your first turn</option></select></label>
+      <label><span>"After pause" hint delay</span><select id="sDelay"><option value="1000">1 second</option><option value="1500">1.5 seconds</option><option value="2000">2 seconds</option><option value="3000">3 seconds</option></select></label>
+      <label><span>Case readout during solves</span><select id="sNow"><option value="on">Show</option><option value="off">Hide (show after the solve)</option></select></label>
+      <label><span>Case pictures</span><select id="sPics"><option value="on">Show</option><option value="off">Hide</option></select></label>
+      <label><span>Live 3D cube</span><select id="sCube"><option value="on">Show</option><option value="off">Hide</option></select></label>
+      <label><span>Cube look</span><select id="sLook"><option value="toon">Cartoon speedcube</option><option value="classic">Classic</option></select></label>
+      <label><span>Case speed target</span><select id="sSpeed"><option value="easy">Relaxed: 4 TPS, 1.5 s recognition</option><option value="std">Standard: 6 TPS, 1 s recognition</option><option value="fast">Fast: 8 TPS, 0.6 s recognition</option></select></label>
+      <label><span>After a solve</span><select id="sAuto"><option value="on">Next scramble straight away</option><option value="off">Wait for New scramble</option></select></label>
+      <label><span>Turn animation</span><select id="sAnim"><option value="on">Smooth turns</option><option value="off">Instant (no animation)</option></select></label>
+      <label><span>Timer during solves</span><select id="sTshow"><option value="on">Show</option><option value="off">Hide (time shown when you finish)</option></select></label>
+      <label><span>Full-solve scrambles</span><select id="sLen"><option value="rs">Random state, like WCA (about 20 moves)</option><option value="18">18 random moves</option><option value="20">20 random moves</option><option value="22">22 random moves</option><option value="25">25 random moves</option></select></label>
+      <label><span>Keep screen on while a cube is connected</span><select id="sWake"><option value="on">On</option><option value="off">Off</option></select></label>
+    </div>
+    <p class="note"><button class="btn sm" id="forgetMac">Forget saved MAC addresses</button> Use this if a cube connects but its moves come out as nonsense.</p>
+    <p class="note">Settings save to this phone automatically, along with your algs and solves.</p>
+  </section>
+
+  <div class="modes">
+    <div class="seg" role="group" aria-label="Mode" id="modeSeg">
+      <button data-m="full" aria-pressed="true">Full solve</button><button data-m="cross" aria-pressed="false">Cross</button><button data-m="xcross" aria-pressed="false">XCross</button><button data-m="f2l" aria-pressed="false">F2L</button><button data-m="drill" aria-pressed="false">Case drill</button>
+    </div>
+    <label id="nWrap" hidden>Moves <select id="nSel"></select></label>
+    <label id="dWrap" hidden>Drill <select id="dSel"><option value="f2l">My F2L algs</option><option value="oll">My OLL algs</option><option value="pll">My PLL algs</option></select></label>
+    <label id="dOptWrap" hidden>Setup <span class="seg" role="group" aria-label="Case setup" id="setupSeg"><button data-u="scr" aria-pressed="true">Scramble</button><button data-u="virt" aria-pressed="false" title="The case appears on the on-screen cube; your cube is just the controller, whatever state it is in">Virtual cube</button></span></label>
+    <label id="dOrdWrap" hidden>Order <select id="sOrder"><option value="smart">Smart: Show → Learn → Drill → Check</option><option value="weak">Least known first</option><option value="rand">Random</option></select></label>
+    <label id="dRepWrap" hidden>Repeats <select id="sReps"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+    <button class="btn sm" id="holdBtn" hidden aria-pressed="false" title="Keep drilling the same case until you press this again">Stay on this case</button>
+    <label>Timer <span class="seg" role="group" aria-label="Timer" id="timerSeg"><button data-t="on" aria-pressed="true">On</button><button data-t="off" aria-pressed="false">Off (live aid)</button></span></label>
+    <label>Alg hints <span class="seg" role="group" aria-label="Alg hints" id="hintSeg"><button data-h="now" aria-pressed="true">Right away</button><button data-h="pause" aria-pressed="false" id="hPause">After 1.5s</button><button data-h="off" aria-pressed="false">Off</button></span></label>
+    <span style="margin-left:auto;display:flex;gap:8px"><button class="btn" id="mine">I've scrambled</button><button class="btn pri" id="newscr">New scramble</button></span>
+  </div>
+  <div class="scr" id="scr"><span class="msg">Pick a mode, then press <b style="font-size:inherit">New scramble</b>. Or scramble it yourself and press "I've scrambled".</span></div>
+
+  <section class="card smart" id="smart" hidden></section>
+  <div class="grid">
+    <section class="card">
+      <div class="timer" id="timer">0.00</div>
+      <div class="status" id="status">Ready when you are.</div>
+      <div class="chips" id="chips"></div>
+      <div class="now" id="now"></div>
+      <div id="hint"></div>
+      <div class="mvs" id="mvs"></div>
+    </section>
+    <section class="card">
+      <div class="stage3d" id="stage"><div class="cube" id="cube"></div></div>
+      <p class="note" id="cubenote">Live cube, white on the bottom and green in front. If it doesn't match yours, switch the cross colour in Settings.</p>
+    </section>
+  </div>
+  <div style="height:12px"></div>
+
+  <section class="card recon" id="recon" hidden>
+    <div class="rhead"><h3 id="rtitle">Solve</h3></div>
+    <div class="kp6" id="rkpis"></div>
+    <div class="rscr" id="rscr"></div>
+    <div class="racts" id="racts"></div>
+    <div class="rgrid">
+      <div class="rplay" id="rplay">
+        <div class="stage3d" id="rstage"><div class="cube" id="rcube"></div></div>
+        <div class="rtime" id="rtime"></div>
+        <input type="range" class="rbar" id="rbar" min="0" max="1" step="1" value="0" aria-label="Replay position">
+        <div class="rctl" id="rctl">
+          <button data-p="start" aria-label="Back to start"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+          <button data-p="prev" aria-label="Previous move"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7z"/></svg></button>
+          <button data-p="play" id="rpp" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg></button>
+          <button data-p="next" aria-label="Next move"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7z"/></svg></button>
+          <button data-p="end" aria-label="To the end"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+          <select id="rspeed" aria-label="Replay speed"><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option></select>
+        </div>
+      </div>
+      <div id="rsteps"></div>
+    </div>
+    <p class="note">"Pause" is the gap between finishing one stage and your first turn of the next: recognition and lookahead time. The biggest is highlighted. Tap a stage to jump the replay there. <span id="rotnote">Without a gyro, rotations are invisible, so a pair solved at the back shows as B or L moves.</span></p>
+  </section>
+
+  <section class="card">
+    <h3 id="stTitle">Statistics</h3>
+    <div class="sessbar" id="sessbar"></div>
+    <div id="caseprog"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="seg" role="group" aria-label="Chart shows" id="chartSeg" style="display:inline-flex"><button data-c="single" aria-pressed="true">Single</button><button data-c="ao5" aria-pressed="false">ao5</button><button data-c="ao12" aria-pressed="false">ao12</button><button data-c="ao100" aria-pressed="false">ao100</button></div>
+    <div class="seg" role="group" aria-label="Chart stage" id="stageSeg" style="display:inline-flex;margin-left:6px"><button data-g="total" aria-pressed="true">Total</button><button data-g="cross" aria-pressed="false">Cross</button><button data-g="f2l" aria-pressed="false">F2L</button><button data-g="oll" aria-pressed="false">OLL</button><button data-g="pll" aria-pressed="false">PLL</button><button data-g="all" aria-pressed="false">All stages</button></div>
+    <div class="chart" id="spark"></div>
+    <div class="legend" id="trend"></div>
+    <div class="two">
+      <div><table><thead><tr><th>Stage (last 12 solves)</th><th class="n">Avg time</th><th class="n" title="Recognition and lookahead: the gap before the first turn of each stage (for F2L in total, all four gaps added up)">Avg pause</th></tr></thead><tbody id="stagestats"></tbody></table></div>
+      <div><table class="hist"><thead><tr><th>#</th><th>When</th><th class="n">Time</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
+    </div>
+    <p class="note">Stats are for the session and mode you're in. Click a solve, or a dot on the chart, to see its breakdown and replay.</p>
+  </section>
+
+  <section class="card">
+    <h3>My algs</h3>
+    <p class="note" style="margin-top:0">Every OLL and PLL is listed with a picture: press Edit to put in the alg you use. For F2L (and as a shortcut for any case), paste an alg in the box: it works out which case it solves and which U turn lines it up. During solves your alg is shown when its case comes up.</p>
+    <div class="addrow" style="margin-top:10px"><input id="algIn" placeholder="e.g. U' R U R' U R U' R'" spellcheck="false" aria-label="Alg to add"><button class="btn pri" id="algAdd">Add alg</button></div>
+    <div class="msgline" id="algMsg"></div>
+    <div class="seg" role="group" aria-label="Show algs for" id="algTab"><button data-s="f2l" aria-pressed="true">F2L</button><button data-s="oll" aria-pressed="false">OLL</button><button data-s="pll" aria-pressed="false">PLL</button></div>
+    <div class="algs" id="algList"></div>
+  </section>
+
+  <section class="card">
+    <h3>Backup</h3>
+    <p class="note" style="margin-top:0" id="loadNote">Your algs, solves and settings save to this phone automatically. A backup code is still handy for moving them to another device or into the acubemy plugin.</p>
+    <details open><summary>Your backup code</summary>
+      <textarea id="bOut" readonly></textarea>
+      <button class="btn sm" id="bCopy" style="margin-top:6px">Copy</button>
+      <p class="note">Paste it into <b>casespotter-data.json</b> in your repo to make the acubemy plugin load it too.</p>
+    </details>
+    <details><summary>Load a backup</summary>
+      <textarea id="bIn" placeholder="Paste a backup code here"></textarea>
+      <button class="btn sm" id="bLoad" style="margin-top:6px">Load backup</button> <span class="msgline" id="bMsg"></span>
+    </details>
+  </section>
+</div>
+
+<script src="app-shim.js"></script>
+<script>
+{
+// Case Spotter 1.11
+// Cube engine: cubies with integer rotation matrices. Coords: x=R, y=U, z=F.
+const Engine = (() => {
+  const I = [1,0,0,0,1,0,0,0,1];
+  const mul = (a,b) => { const r=[]; for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=a[i*3+k]*b[k*3+j];r.push(s);}return r; };
+  const app = (m,v) => [m[0]*v[0]+m[1]*v[1]+m[2]*v[2], m[3]*v[0]+m[4]*v[1]+m[5]*v[2], m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];
+  // rotation by q quarter turns (right-hand) about axis 0/1/2
+  function rot(axis, q){
+    q=((q%4)+4)%4; const c=[1,0,-1,0][q], s=[0,1,0,-1][q];
+    if(axis===0) return [1,0,0, 0,c,-s, 0,s,c];
+    if(axis===1) return [c,0,s, 0,1,0, -s,0,c];
+    return [c,-s,0, s,c,0, 0,0,1];
+  }
+  // base move: axis, layers (list of coord values), quarter turns for the "clockwise" direction
+  const BASE = {
+    R:[0,[1],-1], L:[0,[-1],1], U:[1,[1],-1], D:[1,[-1],1], F:[2,[1],-1], B:[2,[-1],1],
+    M:[0,[0],1], E:[1,[0],1], S:[2,[0],-1],
+    x:[0,[-1,0,1],-1], y:[1,[-1,0,1],-1], z:[2,[-1,0,1],-1],
+    r:[0,[0,1],-1], l:[0,[-1,0],1], u:[1,[0,1],-1], d:[1,[-1,0],1], f:[2,[0,1],-1], b:[2,[-1,0],1]
+  };
+  const COLORS = {U:'Y',D:'W',F:'G',B:'B',R:'O',L:'R'}; // white cross on the bottom, green front (orange right)
+  const FACEDIR = {R:[1,0,0],L:[-1,0,0],U:[0,1,0],D:[0,-1,0],F:[0,0,1],B:[0,0,-1]};
+  const dirName = v => Object.keys(FACEDIR).find(k => FACEDIR[k].every((x,i)=>x===v[i]));
+
+  function parse(str){
+    const clean = str.replace(/[’‘`´]/g,"'").replace(/[()\[\]]/g,' ');
+    const re = /([RLUDFBMESxyzrludfb])(w?)(\d*)('?)(\d*)/g; const out=[]; let m, rest=clean;
+    const toks = clean.trim().split(/\s+/).join(' ');
+    // tokenize allowing no spaces: e.g. yF'R'U'RF
+    let i=0; const s=toks.replace(/\s+/g,'');
+    while(i<s.length){
+      const ch=s[i];
+      if(!/[RLUDFBMESxyzrludfb]/.test(ch)) throw new Error('Unknown symbol "'+ch+'"');
+      let face=ch; i++;
+      if(s[i]==='w'){ face=ch.toLowerCase(); i++; }
+      let num=''; while(i<s.length&&/\d/.test(s[i])) num+=s[i++];
+      let prime=false; if(s[i]==="'"){prime=true;i++;}
+      while(i<s.length&&/\d/.test(s[i])) num+=s[i++];
+      let n=num?parseInt(num,10):1; if(n%4===0) continue;
+      let q = prime ? -n : n;
+      q=((q%4)+4)%4; if(q===3) q=-1;
+      const label = face + (Math.abs(q)===2?'2':'') + (q===-1?"'":'');
+      out.push({face, q, label});
+    }
+    return out;
+  }
+  const invert = moves => moves.slice().reverse().map(m => { const q = m.q===2?2:-m.q; return {face:m.face,q,label:m.face+(q===2?'2':'')+(q===-1?"'":'')}; });
+
+  function solved(scheme){
+    const COL=scheme||COLORS; const cubies=[];
+    for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
+      if(!x&&!y&&!z) continue;
+      const home=[x,y,z], st=[];
+      for(const f in FACEDIR){ const d=FACEDIR[f]; if(d.some((v,i)=>v!==0&&v===home[i])) st.push({dir:d,face:f,color:COL[f]}); }
+      cubies.push({id:cubies.length,home,stickers:st,R:I.slice()});
+    }
+    return cubies;
+  }
+  const pos = c => app(c.R, c.home);
+  function moveSpec(m){ const [axis,layers,dir]=BASE[m.face]; return {axis,layers,q:dir*m.q}; }
+  function apply(cubies, m){
+    const {axis,layers,q}=moveSpec(m); const M=rot(axis,q);
+    for(const c of cubies){ if(layers.includes(pos(c)[axis])) c.R=mul(M,c.R); }
+  }
+  const clone = cs => cs.map(c=>({...c,R:c.R.slice()}));
+  const isRot = m => 'xyz'.includes(m.face);
+
+  // sticker color currently showing on a world face direction, for the cubie at a position
+  function stickerAt(cubies, p, faceName){
+    const d=FACEDIR[faceName];
+    for(const c of cubies){ const q=pos(c); if(q.every((v,i)=>v===p[i])){ for(const s of c.stickers){ const w=app(c.R,s.dir); if(w.every((v,i)=>v===d[i])) return s.color; } } }
+    return null;
+  }
+  const posName = p => ['U','D','F','B','R','L'].filter(f=>{const d=FACEDIR[f];return d.some((v,i)=>v!==0&&v===p[i]);}).join('');
+  const cubieAt = (cubies,p)=>cubies.find(c=>pos(c).every((v,i)=>v===p[i]));
+  // the face (in world terms) where a given home-sticker of cubie c is facing now
+  const facing = (c, homeFace) => dirName(app(c.R, FACEDIR[homeFace]));
+
+  // all 24 rotations
+  const ROTS=(()=>{ const out=[I.slice()], key=m=>m.join(); const seen=new Set([key(I)]); const gens=[rot(0,1),rot(1,1)];
+    for(let i=0;i<out.length;i++) for(const g of gens){ const m=mul(g,out[i]); if(!seen.has(key(m))){ seen.add(key(m)); out.push(m);} } return out; })();
+  // Kociemba facelets (URFDLB, white up / green front) -> cubies in our frame.
+  // whiteBottom: view the cube with white on the bottom (z2), else white on top.
+  const FGEO={ U:(r,c)=>[[c-1,1,r-1],[0,1,0]], R:(r,c)=>[[1,1-r,1-c],[1,0,0]], F:(r,c)=>[[c-1,1-r,1],[0,0,1]],
+               D:(r,c)=>[[c-1,-1,1-r],[0,-1,0]], L:(r,c)=>[[-1,1-r,c-1],[-1,0,0]], B:(r,c)=>[[1-c,1-r,-1],[0,0,-1]] };
+  const LETTERCOL={U:'W',R:'R',F:'G',D:'Y',L:'O',B:'B'};
+  const SCHEME_WB={U:'Y',D:'W',F:'G',B:'B',R:'O',L:'R'}, SCHEME_WT={U:'W',D:'Y',F:'G',B:'B',R:'R',L:'O'};
+  function fromFacelets(str, whiteBottom){
+    if(!str||str.length!==54) return null;
+    const T=v=>whiteBottom?[-v[0],-v[1],v[2]]:v;
+    const at={};
+    for(let i=0;i<54;i++){ const f='URFDLB'[i/9|0], r=(i%9)/3|0, c=i%3; const [p,n]=FGEO[f](r,c);
+      const P=T(p), N=T(n); (at[P.join()] ||= []).push({n:N,color:LETTERCOL[str[i]]}); }
+    const cs=solved(whiteBottom?SCHEME_WB:SCHEME_WT);
+    const used=new Set();
+    for(const k in at){ const p=k.split(',').map(Number), st=at[k]; if(st.length===1) continue; // centres stay
+      const cols=st.map(s=>s.color).sort().join();
+      const c=cs.find(c=>!used.has(c.id)&&c.stickers.map(s=>s.color).sort().join()===cols); if(!c) return null;
+      const R=ROTS.find(R=>app(R,c.home).every((v,i)=>v===p[i]) && c.stickers.every(s=>{const d=app(R,s.dir); const t=st.find(x=>x.color===s.color); return t&&t.n.every((v,i)=>v===d[i]);}));
+      if(!R) return null; c.R=R.slice(); used.add(c.id); }
+    return cs;
+  }
+  const LETTEROF={W:'U',R:'R',G:'F',Y:'D',O:'L',B:'B'};
+  // cubies -> Kociemba facelets (inverse of fromFacelets), so a solve's start state can be stored and replayed
+  function toFacelets(cs, whiteBottom){
+    const T=v=>whiteBottom?[-v[0],-v[1],v[2]]:v; let out='';
+    for(let i=0;i<54;i++){ const f='URFDLB'[i/9|0], r=(i%9)/3|0, c=i%3; const [p,n]=FGEO[f](r,c);
+      out+=LETTEROF[stickerAt(cs,T(p),dirName(T(n)))]||'?'; }
+    return out; }
+  // cubies -> facelets whose letters are each sticker's home face (for the solver), in this display frame
+  function toHomeFacelets(cs){ let out='';
+    for(let i=0;i<54;i++){ const f='URFDLB'[i/9|0], r=(i%9)/3|0, c=i%3; const [p,n]=FGEO[f](r,c);
+      const cb=cubieAt(cs,p); const st=cb&&cb.stickers.find(s=>app(cb.R,s.dir).every((v,k)=>v===n[k])); out+=st?st.face:'?'; }
+    return out; }
+  const sameState=(a,b)=>a.every((c,i)=>c.stickers.length<2||c.R.every((v,j)=>v===b[i].R[j]));
+  return {fromFacelets, toFacelets, toHomeFacelets, sameState, ROTS, SCHEME_WB, SCHEME_WT, parse, invert, solved, apply, clone, pos, isRot, stickerAt, posName, cubieAt, facing, FACEDIR, dirName, mul, app, rot, I, moveSpec};
+})();
+if (typeof module!=='undefined') module.exports=Engine;
+
+// Shorthands, triggers, fingertricks and case analysis (from an alg or from a live cube state). Needs Engine.
+const Analysis = ((E) => {
+  const NAMED = {
+    sexy:["R U R' U'","Sexy move"], reversesexy:["U R U' R'","Reverse sexy"], antisexy:["R' U' R U","Anti-sexy"],
+    leftsexy:["L' U' L U","Left sexy"], sledge:["R' F R F'","Sledgehammer"], sledgehammer:["R' F R F'","Sledgehammer"],
+    hedge:["F R' F' R","Hedgeslammer"], hedgeslammer:["F R' F' R","Hedgeslammer"],
+    sune:["R U R' U R U2 R'","Sune"], antisune:["R U2 R' U' R U' R'","Antisune"],
+    fsexyf:["F R U R' U' F'","F sexy F'"], fatsexy:["r U R' U'","Fat sexy"], fatsledge:["r' F R F'","Fat sledge"],
+    tperm:["R U R' U' R' F R2 U' R' U' R U R' F'","T-perm"], jbperm:["R U R' F' R U R' U' R' F R2 U' R'","Jb-perm"],
+    japerm:["x R2 F R F' R U2 r' U r U2 x'","Ja-perm"],
+    yperm:["F R U' R' U' R U R' F' R U R' U' R' F R F'","Y-perm"],
+    uaperm:["R U' R U R U R U' R' U' R2","Ua-perm"], ubperm:["R2 U R U R' U' R' U' R' U R'","Ub-perm"],
+    aaperm:["x R' U R' D2 R U' R' D2 R2 x'","Aa-perm"], abperm:["x R2 D2 R U R' D2 R U' R x'","Ab-perm"],
+    raperm:["R U' R' U' R U R D R' U' R D' R' U2 R'","Ra-perm"], rbperm:["R2 F R U R U' R' F' R U2 R' U2 R","Rb-perm"],
+    gaperm:["R2 U R' U R' U' R U' R2 U' D R' U R D'","Ga-perm"], gbperm:["R' U' R U D' R2 U R' U R U' R U' R2 D","Gb-perm"],
+    gcperm:["R2 U' R U' R U R' U R2 U D' R U' R' D","Gc-perm"], gdperm:["R U R' U' D R2 U' R U' R' U R' U R2 D'","Gd-perm"],
+    fperm:["R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R","F-perm"],
+    vperm:["R' U R' U' y R' F' R2 U' R' U R' F R F","V-perm"],
+    naperm:["R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'","Na-perm"],
+    nbperm:["R' U R U' R' F' U' F R U R' F R' F' R U' R","Nb-perm"],
+    eperm:["x' R U' R' D R U R' D' R U R' D R U' R' D' x","E-perm"],
+    hperm:["M2 U M2 U2 M2 U M2","H-perm"], zperm:["M' U M2 U M2 U M' U2 M2","Z-perm"],
+  };
+  const TRIGGERS = [
+    ["R2 U R' U R' U' R U' R2","Ga-perm opening"],["R2 U' R U' R U R' U R2","Gc-perm opening"],
+    ["R U R' U' R' F R2 U' R' U' R U R' F'","T-perm"],["R U R' F' R U R' U' R' F R2 U' R'","Jb-perm"],
+    ["R' F R2 U' R' U' R U R' F'","T-perm ending"],
+    ["R U R' U R U2 R'","Sune"],["R U2 R' U' R U' R'","Antisune"],
+    ["F R U R' U' F'","F sexy F'"],["f R U R' U' f'","f sexy f'"],["r U R' U'","Fat sexy"],["r' F R F'","Fat sledge"],
+    ["R U R' U'","Sexy"],["U R U' R'","Reverse sexy"],["R' U' R U","Anti-sexy"],["L' U' L U","Left sexy"],
+    ["R' F R F'","Sledge"],["F R' F' R","Hedge"],
+    ["R U R'","Insert"],["R U' R'","Insert"],["R' U' R","Back insert"],["R' U R","Back insert"],
+    ["L' U' L","Left insert"],["L' U L","Left insert"],["F' U' F","Front insert"],["F' U F","Front insert"],
+  ];
+  function expand(text){
+    return text.replace(/\b([a-z][a-z]+)(?:\s*\*\s*(\d))?/gi, (m,w,n) => {
+      const e=NAMED[w.toLowerCase().replace(/-/g,'')]; if(!e) return m;
+      return (' '+e[0]).repeat(n?parseInt(n,10):1)+' ';
+    });
+  }
+  function findTriggers(moves){
+    const labels=moves.map(m=>m.label); const out=[]; let i=0;
+    while(i<labels.length){
+      let hit=null;
+      for(const [seq,name] of TRIGGERS){ const t=seq.split(' ');
+        if(t.every((x,j)=>labels[i+j]===x)){ hit={start:i,len:t.length,name}; break; } }
+      if(hit){ const prev=out[out.length-1];
+        if(prev && prev.start+prev.len===i && prev.name===hit.name && prev.unit===hit.len){ prev.len+=hit.len; prev.times++; }
+        else out.push({...hit,unit:hit.len,times:1});
+        i+=hit.len; } else i++;
+    }
+    return out.map(t=>({...t, name: t.times>1 ? t.name+' ×'+t.times : t.name}));
+  }
+  const TRICK = {
+    "R":"Right wrist flick up", "R'":"Right wrist back down", "R2":"Right wrist double turn",
+    "L":"Left wrist down", "L'":"Left wrist up", "L2":"Left wrist double turn",
+    "U":"Right index pushes U from the back", "U'":"Left index pushes U from the back", "U2":"Right index + middle double flick",
+    "D":"Left ring finger pulls D", "D'":"Right ring finger pulls D", "D2":"Left ring + middle double pull",
+    "F":"Right index flicks F (hand low after R')", "F'":"Right thumb pushes F back", "F2":"Regrip, then two flicks",
+    "B":"Right ring finger on back, or regrip", "B'":"Left ring finger on back, or regrip", "B2":"Regrip; awkward move",
+    "M'":"Left ring finger flicks M up from the back", "M":"Left ring finger pushes M from the top", "M2":"Left ring + middle double flick",
+    "r":"Right wrist (like R)", "r'":"Right wrist back (like R')", "r2":"Right wrist double turn",
+    "l":"Left wrist (like L)", "l'":"Left wrist up (like L')",
+    "x":"Rotate whole cube (like R)", "x'":"Rotate whole cube (like R')", "x2":"Rotate whole cube twice",
+    "y":"Rotate whole cube (like U)", "y'":"Rotate whole cube (like U')", "y2":"Rotate whole cube twice",
+    "z":"Rotate whole cube (like F)", "z'":"Rotate whole cube (like F')", "z2":"Rotate whole cube twice",
+  };
+  const trick = m => TRICK[m.label] || "Regrip; no common trick";
+
+  // ---------- state helpers ----------
+  const COLNAME={W:'white',Y:'yellow',G:'green',B:'blue',R:'red',O:'orange'};
+  const centreColor=(cs,f)=>E.stickerAt(cs,E.FACEDIR[f],f);
+  const P = n => { const v=[0,0,0]; for(const f of n){ const d=E.FACEDIR[f]; for(let i=0;i<3;i++) if(d[i]) v[i]=d[i]; } return v; };
+  const solvedAt=(cs,n)=>{ const p=P(n); return n.split('').every(f=>E.stickerAt(cs,p,f)===centreColor(cs,f)); };
+  const SLOTS={FR:'DFR',FL:'DFL',BR:'DBR',BL:'DBL'};
+  const CROSS=['DF','DR','DB','DL'], LLC=['UFR','UBR','UBL','UFL'], LLE=['UF','UR','UB','UL'];
+  const norm = n => { const o='UDFBRL'; return n.split('').sort((a,b)=>o.indexOf(a)-o.indexOf(b)).join(''); };
+  const Y={face:'y',q:1};
+  function locate(cs, colors){
+    for(const c of cs){ const cols=c.stickers.map(s=>s.color);
+      if(cols.length===colors.length && colors.every(x=>cols.includes(x))){
+        const facing={}; for(const s of c.stickers) facing[s.color]=E.facing(c,s.face);
+        return {pos:E.posName(E.pos(c)), facing}; } }
+  }
+  const crossDone = cs => CROSS.every(n=>solvedAt(cs,n));
+  const crossCount = cs => CROSS.filter(n=>solvedAt(cs,n)).length;
+  const pairsDone = cs => Object.keys(SLOTS).filter(s=>solvedAt(cs,s)&&solvedAt(cs,SLOTS[s]));
+  const ollDone = cs => { const U=centreColor(cs,'U'); return [...LLC,...LLE].every(n=>E.stickerAt(cs,P(n),'U')===U); };
+  const allSolved = cs => crossDone(cs)&&pairsDone(cs).length===4&&[...LLC,...LLE].every(n=>solvedAt(cs,n));
+  const pairColors = (cs,slot) => { const [a,b]=slot.split(''); return [centreColor(cs,a),centreColor(cs,b)]; };
+
+  // Describe one F2L pair as if its slot were front-right.
+  function describePair(cs, slot){
+    const t=E.clone(cs); const k={FR:0,BR:1,BL:2,FL:3}[slot]; for(let i=0;i<k;i++) E.apply(t,Y);
+    const D=centreColor(t,'D'), ca=centreColor(t,'F'), cb=centreColor(t,'R');
+    const cor=locate(t,[D,ca,cb]), edg=locate(t,[ca,cb]);
+    const cIn=cor.pos.includes('U'), eIn=edg.pos.includes('U'), cf=cor.facing[D];
+    const r={slot, cols:[ca,cb], pair:COLNAME[ca]+'–'+COLNAME[cb], detail:[]};
+    const cornerHome=norm(cor.pos)==='DFR', edgeHome=norm(edg.pos)==='FR';
+    if(cIn&&eIn){
+      r.group='Both pieces on top';
+      r.detail.push(cf==='U' ? 'Corner has '+COLNAME[D]+' facing up.' : 'Corner has '+COLNAME[D]+' facing the side ('+cf+').');
+      const adj = edg.pos.split('').every(f=>cor.pos.includes(f));
+      if(adj){
+        const connected = cf!=='U' && Object.keys(edg.facing).every(col=>cor.facing[col]===edg.facing[col]);
+        r.relation=connected?'connected':'split';
+        r.detail.push(connected?'Already joined as a pair: just insert it.':'Edge is next to the corner but the colours don\'t match (split pair).');
+      } else { r.relation='separated'; r.detail.push('Pieces are separated (corner '+cor.pos+', edge '+edg.pos+').'); }
+    } else if(cIn&&!eIn){
+      r.group='Corner on top, edge in a slot';
+      r.detail.push('Corner at '+cor.pos+' with '+COLNAME[D]+' facing '+cf+'.');
+      r.detail.push(edgeHome ? (edg.facing[ca]==='F'?'Edge is in its slot, oriented correctly.':'Edge is in its slot but flipped.') : 'Edge is stuck in the '+edg.pos+' slot.');
+    } else if(!cIn&&eIn){
+      r.group='Corner in a slot, edge on top';
+      r.detail.push(cornerHome ? (cf==='D'?'Corner is in its slot, oriented correctly.':'Corner is in its slot, twisted ('+COLNAME[D]+' facing '+cf+').') : 'Corner is stuck in the '+cor.pos+' slot.');
+      r.detail.push('Edge at '+edg.pos+'.');
+    } else {
+      r.group='Both pieces in slots';
+      r.detail.push('Corner at '+cor.pos+' with '+COLNAME[D]+' facing '+cf+'.');
+      r.detail.push('Edge at '+edg.pos+(edgeHome?(edg.facing[ca]==='F'?', oriented correctly':', flipped'):'')+'.');
+    }
+    r.name=r.group+(r.relation?' · '+r.relation:'');
+    return r;
+  }
+
+  // OLL: shape + OCLL names
+  function ollInfo(cs){
+    if(!PLLTABLE) buildTables();
+    const U=centreColor(cs,'U');
+    const eo=LLE.filter(n=>E.stickerAt(cs,P(n),'U')===U);
+    const shape=eo.length===4?'cross':eo.length===0?'dot':(eo.includes('UF')&&eo.includes('UB'))||(eo.includes('UL')&&eo.includes('UR'))?'line':'L-shape';
+    const co=LLC.filter(n=>E.stickerAt(cs,P(n),'U')===U).length;
+    let name;
+    if(eo.length===4){
+      name=ocll(cs);
+    } else name = (shape==='dot'?'Dot':shape==='line'?'Line':'L-shape')+' OLL, '+co+' corner'+(co===1?'':'s')+' oriented';
+    return {name, detail:['Edges oriented: '+eo.length+'/4 ('+shape+'). Corners oriented: '+co+'/4.']};
+  }
+  // where the U colour of each LL corner faces, in a given view
+  const cornerFacing=(t,U)=>Object.fromEntries(LLC.map(n=>{ const p=P(n); for(const f of n.split('')) if(E.stickerAt(t,p,f)===U) return [n,f]; return [n,'?']; }));
+  let SUNE_REF=null;
+  function ocll(cs){
+    const U=centreColor(cs,'U');
+    const views=[0,1,2,3].map(k=>{ const t=E.clone(cs); for(let i=0;i<k;i++) E.apply(t,Y); return cornerFacing(t,U); });
+    const ori=views[0]; const n=Object.values(ori).filter(f=>f==='U').length;
+    if(n===4) return 'OLL skip (all oriented)';
+    if(n===1){ const v=views.find(v=>v.UFL==='U'); return v.UFR===SUNE_REF?'Sune':'Antisune'; }
+    if(n===0) return views.some(v=>v.UFL==='F'&&v.UFR==='F'&&v.UBL==='B'&&v.UBR==='B')?'H (OCLL)':'Pi (OCLL)';
+    if(n===2){
+      const v=views.find(v=>v.UBL==='U'&&v.UBR==='U');
+      if(!v) return 'L / bowtie (OCLL)';
+      return v.UFL==='F'&&v.UFR==='F'?'U / headlights (OCLL)':'T (OCLL)';
+    }
+    return 'OCLL';
+  }
+
+  // PLL: canonical key over view (y) and AUF
+  function pllRaw(t){ return [...LLE,...LLC].map(n=>{ const p=P(n); return n.split('').filter(f=>f!=='U').map(f=>{ const col=E.stickerAt(t,p,f); return ['F','R','B','L'].find(s=>centreColor(t,s)===col); }).join(''); }).join('.'); }
+  function pllKey(cs){ let best=null;
+    for(let k=0;k<4;k++){ const t=E.clone(cs); for(let i=0;i<k;i++) E.apply(t,Y);
+      for(let a=0;a<4;a++){ const s=pllRaw(t); if(best===null||s<best) best=s; E.apply(t,{face:'U',q:1}); } }
+    return best; }
+  let PLLTABLE=null;
+  function caseFromAlg(alg){ const ms=E.parse(alg); const cs=E.solved(); for(const m of E.invert(ms)) E.apply(cs,m); return cs; }
+  function buildTables(){
+    SUNE_REF=(()=>{ const cs=caseFromAlg(NAMED.sune[0]); const U=centreColor(cs,'U');
+      for(let k=0;k<4;k++){ const t=E.clone(cs); for(let i=0;i<k;i++) E.apply(t,Y); const v=cornerFacing(t,U); if(v.UFL==='U') return v.UFR; } })();
+    PLLTABLE={};
+    for(const k in NAMED){ const [alg,name]=NAMED[k]; if(!/-perm$/.test(name)) continue;
+      const cs=caseFromAlg(alg); if(!(crossDone(cs)&&pairsDone(cs).length===4&&ollDone(cs))) continue;
+      PLLTABLE[pllKey(cs)]=name; }
+  }
+  function pllInfo(cs){
+    if(!PLLTABLE) buildTables();
+    const key=pllKey(cs); const solvedKey=pllKey(E.solved());
+    if(key===solvedKey) return {name:'PLL skip (just AUF)',detail:[]};
+    return {name:PLLTABLE[key]||'PLL (not recognised)', detail:[]};
+  }
+
+  // Stage of a live state
+  function stageOf(cs){
+    if(allSolved(cs)) return {stage:'done', label:'Solved'};
+    if(!crossDone(cs)) return {stage:'cross', label:'Cross', detail:crossCount(cs)+'/4 cross edges placed'};
+    const pd=pairsDone(cs);
+    if(pd.length<4){ const todo=Object.keys(SLOTS).filter(s=>!pd.includes(s));
+      return {stage:'f2l', label:'F2L '+(pd.length+1)+'/4', pairs:todo.map(s=>describePair(cs,s))}; }
+    if(!ollDone(cs)){ if(!PLLTABLE) buildTables(); const o=ollInfo(cs); return {stage:'oll', label:'OLL', name:o.name, detail:o.detail}; }
+    return {stage:'pll', label:'PLL', name:pllInfo(cs).name};
+  }
+
+
+  // ---------- case keys (for matching your own algs) ----------
+  const UQ={face:'U',q:1};
+  function canon(cs, keyFn){ let best=null, a0=0; const t=E.clone(cs);
+    for(let a=0;a<4;a++){ const k=keyFn(t); if(best===null||k<best){ best=k; a0=a; } E.apply(t,UQ); }
+    return {key:best, a:a0}; }
+  function toFR(cs,slot){ const t=E.clone(cs); const k={FR:0,BR:1,BL:2,FL:3}[slot]; for(let i=0;i<k;i++) E.apply(t,Y); return t; }
+  function f2lRaw(t){ const D=centreColor(t,'D'), ca=centreColor(t,'F'), cb=centreColor(t,'R');
+    const c=locate(t,[D,ca,cb]), e=locate(t,[ca,cb]); return 'F2L:'+c.pos+'/'+c.facing[D]+'|'+e.pos+'/'+e.facing[ca]; }
+  const f2lKey=(cs,slot)=>canon(toFR(cs,slot),f2lRaw);
+  function ollRaw(t){ const U=centreColor(t,'U'); return 'OLL:'+[...LLE,...LLC].map(n=>{ const p=P(n); return n.split('').find(f=>E.stickerAt(t,p,f)===U)||'?'; }).join(''); }
+  const ollKey=cs=>canon(cs,ollRaw);
+  // What case does an alg solve? -> {stage, key, a, name}
+  function caseOfAlg(moves){
+    if(!PLLTABLE) buildTables();
+    const r=analyse(moves); const cs=E.solved(); for(const m of E.invert(moves)) E.apply(cs,m);
+    let k=0; while(k<moves.length && moves[k].face==='y'){ E.apply(cs,moves[k]); k++; }
+    if(r.slot){ const kk=f2lKey(cs,r.slot); const d=describePair(cs,r.slot); return {stage:'f2l', key:kk.key, a:kk.a, name:d.name, slot:r.slot}; }
+    if(r.kind.startsWith('Last layer · OLL')){ const kk=ollKey(cs); return {stage:'oll', key:kk.key, a:kk.a, name:ollInfo(cs).name}; }
+    if(r.kind.startsWith('Last layer · PLL')){ const p=pllInfo(cs); if(/skip/.test(p.name)) return null; return {stage:'pll', key:'PLL:'+pllKey(cs), a:0, name:p.name}; }
+    return null;
+  }
+  const aufLabel=x=>['','U','U2',"U'"][((x%4)+4)%4];
+
+  // ---------- analyse an alg ----------
+  function analyse(moves){
+    if(!PLLTABLE) buildTables();
+    const cs=E.solved(); for(const m of E.invert(moves)) E.apply(cs,m);
+    let k=0; while(k<moves.length && moves[k].face==='y') { E.apply(cs,moves[k]); k++; }
+    const res={turns:moves.filter(m=>!E.isRot(m)).length};
+    const crossBad=CROSS.filter(n=>!solvedAt(cs,n));
+    const slotBad=Object.keys(SLOTS).filter(s=>!(solvedAt(cs,s)&&solvedAt(cs,SLOTS[s])));
+    const llBad=[...LLC,...LLE].filter(n=>!solvedAt(cs,n));
+    if(!crossBad.length && !slotBad.length && !llBad.length){ res.kind='Nothing to solve'; res.detail=['The alg cancels out or only rotates the cube.']; return res; }
+    if(crossBad.length){ res.kind='Not an F2L or last-layer case'; res.detail=['It breaks the cross ('+crossBad.join(', ')+'), so it is not a pure F2L or last-layer alg.']; return res; }
+    if(slotBad.length===1){
+      const d=describePair(cs,slotBad[0]);
+      Object.assign(res,{kind:'F2L case · '+slotBad[0]+' slot', slot:slotBad[0], pair:d.pair, pairCols:d.cols, group:d.group, relation:d.relation, detail:d.detail});
+      if(slotBad[0]!=='FR') res.detail=res.detail.concat(['(Positions described as if this slot were front-right.)']);
+      return res;
+    }
+    if(slotBad.length>1){
+      const own=slotBad.map(sl=>{ const [ca,cb]=pairColors(cs,sl); const D=centreColor(cs,'D');
+        const cor=locate(cs,[D,ca,cb]), edg=locate(cs,[ca,cb]);
+        return {sl,ca,cb,cor,edg,home:norm(cor.pos)===norm(SLOTS[sl])&&norm(edg.pos)===sl}; });
+      const solving=own.filter(o=>!o.home), borrowed=own.filter(o=>o.home);
+      res.warn=true;
+      if(solving.length===1){ const o=solving[0], d=describePair(cs,o.sl);
+        Object.assign(res,{kind:'F2L case · '+o.sl+' slot (uses '+borrowed.map(b=>b.sl).join(', ')+')', slot:o.sl, pair:d.pair, pairCols:d.cols, group:d.group,
+          detail:d.detail.concat(['It also moves pieces through the '+borrowed.map(b=>b.sl).join(', ')+' slot. Use it only while that slot is still empty.'])});
+        return res; }
+      res.kind='Multi-slot · '+slotBad.join(' + ');
+      res.detail=['It changes '+slotBad.length+' slots, so it solves (or disturbs) more than one pair. If it came from an F2L sheet, check it was copied correctly.']
+        .concat(own.map(o=>o.sl+' ('+COLNAME[o.ca]+'–'+COLNAME[o.cb]+'): corner '+(norm(o.cor.pos)===norm(SLOTS[o.sl])?'in place':'at '+o.cor.pos)+', edge '+(norm(o.edg.pos)===o.sl?'in place':'at '+o.edg.pos)+'.'));
+      return res;
+    }
+    if(!ollDone(cs)){ const o=ollInfo(cs); res.kind='Last layer · OLL · '+o.name; res.detail=o.detail; return res; }
+    const p=pllInfo(cs); res.kind='Last layer · PLL · '+p.name; res.detail=['Top face is already all '+COLNAME[centreColor(cs,'U')]+'.']; return res;
+  }
+  return {caseOfAlg, f2lKey, ollKey, pllKey:cs=>'PLL:'+pllKey(cs), aufLabel, NAMED, expand, findTriggers, trick, analyse, stageOf, describePair, ollInfo, pllInfo, crossDone, crossCount, pairsDone, ollDone, allSolved, buildTables, COLNAME,
+          _pllTable:()=>{ if(!PLLTABLE) buildTables(); return PLLTABLE; }};
+})(typeof Engine!=='undefined'?Engine:require('./engine.js'));
+if (typeof module!=='undefined') module.exports=Analysis;
+
+// Trainer scrambles: exact-length cross / xcross, F2L-only, and case drills. Needs Engine (+ Analysis for drills).
+const Trainer = ((E) => {
+  const FACES='URFDLB';
+  const MV=[]; for(const f of FACES) for(const q of [1,2,-1]) MV.push({face:f,q,label:f+(q===2?'2':q===-1?"'":'')});
+  const mats=MV.map(m=>{ const s=E.moveSpec(m); return {axis:s.axis,layers:s.layers,M:E.rot(s.axis,s.q)}; });
+  // piece slots = (position, reference-sticker direction)
+  const vecs=[]; for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++) vecs.push([x,y,z]);
+  const EDGE=[], CORN=[];
+  for(const p of vecs){ const nz=p.map((v,i)=>v?i:-1).filter(i=>i>=0);
+    for(const i of nz){ const d=[0,0,0]; d[i]=p[i]; (nz.length===2?EDGE:nz.length===3?CORN:[]).push({p,d}); } }
+  const key=s=>s.p.join()+'/'+s.d.join();
+  const eIdx=Object.fromEntries(EDGE.map((s,i)=>[key(s),i])), cIdx=Object.fromEntries(CORN.map((s,i)=>[key(s),i]));
+  const tab=(SL,IDX)=>mats.map(({axis,layers,M})=>SL.map(s=> layers.includes(s.p[axis]) ? IDX[key({p:E.app(M,s.p),d:E.app(M,s.d)})] : IDX[key(s)]));
+  const ET=tab(EDGE,eIdx), CT=tab(CORN,cIdx);
+  const crossHome=['0,-1,1','1,-1,0','0,-1,-1','-1,-1,0'].map(p=>eIdx[p+'/0,-1,0']);
+  const pairE=eIdx['1,0,1/0,0,1'], pairC=cIdx['1,-1,1/0,-1,0'];
+  const enc=c=>((c[0]*24+c[1])*24+c[2])*24+c[3];
+  // cross distance table
+  let CD=null;
+  function buildCross(){ CD=new Uint8Array(24**4).fill(255); let fr=[crossHome.slice()]; CD[enc(crossHome)]=0; let d=0;
+    while(fr.length){ const nx=[]; d++;
+      for(const c of fr) for(let m=0;m<18;m++){ const n=c.map(e=>ET[m][e]); const k=enc(n); if(CD[k]===255){ CD[k]=d; nx.push(n); } }
+      fr=nx; } }
+  let PD=null;
+  function buildPair(){ PD=new Uint8Array(24*24).fill(255); let fr=[[pairC,pairE]]; PD[pairC*24+pairE]=0; let d=0;
+    while(fr.length){ const nx=[]; d++;
+      for(const [c,e] of fr) for(let m=0;m<18;m++){ const n=[CT[m][c],ET[m][e]]; const k=n[0]*24+n[1]; if(PD[k]===255){ PD[k]=d; nx.push(n); } }
+      fr=nx; } }
+  const crossDist=c=>{ if(!CD) buildCross(); return CD[enc(c)]; };
+  // is xcross (cross + FR pair) solvable in <= depth moves?
+  function xcrossWithin(c,pc,pe,depth,last=-1){
+    if(!CD) buildCross(); if(!PD) buildPair();
+    const h=Math.max(CD[enc(c)],PD[pc*24+pe]); if(h===0) return true; if(h>depth) return false;
+    for(let m=0;m<18;m++){ const f=m/3|0; if(last>=0){ const lf=last/3|0; if(f===lf) continue; if(f%3===lf%3 && f>lf) continue; }
+      if(xcrossWithin(c.map(e=>ET[m][e]),CT[m][pc],ET[m][pe],depth-1,m)) return true; }
+    return false;
+  }
+  const rnd=n=>Math.random()*n|0;
+  const mv=(f,q)=>({face:f,q,label:f+(q===2?'2':q===-1?"'":'')});
+  const AXI={U:0,D:0,R:1,L:1,F:2,B:2};
+  function merge(ms){ const out=[];
+    for(const m of ms){ let j=out.length-1;
+      if(j>=0 && out[j].face!==m.face && AXI[out[j].face]===AXI[m.face] && out[j-1] && out[j-1].face===m.face) j--;   // R L R -> R2 L
+      const p=out[j];
+      if(p&&p.face===m.face){ let q=((p.q+m.q)%4+4)%4; if(q===0) out.splice(j,1); else { if(q===3) q=-1; out[j]=mv(p.face,q); } }
+      else out.push(m); }
+    return out; }
+  // random moves that keep the cross (and, with keepFR, the front-right pair) solved
+  function preserving(n,faces){ const out=[]; for(let i=0;i<n;i++){ const f=faces[rnd(faces.length)], s=Math.random()<.5?1:-1, k=[1,2,-1][rnd(3)];
+      out.push(mv('U',[1,2,-1][rnd(3)]), mv(f,s), mv('U',k), mv(f,-s)); } return merge(out); }
+  function randomMoves(n,lastFace){ const out=[]; let lf=lastFace, plf=null;
+    while(out.length<n){ const f=FACES[rnd(6)]; if(f===lf) continue; const AX={U:0,D:0,R:1,L:1,F:2,B:2}; if(lf&&AX[f]===AX[lf]&&f>lf) continue;
+      out.push(mv(f,[1,2,-1][rnd(3)])); plf=lf; lf=f; } return out; }
+  const midx=m=>FACES.indexOf(m.face)*3+[1,2,-1].indexOf(m.q);
+  // exact-N cross: pre-scramble keeps cross, then N moves; check optimal == N
+  function cross(N){ if(!CD) buildCross();
+    for(let tries=0;tries<500;tries++){ const pre=preserving(6,['R','L','F','B']); const tail=randomMoves(N,pre[pre.length-1]?.face);
+      let c=crossHome.slice(); for(const m of tail){ const i=midx(m); c=c.map(e=>ET[i][e]); }
+      if(CD[enc(c)]===N) return merge(pre.concat(tail)); }
+    return null; }
+  function xcross(N){ if(!CD) buildCross(); if(!PD) buildPair();
+    for(let tries=0;tries<300;tries++){ const pre=preserving(6,['L','B']); const tail=randomMoves(N,pre[pre.length-1]?.face);
+      let c=crossHome.slice(), pc=pairC, pe=pairE; for(const m of tail){ const i=midx(m); c=c.map(e=>ET[i][e]); pc=CT[i][pc]; pe=ET[i][pe]; }
+      if(!xcrossWithin(c,pc,pe,N-1) && xcrossWithin(c,pc,pe,N)) return merge(pre.concat(tail)); }
+    return null; }
+  // N random moves whose optimal cross (or xcross) is exactly N: used on top of a random position that has those pieces solved
+  function crossTail(N){ if(!CD) buildCross(); for(let t=0;t<3000;t++){ const tail=randomMoves(N); let c=crossHome.slice(); for(const m of tail){ const i=midx(m); c=c.map(e=>ET[i][e]); } if(CD[enc(c)]===N) return tail; } return null; }
+  function xcrossTail(N){ if(!CD) buildCross(); if(!PD) buildPair(); for(let t=0;t<1500;t++){ const tail=randomMoves(N); let c=crossHome.slice(), pc=pairC, pe=pairE;
+      for(const m of tail){ const i=midx(m); c=c.map(e=>ET[i][e]); pc=CT[i][pc]; pe=ET[i][pe]; } if(!xcrossWithin(c,pc,pe,N-1)&&xcrossWithin(c,pc,pe,N)) return tail; } return null; }
+  const f2l=()=>preserving(9,['R','L','F','B']);
+  const full=()=>randomMoves(22);
+
+  // Turn any alg (rotations, wide moves, slices) into outer-layer face turns on a fixed cube.
+  const DECOMP={ r:[['L',1],['x',1]], l:[['R',1],['x',-1]], u:[['D',1],['y',1]], d:[['U',1],['y',-1]], f:[['B',1],['z',1]], b:[['F',1],['z',-1]],
+                 M:[['R',1],['L',-1],['x',-1]], E:[['U',1],['D',-1],['y',-1]], S:[['F',-1],['B',1],['z',1]] };
+  function faceTurns(moves){ let G=E.I.slice(); const out=[];
+    const T=m=>[m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]];
+    const step=(f,q)=>{
+      if('xyz'.includes(f)){ const s=E.moveSpec({face:f,q}); G=E.mul(G,T(E.rot(s.axis,s.q))); return; }
+      const pf=E.dirName(E.app(G,E.FACEDIR[f])); out.push(mv(pf,q)); };
+    for(const m of moves){ const dec=DECOMP[m.face];
+      if(dec){ const reps=m.q===2?2:1, sgn=m.q===-1?-1:1; for(let r=0;r<reps;r++) for(const [f,s] of (sgn===1?dec:dec.slice().reverse().map(([f,s])=>[f,-s]))) step(f,s); }
+      else step(m.face,m.q); }
+    return merge(out); }
+  return {eIdxOf:(p,d)=>eIdx[p.join()+"/"+d.join()], cIdxOf:(p,d)=>cIdx[p.join()+"/"+d.join()], crossTail, xcrossTail, cross, xcross, f2l, full, faceTurns, merge, crossDist, xcrossWithin, randomMoves, mv, _tables:()=>({ET,CT,crossHome,pairC,pairE,midx,enc})};
+})(typeof Engine!=='undefined'?Engine:require('./engine.js'));
+if (typeof module!=='undefined') module.exports=Trainer;
+
+// Two-phase (Kociemba) solver for random-state scrambles. Needs nothing else.
+// Cubies: corners URF,UFL,ULB,UBR,DFR,DLF,DBL,DRB; edges UR,UF,UL,UB,DR,DF,DL,DB,FR,FL,BL,BR. Moves: face*3+k, faces URFDLB, k 0=quarter 1=half 2=prime.
+const Solver = (() => {
+  const ID=()=>({cp:[0,1,2,3,4,5,6,7],co:[0,0,0,0,0,0,0,0],ep:[0,1,2,3,4,5,6,7,8,9,10,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]});
+  function mul(a,b){ const r={cp:new Array(8),co:new Array(8),ep:new Array(12),eo:new Array(12)};
+    for(let i=0;i<8;i++){ r.cp[i]=a.cp[b.cp[i]]; r.co[i]=(a.co[b.cp[i]]+b.co[i])%3; }
+    for(let i=0;i<12;i++){ r.ep[i]=a.ep[b.ep[i]]; r.eo[i]=(a.eo[b.ep[i]]+b.eo[i])%2; } return r; }
+  function inv(a){ const r=ID();
+    for(let i=0;i<8;i++) r.cp[a.cp[i]]=i; for(let i=0;i<8;i++) r.co[i]=(3-a.co[r.cp[i]])%3;
+    for(let i=0;i<12;i++) r.ep[a.ep[i]]=i; for(let i=0;i<12;i++) r.eo[i]=a.eo[r.ep[i]]; return r; }
+  const B={
+    U:{cp:[3,0,1,2,4,5,6,7],co:[0,0,0,0,0,0,0,0],ep:[3,0,1,2,4,5,6,7,8,9,10,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},
+    R:{cp:[4,1,2,0,7,5,6,3],co:[2,0,0,1,1,0,0,2],ep:[8,1,2,3,11,5,6,7,4,9,10,0],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},
+    F:{cp:[1,5,2,3,0,4,6,7],co:[1,2,0,0,2,1,0,0],ep:[0,9,2,3,4,8,6,7,1,5,10,11],eo:[0,1,0,0,0,1,0,0,1,1,0,0]},
+    D:{cp:[0,1,2,3,5,6,7,4],co:[0,0,0,0,0,0,0,0],ep:[0,1,2,3,5,6,7,4,8,9,10,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},
+    L:{cp:[0,2,6,3,4,1,5,7],co:[0,1,2,0,0,2,1,0],ep:[0,1,10,3,4,5,9,7,8,2,6,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]},
+    B:{cp:[0,1,3,7,4,5,2,6],co:[0,0,1,2,0,0,2,1],ep:[0,1,2,11,4,5,6,10,8,9,3,7],eo:[0,0,0,1,0,0,0,1,0,0,1,1]}};
+  const FACES='URFDLB', MV=[];
+  for(const f of FACES){ let c=B[f]; for(let k=0;k<3;k++){ MV.push(c); c=mul(c,B[f]); } }
+  const mvName=m=>FACES[m/3|0]+['','2',"'"][m%3];
+  const mvIdx=(face,q)=>FACES.indexOf(face)*3+(q===2||q===-2?1:q===-1||q===3?2:0);
+  const fromMoves=(ms,start)=>ms.reduce((c,m)=>mul(c,MV[mvIdx(m.face,m.q)]),start||ID());
+
+  // facelets (Kociemba order, letters = home face of each sticker) <-> cubies
+  const CF=[[8,9,20],[6,18,38],[0,36,47],[2,45,11],[29,26,15],[27,44,24],[33,53,42],[35,17,51]];
+  const EF=[[5,10],[7,19],[3,37],[1,46],[32,16],[28,25],[30,43],[34,52],[23,12],[21,41],[50,39],[48,14]];
+  const CC=['URF','UFL','ULB','UBR','DFR','DLF','DBL','DRB'], EC=['UR','UF','UL','UB','DR','DF','DL','DB','FR','FL','BL','BR'];
+  function fromFacelets(s){ const c=ID();
+    for(let i=0;i<8;i++){ let o=0; while(o<3&&s[CF[i][o]]!=='U'&&s[CF[i][o]]!=='D') o++; if(o===3) return null;
+      const a=s[CF[i][(o+1)%3]], b=s[CF[i][(o+2)%3]]; const j=CC.findIndex(n=>n[1]===a&&n[2]===b); if(j<0) return null; c.cp[i]=j; c.co[i]=o; }
+    for(let i=0;i<12;i++){ const a=s[EF[i][0]], b=s[EF[i][1]]; let j=EC.findIndex(n=>n[0]===a&&n[1]===b);
+      if(j>=0){ c.ep[i]=j; c.eo[i]=0; } else { j=EC.findIndex(n=>n[0]===b&&n[1]===a); if(j<0) return null; c.ep[i]=j; c.eo[i]=1; } }
+    return c; }
+
+  function toFacelets(c){ const f=[...'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB'];
+    for(let i=0;i<8;i++){ const j=c.cp[i], o=c.co[i]; for(let n=0;n<3;n++) f[CF[i][(n+o)%3]]=CC[j][n]; }
+    for(let i=0;i<12;i++){ const j=c.ep[i], o=c.eo[i]; for(let n=0;n<2;n++) f[EF[i][(n+o)%2]]=EC[j][n]; }
+    return f.join(''); }
+
+  // coordinates
+  const Cnk=(n,k)=>{ if(k<0||k>n) return 0; let r=1; for(let i=0;i<k;i++) r=r*(n-i)/(i+1); return Math.round(r); };
+  const getTwist=c=>{ let t=0; for(let i=0;i<7;i++) t=t*3+c.co[i]; return t; };
+  const setTwist=(c,t)=>{ let s=0; for(let i=6;i>=0;i--){ c.co[i]=t%3; s+=c.co[i]; t=t/3|0; } c.co[7]=(3-s%3)%3; };
+  const getFlip=c=>{ let t=0; for(let i=0;i<11;i++) t=t*2+c.eo[i]; return t; };
+  const setFlip=(c,t)=>{ let s=0; for(let i=10;i>=0;i--){ c.eo[i]=t&1; s+=c.eo[i]; t>>=1; } c.eo[11]=s&1; };
+  const getSlice=c=>{ let a=0,x=0; for(let j=11;j>=0;j--) if(c.ep[j]>=8){ a+=Cnk(11-j,x+1); x++; } return a; };
+  const permIdx=a=>{ const n=a.length; let idx=0; for(let i=0;i<n;i++){ let k=0; for(let j=i+1;j<n;j++) if(a[j]<a[i]) k++; idx=idx*(n-i)+k; } return idx; };
+  const permSet=(idx,n)=>{ const d=new Array(n); for(let i=n-1;i>=0;i--){ d[i]=idx%(n-i); idx=Math.floor(idx/(n-i)); } const av=[...Array(n).keys()]; return d.map(k=>av.splice(k,1)[0]); };
+  const getUD=c=>permIdx(c.ep.slice(0,8)), getSP=c=>permIdx(c.ep.slice(8).map(x=>x-8)), getCP=c=>permIdx(c.cp);
+
+  const P2=[0,1,2,4,7,9,10,11,13,16];          // U, U2, U', R2, F2, D, D2, D', L2, B2
+  const P2SET=new Set(P2);
+  let T=null;
+  function build(){ if(T) return T; const t={};
+    const N_TW=2187,N_FL=2048,N_SL=495,N_P8=40320,N_P4=24;
+    t.tw=new Uint16Array(N_TW*18); for(let i=0;i<N_TW;i++){ const c=ID(); setTwist(c,i); for(let m=0;m<18;m++) t.tw[i*18+m]=getTwist(mul(c,MV[m])); }
+    t.fl=new Uint16Array(N_FL*18); for(let i=0;i<N_FL;i++){ const c=ID(); setFlip(c,i); for(let m=0;m<18;m++) t.fl[i*18+m]=getFlip(mul(c,MV[m])); }
+    // slice: enumerate every placement of the 4 slice edges
+    const slc=new Array(N_SL); for(let a=0;a<12;a++)for(let b=a+1;b<12;b++)for(let d=b+1;d<12;d++)for(let e=d+1;e<12;e++){
+      const c=ID(); let s=8,o=0; for(let j=0;j<12;j++) c.ep[j]=(j===a||j===b||j===d||j===e)?s++:o++; slc[getSlice(c)]=c; }
+    t.sl=new Uint16Array(N_SL*18); for(let i=0;i<N_SL;i++) for(let m=0;m<18;m++) t.sl[i*18+m]=getSlice(mul(slc[i],MV[m]));
+    t.cp=new Uint16Array(N_P8*18); t.ud=new Uint16Array(N_P8*18); t.sp=new Uint8Array(N_P4*18);
+    for(let i=0;i<N_P8;i++){ const p=permSet(i,8); const c=ID(); c.cp=p; const e=ID(); e.ep=p.concat([8,9,10,11]);
+      for(const m of P2){ t.cp[i*18+m]=getCP(mul(c,MV[m])); t.ud[i*18+m]=getUD(mul(e,MV[m])); } }
+    for(let i=0;i<N_P4;i++){ const c=ID(); c.ep=[0,1,2,3,4,5,6,7].concat(permSet(i,4).map(x=>x+8)); for(const m of P2) t.sp[i*18+m]=getSP(mul(c,MV[m])); }
+    const bfs=(n1,n2,mt1,mt2,moves)=>{ const N=n1*n2, d=new Int8Array(N).fill(-1), q=new Int32Array(N); let h=0,tl=0; d[0]=0; q[tl++]=0;
+      while(h<tl){ const x=q[h++], a=(x/n2)|0, b=x-a*n2, nd=d[x]+1;
+        for(const m of moves){ const y=mt1[a*18+m]*n2+mt2[b*18+m]; if(d[y]<0){ d[y]=nd; q[tl++]=y; } } } return d; };
+    const ALL=[...Array(18).keys()];
+    t.pTS=bfs(N_TW,N_SL,t.tw,t.sl,ALL); t.pFS=bfs(N_FL,N_SL,t.fl,t.sl,ALL);
+    t.pCS=bfs(N_P8,N_P4,t.cp,t.sp,P2); t.pUS=bfs(N_P8,N_P4,t.ud,t.sp,P2);
+    return T=t; }
+
+  // skip a move on the same face as the last one, and fix the order of moves on opposite faces
+  const bad=(m,last)=>{ if(last<0) return false; const f=m/3|0, lf=last/3|0; return f===lf||(f%3===lf%3&&f<lf); };
+
+  function solve(state,opt={}){ const t=build(); const maxLen=opt.maxLen||24, good=opt.good||20, limit=opt.ms||300, t0=Date.now();
+    let best=null, stop=false; const s1=[];
+    function p2(cp,ud,sp,depth,last,s2){
+      if(depth===0) return cp===0&&ud===0&&sp===0;
+      for(const m of P2){ if(bad(m,last)) continue;
+        const nc=t.cp[cp*18+m], nu=t.ud[ud*18+m], ns=t.sp[sp*18+m];
+        if(Math.max(t.pCS[nc*24+ns],t.pUS[nu*24+ns])>depth-1) continue;
+        s2.push(m); if(p2(nc,nu,ns,depth-1,m,s2)) return true; s2.pop(); }
+      return false; }
+    function startP2(){ const last=s1.length?s1[s1.length-1]:-1; if(last>=0&&P2SET.has(last)) return;
+      let c=state; for(const m of s1) c=mul(c,MV[m]);
+      const cp=getCP(c), ud=getUD(c), sp=getSP(c), cap=(best?best.length-1:maxLen)-s1.length;
+      for(let d=0;d<=cap;d++){ const s2=[]; if(p2(cp,ud,sp,d,last,s2)){ best=s1.concat(s2); if(best.length<=good) stop=true; return; } } }
+    function p1(tw,fl,sl,depth,last){
+      if(stop) return; if(best&&Date.now()-t0>limit){ stop=true; return; }
+      if(depth===0){ if(tw===0&&fl===0&&sl===0) startP2(); return; }
+      for(let m=0;m<18;m++){ if(bad(m,last)) continue;
+        const nt=t.tw[tw*18+m], nf=t.fl[fl*18+m], ns=t.sl[sl*18+m];
+        if(Math.max(t.pTS[nt*495+ns],t.pFS[nf*495+ns])>depth-1) continue;
+        s1.push(m); p1(nt,nf,ns,depth-1,m); s1.pop(); if(stop) return; } }
+    const tw=getTwist(state), fl=getFlip(state), sl=getSlice(state);
+    for(let d=0;d<=maxLen&&!stop;d++){ if(best&&d>=best.length) break; p1(tw,fl,sl,d,-1); }
+    return best; }
+
+  // random state: pieces listed in fixC / fixE stay solved, everything else is uniformly random (and solvable)
+  function randomState(fixC=[],fixE=[],rnd=Math.random){ const c=ID();
+    const fc=[0,1,2,3,4,5,6,7].filter(i=>!fixC.includes(i)), fe=[...Array(12).keys()].filter(i=>!fixE.includes(i));
+    const shuf=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=rnd()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
+    const pc=shuf(fc), pe=shuf(fe); fc.forEach((p,i)=>c.cp[p]=pc[i]); fe.forEach((p,i)=>c.ep[p]=pe[i]);
+    const par=a=>{ let s=0; for(let i=0;i<a.length;i++) for(let j=i+1;j<a.length;j++) if(a[j]<a[i]) s^=1; return s; };
+    if(par(c.cp)!==par(c.ep)){ if(fe.length>=2) [c.ep[fe[0]],c.ep[fe[1]]]=[c.ep[fe[1]],c.ep[fe[0]]]; else [c.cp[fc[0]],c.cp[fc[1]]]=[c.cp[fc[1]],c.cp[fc[0]]]; }
+    let s=0; fc.forEach((p,i)=>{ if(i<fc.length-1){ c.co[p]=rnd()*3|0; s+=c.co[p]; } }); if(fc.length) c.co[fc[fc.length-1]]=(3-s%3)%3;
+    s=0; fe.forEach((p,i)=>{ if(i<fe.length-1){ c.eo[p]=rnd()*2|0; s+=c.eo[p]; } }); if(fe.length) c.eo[fe[fe.length-1]]=s&1;
+    return c; }
+  const solvedPiece=(c,ci,ei)=>c.cp[ci]===ci&&c.co[ci]===0&&c.ep[ei]===ei&&c.eo[ei]===0;
+  const same=(a,b)=>a.cp.every((v,i)=>v===b.cp[i]&&a.co[i]===b.co[i])&&a.ep.every((v,i)=>v===b.ep[i]&&a.eo[i]===b.eo[i]);
+  // moves that take the cube from state `from` to state `to`
+  function path(from,to,opt){ const sol=solve(mul(inv(to),from),opt); return sol?sol.map(m=>({face:FACES[m/3|0],q:[1,2,-1][m%3],label:mvName(m)})):null; }
+  return {ID,mul,inv,MV,fromMoves,fromFacelets,toFacelets,solve,path,randomState,solvedPiece,same,build,ready:()=>!!T,mvName};
+})();
+if (typeof module!=='undefined') module.exports=Solver;
+if(typeof window!=='undefined') setTimeout(()=>{ try{ Trainer.crossDist([0,1,2,3]); Solver.build(); }catch(e){ console.warn('scrambler',e); } },1500);   // build lookup tables once the page has settled, not on the first turn
+
+// Every OLL (57) and PLL (21) case, with a representative state and a small SVG picture. Needs Engine + Analysis.
+const Cases = ((E,A) => {
+  const LLE=['UF','UR','UB','UL'], LLC=['UFR','UBR','UBL','UFL'];
+  const P=n=>{ const v=[0,0,0]; for(const f of n){ const d=E.FACEDIR[f]; for(let i=0;i<3;i++) if(d[i]) v[i]=d[i]; } return v; };
+  const st=(alg)=>{ const cs=E.solved(); for(const m of E.parse(alg)) E.apply(cs,m); return cs; };
+  const GENS=["U","R U R' U R U2 R'","F R U R' U' F'","R U2 R' U' R U' R'","F R U R' U' R U R' U' F'"].map(a=>E.parse(a));
+  const rawOri=cs=>{ const U=E.stickerAt(cs,[0,1,0],'U'); return [...LLE,...LLC].map(n=>n.split('').find(f=>E.stickerAt(cs,P(n),f)===U)).join(''); };
+  let OLL=null, PLL=null;
+  function buildOLL(){
+    const seen=new Map(); const q=[E.solved()]; seen.set(rawOri(q[0]),q[0]);
+    while(q.length){ const s=q.shift(); for(const g of GENS){ const t=E.clone(s); for(const m of g) E.apply(t,m); const k=rawOri(t); if(!seen.has(k)){ seen.set(k,t); q.push(t); } } }
+    const byKey=new Map();
+    for(const s of seen.values()){ const k=A.ollKey(s).key; if(!byKey.has(k)) byKey.set(k,s); }
+    const out=[];
+    for(const [key,s0] of byKey){
+      // show the case in the AUF that gives its canonical key
+      const s=E.clone(s0); const a=A.ollKey(s0).a; for(let i=0;i<a;i++) E.apply(s,{face:'U',q:1});
+      const U=E.stickerAt(s,[0,1,0],'U');
+      const eo=LLE.filter(n=>E.stickerAt(s,P(n),'U')===U).length, co=LLC.filter(n=>E.stickerAt(s,P(n),'U')===U).length;
+      if(eo===4&&co===4) continue; // solved
+      const info=A.ollInfo(s);
+      const eoK=LLE.map(n=>E.stickerAt(s,P(n),'U')===U?1:0);
+      const shape=eo===4?'cross':eo===0?'dot':(eoK[0]&&eoK[2])||(eoK[1]&&eoK[3])?'line':'L';
+      const group=eo===4?'Corners only (OCLL)':co===4?'All corners up':shape==='dot'?'Dot':shape==='line'?'Line':'L-shape';
+      out.push({key,state:s,group,co,name:eo===4?info.name:group+', '+co+' corner'+(co===1?'':'s')+' up'});
+    }
+    const order=['Corners only (OCLL)','All corners up','Dot','Line','L-shape'];
+    out.sort((x,y)=>order.indexOf(x.group)-order.indexOf(y.group)||x.co-y.co||x.key.localeCompare(y.key));
+    const cnt={}; for(const c of out){ cnt[c.group]=(cnt[c.group]||0)+1; if(c.group!=='Corners only (OCLL)') c.name=c.group+' '+cnt[c.group]+' · '+c.co+' corner'+(c.co===1?'':'s')+' up'; }
+    OLL=out; return out;
+  }
+  function buildPLL(){
+    const out=[];
+    for(const [alg,name] of Object.values(A.NAMED)){ if(!/-perm$/.test(name)) continue;
+      const ms=E.parse(alg); const s=E.solved(); for(const m of E.invert(ms)) E.apply(s,m);
+      // undo whole-cube rotations so yellow is up and green in front for the picture
+      out.push({key:A.pllKey(s), state:s, name, group:'PLL'}); }
+    out.sort((a,b)=>a.name.localeCompare(b.name)); PLL=out; return out;
+  }
+  // picture: top face + the top row of each side, like an alg sheet
+  const COL={W:'#ffffff',Y:'#ffd500',G:'#009e60',B:'#0051ba',R:'#c41e3a',O:'#ff5800'};
+  function svg(cs, ollOnly){
+    const U=E.stickerAt(cs,[0,1,0],'U'); const c=x=>ollOnly?(x===U?COL.Y:'#5b616b'):COL[x];
+    const s=12, g=1.5, o=6; let r='';
+    const cell=(x,y,w,h,col)=>r+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="${col}"/>`;
+    for(let row=0;row<3;row++) for(let col=0;col<3;col++){ const p=[col-1,1,row-1]; cell(o+col*(s+g),o+row*(s+g),s,s,c(E.stickerAt(cs,p,'U'))); }
+    const W=3*s+2*g, th=4;
+    for(let i=0;i<3;i++){
+      cell(o+i*(s+g), o-th-1.5, s, th, c(E.stickerAt(cs,[i-1,1,-1],'B')));      // back
+      cell(o+i*(s+g), o+W+1.5, s, th, c(E.stickerAt(cs,[i-1,1,1],'F')));       // front
+      cell(o-th-1.5, o+i*(s+g), th, s, c(E.stickerAt(cs,[-1,1,i-1],'L')));     // left
+      cell(o+W+1.5, o+i*(s+g), th, s, c(E.stickerAt(cs,[1,1,i-1],'R')));       // right
+    }
+    return `<svg viewBox="0 0 ${W+2*o} ${W+2*o}" width="56" height="56" aria-hidden="true">${r}</svg>`;
+  }
+
+  // F2L picture: top face, front face and the side face of the slot (right or left), only the pair coloured
+  function svgPair(cs0, slot){
+    const cs=E.clone(cs0); const turn={FR:0,BR:1,BL:2,FL:3}[slot]; const side=(slot==='FR'||slot==='BR')?'R':'L';
+    const k=side==='R'?turn:(turn+1)%4; for(let i=0;i<k;i++) E.apply(cs,{face:'y',q:1});   // pair now at front-right or front-left
+    const cen=f=>E.stickerAt(cs,E.FACEDIR[f],f); const D=cen('D'), ca=cen('F'), cb=cen(side);
+    const pair=new Set(cs.filter(p=>{ const cols=p.stickers.map(s=>s.color);
+      return (cols.length===3&&[D,ca,cb].every(x=>cols.includes(x)))||(cols.length===2&&[ca,cb].every(x=>cols.includes(x))); }).map(p=>E.posName(E.pos(p))));
+    const col=(p,f)=>{ const n=E.posName(p); const isC=p.filter(v=>v).length===1; return (pair.has(n)||isC)?COL[E.stickerAt(cs,p,f)]:'#4a4f57'; };
+    const s=10,g=1.2; let r='';
+    const face=(ox,oy,fn,f)=>{ for(let row=0;row<3;row++) for(let c=0;c<3;c++) r+=`<rect x="${ox+c*(s+g)}" y="${oy+row*(s+g)}" width="${s}" height="${s}" rx="1.5" fill="${col(fn(row,c),f)}"/>`; };
+    const W=3*s+2*g, gap=3, ox=side==='R'?2:W+gap+2;
+    face(ox,2,(row,c)=>[c-1,1,row-1],'U');
+    face(ox,2+W+gap,(row,c)=>[c-1,1-row,1],'F');
+    if(side==='R') face(ox+W+gap,2+W+gap,(row,c)=>[1,1-row,1-c],'R'); else face(2,2+W+gap,(row,c)=>[-1,1-row,c-1],'L');
+    const w=2*W+gap+4, h=2*W+gap+4;
+    return `<svg viewBox="0 0 ${w} ${h}" width="64" height="64" aria-hidden="true">${r}</svg>`;
+  }
+  const startState=alg=>{ const ms=E.parse(alg); const cs=E.solved(); for(const m of E.invert(ms)) E.apply(cs,m); return cs; };
+
+  // ---- recognition tips worked out from the sticker pattern ----
+  const SIDES=[['F','front',[[-1,1,1],[0,1,1],[1,1,1]]],['R','right',[[1,1,1],[1,1,0],[1,1,-1]]],['B','back',[[1,1,-1],[0,1,-1],[-1,1,-1]]],['L','left',[[-1,1,-1],[-1,1,0],[-1,1,1]]]];
+  const list=a=>a.length===1?a[0]:a.length===2?a[0]+' and '+a[1]:a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+  function pllTip(cs){
+    const side=SIDES.map(([f,name,ps])=>{ const c=ps.map(p=>E.stickerAt(cs,p,f)); return {name,c}; });
+    const head=side.filter(s=>s.c[0]===s.c[2]&&s.c[1]!==s.c[0]), bar=side.filter(s=>s.c[0]===s.c[1]&&s.c[1]===s.c[2]);
+    const blocks=side.filter(s=>!(s.c[0]===s.c[1]&&s.c[1]===s.c[2])&&(s.c[0]===s.c[1]||s.c[1]===s.c[2]));
+    const nh=head.length+bar.length; // sides whose two corners match
+    const cp=nh===4?'Corners already solved (headlights or bars on every side): it is an edges-only PLL.':nh===0?'No headlights anywhere: two corners are swapped diagonally.':'Headlights (or a bar) on just one side: two adjacent corners are swapped, on the side opposite the headlights.';
+    const bits=[];
+    if(bar.length) bits.push('a solid bar of 3 on the '+list(bar.map(s=>s.name)));
+    if(head.length) bits.push('headlights on the '+list(head.map(s=>s.name)));
+    if(blocks.length) bits.push('a 2-piece block on the '+list(blocks.map(s=>s.name)));
+    return (bits.length?'In this picture: '+bits.join('; ')+'. ':'')+cp;
+  }
+  function ollTip(cs){
+    const U=E.stickerAt(cs,[0,1,0],'U'); const bits=[];
+    for(const [f,name,ps] of SIDES){ const y=ps.map(p=>E.stickerAt(cs,p,f)===U);
+      if(y[0]&&y[1]&&y[2]) bits.push('a bar of 3 on the '+name);
+      else if(y[0]&&y[2]) bits.push('headlights on the '+name);
+      else if(y[0]||y[1]||y[2]) bits.push(y.filter(Boolean).length+' yellow on the '+name); }
+    return bits.length?'Side stickers in this picture: '+bits.join('; ')+'. Cases with the same top look are told apart by these.':'No yellow on the sides.';
+  }
+  return {oll:()=>OLL||buildOLL(), pll:()=>PLL||buildPLL(), svg, svgPair, startState, pllTip, ollTip};
+})(typeof Engine!=='undefined'?Engine:require('./engine.js'), typeof Analysis!=='undefined'?Analysis:require('./analysis.js'));
+if (typeof module!=='undefined') module.exports=Cases;
+
+// Cube Academy algs (as used by the user). Brackets kept as written on their pages.
+const CA_ALGS={
+f2l:[
+"U (R U' R')","U (R' F R F')","U' (L' U L)","U' (L F' L' F)","(R U R')","(L' U' L)",
+"U' (R U R') [U2 R U' R']","U (L' U' L) [U2' L' U L]",
+"U' (R U2' R') [U2 R U' R']","U (L' U2 L) [U2' L' U L]",
+"U' (R U R') [U R U R']","U (L' U' L) [U' L' U' L]",
+"U (R U2' R') [U R U' R']","U' (L' U2 L) [U' L' U L]",
+"U2 (R U R') [U R U' R']","U2 (L' U' L) [U' L' U L]",
+"U' (R' F R F') [R U R']","U (L F' L' F) [L' U' L]",
+"(R U' R') [U R U' R']","(L' U L) [U' L' U L]",
+"(R U R') [U' R U R']","(L' U' L) [U L' U' L]",
+"(R U' R') (U R U' R') [U2 R U' R']","(L' U L) (U' L' U L) [U2' L' U L]",
+"U' (R U' R') [U R U R']","U (L' U L) [U' L' U' L]",
+"(R U R') (U2 R U' R') [U R U' R']","(L' U' L) (U2' L' U L) [U' L' U L]",
+"(R U2' R') [U' R U R']","(L' U2 L) [U L' U' L]",
+"U' (L' U L) (U L' U L) [U' L' U L]","U (R U' R') (U' R U' R') [U R U' R']",
+"U R U' R' U R U' R' U R U' R'","U' (R' F R F') [R U' R']","U' (R U' R') [U2 R U' R']","U (R U R') [U2' R U R']",
+"U2 (R U R') [F R' F' R]","U2 (F' U' F) [U R U' R']",
+"(R U' R') (U' R U R') [U2 R U' R']","(R U' R') (U R U2' R') [U R U' R']","(R U' R') (U' R U' R') [d R' U' R]",
+"(R U R') (U' R U' R') [U2 y' R' U' R]","(R U' R') (d R' U2' R) [U R' U2' R]"],
+oll:["R U R' U (R U2 R')","(R U2 R') U' R U' R'","R U R' U (R U' R' U) R U2 R'","R U2 (R2 U') (R2 U') R2 U2 R","(R U R) D (R' U' R) D' R2","R2 D' (R U' R') D (R U R)","R2 D (R' U2 R) D' (R' U2 R')",
+"F (R U R' U') F'","(R U R' U') (R' F R F')","(r U2 R') U' R U' r'","(r' U2 R) U R' U r","(r U R' U') M (U R U' R')","(R U R' U') M' (U R U' r')",
+"r U R' U (R U2 r')","R' F' (r U' r') F2 R","r' (R2 U R' U R U2 R') U M'","r (R2 U' R U' R' U2 R) U' M","(f R' F' R) (U R U' R') S'","f' (r U r' U') (r' F r S)",
+"F (U R U' R') F'","R' (U' F' U F) R","R' U' F (U R U' R') F' R","S (R U R' U') (R' F R f')","R' U' (R' F R F') U R","f R f' U' r' U' R U M'",
+"(F R' F' R) (U R U' R')","R U2 R2’ (F R F' R) U2 R'","(R U R' U') R' F (R2 U R' U') F'","R U R' U (R' F R F') R U2 R'","(R U R' U) R U' R' U' (R' F R F')","(L' U' L U') L' U L U (r U’ r’ F)",
+"F (R U R' U') (R U R' U') F'","(F R' F' R) U2 (R U' R' U) R U2 R'","r U R' U (R U' R' U) R U2 r'","r' U' R U' (R' U R U') R' U2 r","r U' (r2’ U) (r2 U) r2’ U' r","r' U (r2 U') (r2’ U') r2 U r'",
+"F (U R U' R') (U R U' R') F'","R' (F' U' F U') R U R' U R","r U r' (U R U' R') (U R U' R') r U' r'","R' F (R U R U') R2 F' R2 U' R' U (R U R')",
+"r U r' (R U R' U') r U' r'","R' F' R (L' U' L U) R' F R","(F U R U') R2 F' R (U R U' R')","R' F (R U R') F' R (F U' F')",
+"r2 D' (r U r') D r2 U' (r' U' r)","F U (R U2 R' U') (R U2 R' U') F'","(R U R' U R U2 R') F (R U R' U') F'","R' U' F2 u' (R U R') D R2 B",
+"R U2 (R2 F R F') U2 (R' F R F')","f (U R U' R') S' (U R U' R') F'","(F R' F' R) U S' (R U' R') S","S' (R U R') S U' (R' F R F')",
+"(r U R' U R U2 r’) (r’ U' R U' R' U2 r)","(R' F2 R2 U2 R') F’ (R U2 R2 F2 R)","S R' U' (R U) (R U) R U' R' S'","(R' F2 R2 U2 R') F (R U2 R2 F2 R)"],
+pll:["(R U R' U) R' U' (R2 U' R') U R' U R","R' U R' U' (R3 U') R' U (R U R2)","M2 U' (M2 U2 M2) U' M2","M' U' (M2 U') (M2 U') M' U2 M2",
+"x (R' U R') D2 (R U' R') D2 R2 x'","x R2 D2 (R U R') D2 (R U' R) x'","x' (R U' R') D (R U R') D' (R U R') D (R U' R') D' x",
+"(R U R' U') R' F (R2 U' R') U' (R U R' F')","R' U' F' (R U R' U') R' F (R2 U' R') U' (R U R') U R",
+"(R U' R' U') R U R D (R' U' R D') R' U2 R'","(R' U2 R U2) R' F  (R U R' U') R' F' R2",
+"x R2 (F R F' R) U2  (r' U r) U2 x'","R U R' F' (R U R' U') R' F  (R2 U' R')",
+"F (R U' R' U') R U R' F' (R U R' U') R' F R F'","(R U R' U) R U R' F' (R U R' U') R' F (R2 U' R') U2 R U' R'",
+"(R' U R U') R' (F' U' F) R U (R' U' R U') f R f'","(R' U R' U') R D' R' D R' (U D' R2 U' R2 D R2)",
+"R2 (U R' U R') U' R U' R2 (D U') R' U R D'","D R' U' R (U D’) R2 U R' U (R U' R U') R2","D R2 (U' R U' R) U R' U R2 (D' U) R U' R'","R U R' (U' D) R2 U' R U' (R' U R' U) R2 D'"]
+};
+if(typeof module!=='undefined') module.exports=CA_ALGS;
+
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL={W:'#ffffff',Y:'#ffd500',G:'#009e60',B:'#0051ba',R:'#c41e3a',O:'#ff5800'};
+const SOLVED='UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
+const SDK=window.acubemy;
+let wb=true;
+const FMAP={U:'D',D:'U',R:'L',L:'R',F:'F',B:'B'};
+const scheme=()=>wb?Engine.SCHEME_WB:Engine.SCHEME_WT;
+const lab=(f,q)=>f+(q===2?'2':q===-1?"'":'');
+const toFrame=(face,prime)=>{ const f=wb?FMAP[face]:face; const q=prime?-1:1; return {face:f,q,label:lab(f,q)}; };
+const toCubeLabel=m=>lab(wb?FMAP[m.face]:m.face,m.q);
+let cube=Engine.solved(scheme());
+let mode='full', nMoves=4, drill='f2l', hintMode='now';
+let phase='idle', scramble=[], scrStates=[], scrHalf=[], scrIdx=0, offStack=[], halfAt=-1;
+let inspStart=0, t0=0, log=[], startState=null, stageT=0, curScr='';
+const TARGET={full:7,cross:1,xcross:2,f2l:5,'drill-f2l':5,'drill-oll':6,'drill-pll':7};
+const modeKey=()=>mode==='drill'?'drill-'+drill:mode;
+const MODENAME={full:'Full solve',cross:'Cross',xcross:'XCross',f2l:'F2L','drill-f2l':'F2L drill','drill-oll':'OLL drill','drill-pll':'PLL drill'};
+
+// ---------- data (algs + solves) ----------
+let data={v:1,algs:{},solves:[],settings:{}};
+const DEFSET={setup:'virt',order:'smart',reps:'3',speed:'std',hold:'off',timer:'on',auto:'on',anim:'on',tshow:'on',look:'toon',insp:'15',delay:'1500',now:'on',pics:'on',cube:'on',len:'rs',wake:'on'};
+const set=k=>(data.settings&&data.settings[k]!=null)?data.settings[k]:DEFSET[k];
+const DEFAULT_ALGS=[...CA_ALGS.f2l,...CA_ALGS.oll,...CA_ALGS.pll];
+function addAlg(text,def){
+  let ms; try{ ms=Engine.parse(Analysis.expand(text)); }catch(e){ return {err:e.message}; }
+  if(!ms.length) return {err:'Type some moves first.'};
+  const c=Analysis.caseOfAlg(ms); if(!c) return {err:'That alg doesn\'t solve a single F2L pair, an OLL or a PLL, so there is no case to attach it to.'};
+  const clean=ms.map(m=>m.label).join(' '); const k=c.stage==='f2l'?c.key+'@'+c.slot:c.key;
+  if(def&&data.algs[k]) return {ok:c};   // keep the first of two alternatives
+  data.algs[k]={alg:clean,stage:c.stage,name:c.stage==='f2l'?c.name:(caseName(c.key)||c.name),a:c.a,slot:c.slot,def:!!def};
+  return {ok:c};
+}
+
+
+// ---------- case progress: memorised (0-100%), then fluency and speed ----------
+// Memorised: the last N attempts (N = "Repeats"); a clean attempt with no hint on screen counts 1, with the hint 1/3,
+// with a stop over 1.5 s mid-alg 1/2, a messy one (well over your alg's move count) 0. At 100% the case moves on to
+// fluency (share of the alg spent turning) and speed (recognition time and TPS against the target in Settings).
+const SPEEDT={easy:{tps:4,rec:1500},std:{tps:6,rec:1000},fast:{tps:8,rec:600}};
+const reps=()=>Math.max(1,Math.min(5,+set('reps')||3));
+const caseOfKey=k=>k.includes('@')?k.split('@')[0]:k;
+const algKeyFor=ck=>data.algs[ck]?ck:(Object.keys(data.algs).find(x=>x.startsWith(ck+'@'))||null);
+const algLen=a=>{ try{ return Trainer.merge(Trainer.faceTurns(Engine.parse(a.alg))).length; }catch(e){ return null; } };
+const attScore=x=>!x.clean?0:x.help?1/3:x.gap>1500?0.5:1;
+// Stages (as in acubemy's smart training): show (first time) -> learn (moves shown, then Ready) -> drill (from memory,
+// "Repeats" clean in a row) -> check (spaced recall tests: 10 min, 1 h, 1 day, 3 days, 7 days, 21 days).
+// Memorisation %: show 0, learn 10, drill 20-60, check 60 + 10 per passed check (100% after four).
+const INTV=[10*60e3,3600e3,86400e3,3*86400e3,7*86400e3,21*86400e3];
+function caseProgress(ck){ const c=data.cs&&data.cs[ck], a=c?c.a:[], stg=c&&c.stage||'new';
+  const memo=stg==='check'?Math.min(100,60+10*(c.box||0)):stg==='drill'?20+Math.round(40*Math.min(1,(c.good||0)/reps())):stg==='learn'?10:0;
+  const r=a.slice(-5), avg=(f,ok=()=>true)=>{ const v=r.filter(ok); return v.length?v.reduce((p,x)=>p+f(x),0)/v.length:null; };
+  const flu=avg(x=>x.flow), rec=avg(x=>x.rec,x=>x.rec!=null), tps=avg(x=>x.n/(Math.max(200,x.exe)/1000)), T=SPEEDT[set('speed')]||SPEEDT.std;
+  const parts=[]; if(rec!=null) parts.push(Math.min(1,T.rec/Math.max(rec,1))); if(tps!=null) parts.push(Math.min(1,tps/T.tps));
+  const speed=parts.length?Math.round(100*parts.reduce((p,q)=>p+q,0)/parts.length):null, fl=flu==null?null:Math.round(flu*100);
+  const level=(!a.length&&stg==='new')?'new':memo<100?'learn':(fl>=85&&speed>=85)?'master':'fluency';
+  return {n:a.length,memo,flu:fl,speed,rec,tps,level,stage:stg,last:c?c.t:0}; }
+const progVal=p=>p.level==='new'?-0.01:p.level==='learn'?p.memo/200:0.5+Math.min(p.flu||0,p.speed||0)/200;
+function progHTML(ck){ const p=caseProgress(ck);
+  if(p.level==='new') return '<div class="prog"><span class="sub">Not drilled yet</span></div>';
+  const bar=(v,c)=>`<span class="pbar" aria-hidden="true"><i style="width:${v}%;background:${c}"></i></span>`;
+  const st=`${p.n} attempt${p.n===1?'':'s'}${p.rec!=null?` · recognition ${(p.rec/1000).toFixed(2)}s`:''}${p.tps!=null?` · ${p.tps.toFixed(1)} TPS`:''}`;
+  if(p.level==='learn') return `<div class="prog"><b>${{new:'Not started',show:'Show',learn:'Learning',drill:'Drilling',check:'Checking'}[p.stage]||'Learning'} · memorised ${p.memo}%</b>${bar(p.memo,'var(--amb)')}<span class="sub">${st}</span></div>`;
+  return `<div class="prog"><b>${p.level==='master'?'Mastered ✓':'Memorised ✓'}</b><span>Fluency ${p.flu}%</span>${bar(p.flu,'#60a5fa')}<span>Speed ${p.speed}%</span>${bar(p.speed,'var(--grn)')}<span class="sub">${st}</span></div>`; }
+// store one attempt per case-stage of a finished solve (drills and full solves alike)
+function recordCases(rows,firstRec){ data.cs ||= {}; let first=true;
+  for(const r of rows){ if(r.name==='Already solved') continue; const isFirst=first; first=false; if(!r.key) continue;
+    const mv=log.slice(r.i0,r.i1+1); if(!mv.length) continue;
+    let gap=0, idle=0; for(let j=1;j<mv.length;j++){ const g=mv[j].t-mv[j-1].t; if(g>gap) gap=g; if(g>300) idle+=g-300; }
+    const exe=Math.max(1,mv[mv.length-1].t-mv[0].t), ak=algKeyFor(r.key), al=ak?algLen(data.algs[ak]):null;
+    const c=(data.cs[r.key] ||= {a:[],stage:r.L<=5?'f2l':r.L===6?'oll':'pll'}); c.name=r.name; c.t=Date.now();
+    c.a.push({rec:isFirst?(firstRec==null?null:Math.round(firstRec)):r.pause, exe:Math.round(exe), n:r.n, gap:Math.round(gap), flow:+Math.max(0,1-idle/exe).toFixed(3), help:!!r.help, clean:al==null||r.n<=al+3});
+    if(c.a.length>20) c.a.shift(); } }
+// which case comes next in a drill
+let drillCur=null, pendingCase=null, smartAtt=null, smartMsg='', skipK=null, smartProg=0;
+const smartOn=()=>mode==='drill'&&set('order')==='smart';
+function smartQueue(st){ const now=Date.now();
+  const keys=[...new Set(Object.entries(data.algs).filter(([,a])=>a.stage===st).map(([k])=>caseOfKey(k)))];
+  const info=keys.map(k=>{ const c=(data.cs||{})[k]||{}; return {k,c,stg:c.stage||'new',p:caseProgress(k)}; });
+  const due=info.filter(x=>x.stg==='check'&&(x.c.due||0)<=now).sort((a,b)=>a.c.due-b.c.due).map(x=>({...x,tag:'check'}));
+  const active=info.filter(x=>['show','learn','drill'].includes(x.stg)).sort((a,b)=>(b.c.t||0)-(a.c.t||0)).map(x=>({...x,tag:x.stg}));
+  const fresh=info.filter(x=>x.stg==='new').map(x=>({...x,tag:'show'})), slots=Math.max(0,2-active.length);
+  const practice=info.filter(x=>x.stg==='check'&&(x.c.due||0)>now).sort((a,b)=>progVal(a.p)-progVal(b.p)).map(x=>({...x,tag:'drill'}));
+  return [...due,...active,...fresh.slice(0,slots),...practice,...fresh.slice(slots)]; }
+function beginAttempt(ak){ const ck=caseOfKey(ak), c=(data.cs||{})[ck], stg=c&&c.stage||'new';
+  const m=stg==='new'?'show':stg==='check'&&(c.due||0)>Date.now()?'practice':stg;
+  smartAtt={ck,ak,mode:m,memory:!(m==='show'||m==='learn'),peek:false}; smartProg=0; drawSmart(); }
+const fmtDur=ms=>ms<3600e3?Math.round(ms/60e3)+' minutes':ms<86400e3?Math.round(ms/3600e3)+' hour'+(ms<7200e3?'':'s'):Math.round(ms/86400e3)+' day'+(ms<2*86400e3?'':'s');
+function smartResult(rows){ if(!smartAtt||!smartOn()) return; const r=rows.find(x=>x.key===smartAtt.ck)||rows.find(x=>x.key); if(!r) return;
+  const c=(data.cs[r.key] ||= {a:[]}), last=c.a[c.a.length-1], clean=!!(last&&last.clean&&last.gap<=2500), m=smartAtt.mode, mem=smartAtt.memory&&!smartAtt.peek;
+  if(!c.stage) c.stage='new';
+  if(smartAtt.peek&&m!=='show'&&m!=='learn'){ c.stage='learn'; c.good=0; smartMsg='You looked at the alg, so this one goes back to Learn.'; }
+  else if(m==='show'||m==='learn'){ if(mem&&clean){ c.stage='drill'; c.good=1; smartMsg=`Done from memory. Now Drill: 1 of ${reps()}.`; }
+    else { c.stage='learn'; c.good=0; smartMsg=mem?'Not quite. Practise it with the moves shown, then press Ready again.':'When you can do it without reading the moves, press Ready (or turn R four times) before you start.'; } }
+  else if(m==='drill'){ if(clean){ c.good=(c.good||0)+1; if(c.good>=reps()){ c.stage='check'; c.box=0; c.due=Date.now()+INTV[0]; smartMsg=`Drilled ${reps()}× in a row. It comes back for a recall check in ${fmtDur(INTV[0])}.`; } else smartMsg=`Clean: ${c.good} of ${reps()}.`; }
+    else { c.stage='learn'; c.good=0; smartMsg='That one slipped, so it goes back to Learn.'; } }
+  else if(m==='check'){ if(clean){ c.box=Math.min(INTV.length-1,(c.box||0)+1); c.due=Date.now()+INTV[c.box]; smartMsg=`Remembered. Next check in ${fmtDur(INTV[c.box])}.`; }
+    else { c.stage='learn'; c.good=0; c.box=0; smartMsg='Not remembered, so it goes back to Learn.'; } }
+  else { if(!clean){ c.due=Date.now(); smartMsg='A bit shaky: it will be checked again next.'; } else smartMsg='Clean.'; }
+  smartMsg=caseTitle(r.key,data.algs[algKeyFor(r.key)])+': '+smartMsg; smartAtt.done=true; }
+function caseTitle(ck,a){ if(!a) return ck; return a.stage==='f2l'?`${SLOTNAME[a.slot]||''} · ${a.name}`:(caseName(ck)||a.name); }
+const ring=v=>`<svg width="54" height="54" viewBox="0 0 54 54" role="img" aria-label="Memorisation ${v}%"><circle cx="27" cy="27" r="22" fill="none" style="stroke:var(--line)" stroke-width="5"/><circle cx="27" cy="27" r="22" fill="none" stroke="${v>=100?'#19c37d':'#f59e0b'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(v/100*138.2).toFixed(1)} 138.2" transform="rotate(-90 27 27)"/><text x="27" y="32" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">${v}</text></svg>`;
+function caseSpark(ck){ const a=(((data.cs||{})[ck]||{}).a||[]).slice(-15).map(x=>(x.rec||0)+x.exe); if(a.length<2) return '';
+  const W=190,H=40,mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1, xy=a.map((v,i)=>[i/(a.length-1)*W,H-4-(v-mn)/r*(H-8)]), d=smoothPath(xy,2,H-2);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:40px" role="img" aria-label="Your last ${a.length} attempts"><path d="${d} L${W},${H} L0,${H} Z" fill="rgba(245,158,11,.18)"/><path d="${d}" fill="none" stroke="#f59e0b" stroke-width="1.5"/></svg>`; }
+// alg with the move you're on highlighted (rotations don't count, slice moves count twice: that's how the cube reports them)
+function algTokens(alg,k){ let ms; try{ ms=Engine.parse(alg); }catch(e){ return esc(alg); } let acc=0, cur=-1;
+  const w=ms.map(m=>'xyz'.includes(m.face)?0:'MES'.includes(m.face)?2:1);
+  for(let i=0;i<ms.length;i++){ if(acc+w[i]>k&&w[i]>0){ cur=i; break; } acc+=w[i]; }
+  return ms.map((m,i)=>`<span class="${cur<0||i<cur?'d':i===cur?'c':'r'}">${esc(m.label)}</span>`).join(' '); }
+const TAGC={show:'#f59e0b',learn:'#3d8bff',drill:'#8b929c',check:'#a78bfa',practice:'#8b929c'}, TAGN={show:'Show',learn:'Learn',drill:'Drill',check:'Check',practice:'Drill'};
+function drawSmart(){ const el=$('smart'); if(!smartOn()){ el.hidden=true; return; } el.hidden=false;
+  const att=smartAtt&&data.algs[smartAtt.ak]&&caseOfKey(smartAtt.ak)===smartAtt.ck?smartAtt:null, q=smartQueue(drill).slice(0,12);
+  let left='', mid='<div class="sub">Press New scramble to start: the next case comes up here.</div>';
+  if(att){ const a=data.algs[att.ak], p=caseProgress(att.ck), hide=att.mode==='check'&&!att.done;
+    const at=((data.cs||{})[att.ck]||{}).a||[], best=at.length?Math.min(...at.map(x=>(x.rec||0)+x.exe)):null;
+    left=`<div class="sm-case"><div class="sm-head"><span class="sm-tag" style="background:${TAGC[att.mode]}">${TAGN[att.mode]}</span><b>${hide?'Recall check':esc(caseTitle(att.ck,a))}</b></div>
+      ${hide?'<div class="sub">Which case is it? Recognise it on the cube.</div>':algPic(a)}
+      <div class="sm-stats">${ring(p.memo)}<span>Memorisation<br><span class="sub">Best ${best?fmt(best):'–'}</span></span></div>${caseSpark(att.ck)}</div>`;
+    const showAlg=!att.memory||att.peek;
+    mid=`<div><div class="sm-alg" id="smAlg">${showAlg?algTokens(a.alg,smartProg):`<span class="r" style="font-size:18px">${att.mode==='check'?'Recall check: nothing shown. Solve it from memory.':'From memory: no moves shown.'}</span>`}</div>
+      <p class="sub" style="margin:4px 0 0">${att.mode==='show'?'First time with this case: follow the moves. Already know it? Press Ready and do it from memory.':att.mode==='learn'&&!att.memory?'When you think you remember the alg, press Ready and do it from memory.':''}</p>
+      ${smartMsg?`<p class="sm-msg">${esc(smartMsg)}</p>`:''}
+      <div class="sm-btns"><button class="btn sm" data-sm="skip">Skip<span class="k">L×4</span></button>${!att.memory?'<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>':att.peek?'':'<button class="btn sm" data-sm="peek">Show the alg</button>'}<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button></div></div>`; }
+  el.innerHTML=`<div class="sm-grid">${left||'<div></div>'}${mid}<div><div class="sub" style="margin-bottom:4px">Up next</div><ol class="sm-q">${q.map(x=>`<li${att&&x.k===att.ck?' class="cur"':''}><span class="dotc" style="background:${TAGC[x.tag]}"></span><span class="n">${esc(caseTitle(x.k,data.algs[algKeyFor(x.k)]))}</span><span class="t" style="color:${TAGC[x.tag]}">${TAGN[x.tag]}</span></li>`).join('')}</ol></div></div>`; }
+function smartAct(a){ if(!smartOn()) return;
+  if(a==='ready'){ if(smartAtt&&!smartAtt.memory&&phase!=='solving'){ smartAtt.memory=true; drawSmart(); live(); } }
+  else if(a==='peek'){ if(smartAtt){ smartAtt.peek=true; drawSmart(); } }
+  else if(a==='skip'){ if(smartAtt) skipK=smartAtt.ck; if(drillCur) drillCur.done=99; startScramble(false); }
+  else if(a==='reset'){ try{ SDK&&SDK.markSolved&&SDK.markSolved(); }catch(e){} cube=Engine.solved(scheme()); resetSticky(); render(); live(); setStatus('Cube reset to solved.'); startScramble(false); } }
+$('smart').addEventListener('click',e=>{ const b=e.target.closest('[data-sm]'); if(b) smartAct(b.dataset.sm); });
+// cube gestures: the same face four times the same way (it changes nothing): R = Ready, L = Skip, D = cube is solved
+let gbuf=[];
+function gestureOf(f,q){ const now=performance.now(); gbuf.push({f,q,t:now}); gbuf=gbuf.filter(x=>now-x.t<3000).slice(-4);
+  if(gbuf.length===4&&gbuf.every(x=>x.f===f&&x.q===q)){ gbuf=[]; return f; } return null; }
+const GEST={R:'ready',L:'skip',D:'reset'};
+function pickCase(st,list){
+  if(set('order')==='smart'){
+    if(drillCur&&drillCur.st===st&&data.algs[drillCur.ak]){ const c=(data.cs||{})[caseOfKey(drillCur.ak)];
+      if(set('hold')==='on'&&drillCur.done<99) return drillCur.ak;
+      if(c&&['show','learn','drill'].includes(c.stage)&&drillCur.done<99) return drillCur.ak; }
+    let q=smartQueue(st).filter(x=>x.k!==skipK&&algKeyFor(x.k)); skipK=null;
+    if(q.length>1&&drillCur) { const f=q.filter(x=>x.k!==caseOfKey(drillCur.ak)); if(f.length) q=f; }
+    if(!q.length) q=smartQueue(st);
+    const ak=algKeyFor(q[0].k); drillCur={st,ak,done:0}; return ak; }
+  if(drillCur&&drillCur.st===st&&data.algs[drillCur.ak]&&(set('hold')==='on'||drillCur.done<reps())) return drillCur.ak;
+  let cand=list; if(drillCur&&cand.length>1){ const f=cand.filter(([k])=>caseOfKey(k)!==caseOfKey(drillCur.ak)); if(f.length) cand=f; }
+  let ak; if(set('order')==='rand') ak=cand[Math.random()*cand.length|0][0];
+  else { const sc=cand.map(([k])=>{ const p=caseProgress(caseOfKey(k)); return {k,v:progVal(p)+Math.random()*0.03,t:p.last}; }); sc.sort((a,b)=>a.v-b.v||a.t-b.t); ak=sc[0].k; }
+  drillCur={st,ak,done:0}; return ak; }
+function drawCaseProg(){ const el=$('caseprog'), mk=modeKey(); if(!mk.startsWith('drill-')){ el.innerHTML=''; return; } const st=mk.slice(6);
+  const keys=[...new Set(Object.entries(data.algs).filter(([,a])=>a.stage===st).map(([k])=>caseOfKey(k)))];
+  const P=keys.map(k=>({k,p:caseProgress(k)})), cnt=l=>P.filter(x=>x.p.level===l).length;
+  const weak=P.filter(x=>x.p.level!=='master').sort((a,b)=>progVal(a.p)-progVal(b.p)).slice(0,4);
+  el.innerHTML=`<div class="cpsum"><span><b>${cnt('master')}</b> mastered</span><span><b>${cnt('fluency')}</b> memorised, building fluency and speed</span><span><b>${cnt('learn')}</b> learning</span><span><b>${cnt('new')}</b> not drilled</span><span>of ${keys.length} ${st.toUpperCase()} cases</span></div>
+    <p class="note" style="margin:0 0 6px">Smart order takes each case through Show, Learn (moves shown, then Ready), Drill (${reps()} clean from memory) and Check (recall tests after 10 min, 1 h, 1 day and 3 days). It's 100% memorised after four checks, then fluency and speed are scored.</p>`+
+    (weak.length?`<div class="sub">Least known</div><div class="cases" style="margin-bottom:10px">${weak.map(x=>{ const ak=algKeyFor(x.k), a=data.algs[ak]; return `<div class="cc">${algPic(a)}<p><b>${esc(a.stage==='f2l'?a.name:(caseName(x.k)||a.name))}</b></p><span class="btns"><button class="btn sm" data-setup="${esc(ak)}">Drill</button></span>${progHTML(x.k)}</div>`; }).join('')}</div>`:''); }
+
+// ---------- 3D cube ----------
+const stage=$('stage'), cubeEl=$('cube'); let S=40, els=[];
+const FACES=[['F','translateZ'],['B','rotateY(180deg) translateZ'],['R','rotateY(90deg) translateZ'],['L','rotateY(-90deg) translateZ'],['U','rotateX(90deg) translateZ'],['D','rotateX(-90deg) translateZ']];
+function build(){ cubeEl.innerHTML=''; els=[];
+  for(const c of cube){ const d=document.createElement('div'); d.className='cubie';
+    for(const [f,tf] of FACES){ const fe=document.createElement('div'); fe.className='face'; fe.style.transform=tf+'(calc(var(--s)/2))';
+      const st=c.stickers.find(s=>s.face===f); if(st){ const b=document.createElement('b'); b.style.background=COL[st.color]; if(c.stickers.length===1) b.className='ctr'; fe.appendChild(b);} d.appendChild(fe); }
+    cubeEl.appendChild(d); els[c.id]=d; }
+  render(); }
+const toCss=m=>{ const C=[1,-1,1], n=(i,j)=>m[i*3+j]*C[i]*C[j];
+  return `matrix3d(${n(0,0)},${n(1,0)},${n(2,0)},0,${n(0,1)},${n(1,1)},${n(2,1)},0,${n(0,2)},${n(1,2)},${n(2,2)},0,0,0,0,1)`; };
+let disp=null, aq=[], araf=0;
+function place(c,extra){ const M=extra?Engine.mul(extra,c.R):c.R, h=c.home; if(els[c.id]) els[c.id].style.transform=toCss(M)+` translate3d(${h[0]*S}px,${-h[1]*S}px,${h[2]*S}px)`; }
+function placeAll(){ if(disp) for(const c of disp) place(c); }
+// jump the picture straight to the real cube (resets, resyncs, new scrambles)
+function render(){ cancelAnimationFrame(araf); araf=0; aq=[]; disp=Engine.clone(cube); placeAll(); }
+const frot=(axis,a)=>{ const c=Math.cos(a), s=Math.sin(a); return axis===0?[1,0,0,0,c,-s,0,s,c]:axis===1?[c,0,s,0,1,0,-s,0,c]:[c,-s,0,s,c,0,0,0,1]; };
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// animate one turn; if turns pile up (fast TPS) each one plays quicker so the picture keeps up
+function anim(m){ if(!disp) disp=Engine.clone(cube); aq.push(m); if(!araf) nextTurn(); }
+function nextTurn(){
+  if(!aq.length){ araf=0; if(!Engine.sameState(disp,cube)) render(); return; }
+  const m=aq.shift(), sp=Engine.moveSpec(m);
+  if(set('anim')==='off'||aq.length>6){ Engine.apply(disp,m); placeAll(); araf=requestAnimationFrame(nextTurn); return; }
+  const sel=disp.filter(c=>sp.layers.includes(Engine.pos(c)[sp.axis]));
+  const dur=(Math.abs(sp.q)===2?230:150)/(1+aq.length*0.8), t0=performance.now();
+  const step=now=>{ const t=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-t,3);
+    const M=frot(sp.axis,sp.q*e*Math.PI/2); for(const c of sel) place(c,M);
+    if(t<1) araf=requestAnimationFrame(step); else { Engine.apply(disp,m); placeAll(); araf=requestAnimationFrame(nextTurn); } };
+  araf=requestAnimationFrame(step);
+}
+const ro=new ResizeObserver(()=>{ S=Math.max(24,Math.min(stage.clientWidth,stage.clientHeight)/5.2); stage.style.setProperty('--s',S+'px'); placeAll(); }); ro.observe(stage);
+// a second, static cube view (used by the solve replay)
+function CubeView(stageEl,cubeEl){ let vels=[],vS=30,cur=null;
+  const put=()=>{ if(!cur) return; for(const c of cur){ const h=c.home; if(vels[c.id]) vels[c.id].style.transform=toCss(c.R)+` translate3d(${h[0]*vS}px,${-h[1]*vS}px,${h[2]*vS}px)`; } };
+  new ResizeObserver(()=>{ vS=Math.max(18,Math.min(stageEl.clientWidth,stageEl.clientHeight)/5.2); stageEl.style.setProperty('--s',vS+'px'); put(); }).observe(stageEl);
+  cubeEl.style.transform='rotateX(-28deg) rotateY(-38deg)';
+  return { build(cs,toon){ cubeEl.innerHTML=''; vels=[]; cubeEl.classList.toggle('toon',!!toon);
+      for(const c of cs){ const d=document.createElement('div'); d.className='cubie';
+        for(const [f,tf] of FACES){ const fe=document.createElement('div'); fe.className='face'; fe.style.transform=tf+'(calc(var(--s)/2))';
+          const st=c.stickers.find(s=>s.face===f); if(st){ const b=document.createElement('b'); b.style.background=COL[st.color]; if(c.stickers.length===1) b.className='ctr'; fe.appendChild(b);} d.appendChild(fe); }
+        cubeEl.appendChild(d); vels[c.id]=d; }
+      cur=cs; put(); },
+    set(cs){ cur=cs; put(); } }; }
+
+// ---------- gyro ----------
+let gyroM=null, gyroSeen=false, lastO=null, solveGyro=false, gyroRaf=0;
+const Z2=[-1,0,0,0,-1,0,0,0,1];
+const qToM=({x,y,z,w})=>[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w), 2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w), 2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)];
+const tr=(a,b)=>{ let s=0; for(let i=0;i<9;i++) s+=a[i]*b[i]; return s; };
+const T=m=>[m[0],m[3],m[6],m[1],m[4],m[7],m[2],m[5],m[8]];
+function snap(M,prev){ let best=null,bs=-9; for(const R of Engine.ROTS){ const s=tr(R,M); if(s>bs){bs=s;best=R;} }
+  if(prev && best.join()!==prev.join() && bs<2.2) return prev; return best; }
+const ROTLAB=(()=>{ const g=[['x',0],['y',1],['z',2]].flatMap(([f,a])=>[[f,1,Engine.rot(a,-1)],[f+"'",-1,Engine.rot(a,1)],[f+'2',2,Engine.rot(a,2)]]);
+  const map={[Engine.I.join()]:[]};
+  for(const [l,q,M] of g) map[M.join()] ||= [{face:l[0],q,label:l}];
+  for(const [l1,q1,A] of g) for(const [l2,q2,B] of g){ const k=Engine.mul(B,A).join(); map[k] ||= [{face:l1[0],q:q1,label:l1},{face:l2[0],q:q2,label:l2}]; }
+  return map; })();
+const FACEOF=v=>Engine.dirName(v.map(Math.round));
+function viewMove(rawFace,prime){
+  if(!solveGyro||!gyroM) return null;
+  const O=snap(gyroM,lastO); let rots=[];
+  if(lastO && O.join()!==lastO.join()) rots=ROTLAB[Engine.mul(O,T(lastO)).join()]||[];
+  lastO=O;
+  const f=FACEOF(Engine.app(O,Engine.FACEDIR[rawFace]));
+  return rots.concat([{face:f,q:prime?-1:1,label:lab(f,prime?-1:1)}]);
+}
+// how many y turns the solver's view is from "green in front" (null if unknown / tilted)
+function viewY(){ if(!gyroM) return 0; const O=snap(gyroM,null); const V=wb?Engine.mul(O,T(Z2)):O;
+  let Y=Engine.I.slice(); const y=Engine.rot(1,-1); for(let k=0;k<4;k++){ if(Y.join()===V.join()) return k; Y=Engine.mul(y,Y); } return null; }
+function showGyro(){ gyroRaf=0; const base='rotateX(-28deg) rotateY(-38deg)';
+  cubeEl.style.transform=gyroM?base+' '+toCss(wb?Engine.mul(gyroM,Z2):gyroM):base; }
+showGyro();
+$('cal').onclick=()=>{ try{ SDK.calibrateGyro(); $('cal').textContent='Calibrated'; setTimeout(()=>$('cal').textContent='Calibrate gyro',1500); }catch(e){} };
+
+// ---------- scrambles ----------
+let pendingSetup=null;   // {T: target position (solver cubies), note}
+const drillNote=()=>set('hold')==='on'?'Staying on this case.':`Attempt ${(drillCur?drillCur.done:0)+1} of ${reps()}.`;
+function startCaseScramble(key){ const a=data.algs[key]; if(!a) return;
+  drillCur={st:a.stage,ak:key,done:0}; beginAttempt(key);
+  if(setupMode()==='virt'){ pendingCase=key; setMode('drill'); drill=a.stage; $('dSel').value=a.stage; stats(); startScramble(false); window.scrollTo({top:0,behavior:'smooth'}); return; }
+  const moves=Trainer.merge(Trainer.faceTurns(Engine.invert(Engine.parse(a.alg))));
+  const nm=a.stage==='f2l'?`${a.name} (${SLOTNAME[a.slot]})`:a.name;
+  pendingSetup={T:Solver.fromMoves(moves), note:`Sets up ${a.stage.toUpperCase()}: ${nm}. ${drillNote()}`};
+  setMode('drill'); drill=a.stage; $('dSel').value=a.stage; stats(); startScramble(false); window.scrollTo({top:0,behavior:'smooth'}); }
+// Random-state targets: every piece the trainer doesn't fix is placed uniformly at random,
+// then the two-phase solver finds a short way to get there (about 20 moves).
+const FIXCROSS=[4,5,6,7];
+const toEng=c=>Engine.fromFacelets(Solver.toFacelets(c),false);
+function xcrossIdx(cs){ const ctr=f=>Engine.stickerAt(cs,Engine.FACEDIR[f],f), Dc=ctr('D'), Fc=ctr('F'), Rc=ctr('R'), c=[];
+  for(const n of ['F','R','B','L']){ const side=ctr(n); const pc=cs.find(p=>p.stickers.length===2&&p.stickers.some(s=>s.color===Dc)&&p.stickers.some(s=>s.color===side)); if(!pc) return null;
+    const s=pc.stickers.find(s=>s.color===Dc); c.push(Trainer.eIdxOf(Engine.pos(pc),Engine.app(pc.R,s.dir))); }
+  const co=cs.find(p=>p.stickers.length===3&&[Dc,Fc,Rc].every(x=>p.stickers.some(s=>s.color===x))), ed=cs.find(p=>p.stickers.length===2&&[Fc,Rc].every(x=>p.stickers.some(s=>s.color===x)));
+  const cs1=co.stickers.find(s=>s.color===Dc), es=ed.stickers.find(s=>s.color===Fc);
+  return {c, pc:Trainer.cIdxOf(Engine.pos(co),Engine.app(co.R,cs1.dir)), pe:Trainer.eIdxOf(Engine.pos(ed),Engine.app(ed.R,es.dir))}; }
+function crossTarget(N){
+  if(N>=4) for(let i=0;i<500;i++){ const c=Solver.randomState(); if(crossOptimal(toEng(c))===N) return c; }
+  const tail=Trainer.crossTail(N); return tail?Solver.fromMoves(tail,Solver.randomState([],FIXCROSS)):null; }
+function xcrossTarget(N){
+  for(let i=0;i<60;i++){ const c=Solver.randomState(), x=xcrossIdx(toEng(c)); if(x&&!Trainer.xcrossWithin(x.c,x.pc,x.pe,N-1)&&Trainer.xcrossWithin(x.c,x.pc,x.pe,N)) return c; }
+  const tail=Trainer.xcrossTail(N); return tail?Solver.fromMoves(tail,Solver.randomState([4],[4,5,6,7,8])):null; }
+function genTarget(){
+  if(pendingSetup){ const p=pendingSetup; pendingSetup=null; return p; }
+  const k=modeKey(), R=Solver.randomState;
+  if(k==='full'){ const L=set('len'); return L==='rs'?{T:R()}:{moves:Trainer.randomMoves(+L||22)}; }
+  if(k==='cross'){ if(nMoves==='any') return {T:R(), note:'Random-state scramble: solve the cross.'};
+    const T=crossTarget(+nMoves); return T?{T, note:`Cross in exactly ${nMoves} move${nMoves==1?'':'s'}.`}:{}; }
+  if(k==='xcross'){ const T=xcrossTarget(+nMoves); return T?{T, note:`XCross (cross + front-right pair) in exactly ${nMoves} moves.`}:{}; }
+  if(k==='f2l'){ for(let i=0;i<60;i++){ const c=R([],FIXCROSS); if(![[4,8],[5,9],[6,10],[7,11]].some(([a,b])=>Solver.solvedPiece(c,a,b))) return {T:c, note:'Cross is solved: time your F2L.'}; } return {}; }
+  const st=k.slice(6), list=Object.entries(data.algs).filter(([,a])=>a.stage===st);
+  if(!list.length) return {err:`You have no ${st.toUpperCase()} algs yet. Add some under "My algs".`};
+  const pak=pickCase(st,list), pick=data.algs[pak]; beginAttempt(pak);
+  const inv=Trainer.faceTurns(Engine.invert(Engine.parse(pick.alg)));
+  const U=()=>Trainer.mv('U',[1,2,-1][Math.random()*3|0]);
+  const ll=n=>{ const pool=st==='oll'?Object.values(Analysis.NAMED).filter(([,x])=>/-perm$/.test(x)).map(([a])=>a):["R U R' U R U2 R'","R U2 R' U' R U' R'","R U R' U' R' F R2 U' R' U' R U R' F'","R U R' F' R U R' U' R' F R2 U' R'"];
+    let out=[]; for(let i=0;i<n;i++) out=out.concat([U()],Trainer.faceTurns(Engine.parse(pool[Math.random()*pool.length|0]))); return out; };
+  const pre=st==='pll'?[U()]:ll(2);
+  return {T:Solver.fromMoves(Trainer.merge(pre.concat(inv,[U()]))), note:`Drill: ${pick.name}. ${drillNote()} Timer stops when the ${st==='f2l'?'F2L is':st==='oll'?'OLL is':'cube is'} done.`};
+}
+let scrTok=0;
+// The scramble starts from wherever the cube is now, so trainers never need a solved cube in between.
+// ---- Virtual cube: the case is put on the on-screen cube and solved there; the real cube's state is ignored ----
+const setupMode=()=>set('setup')==='scr'?'scr':'virt';
+let virt=false;
+function leaveVirtual(){ if(!virt) return; virt=false; const f=SDK&&SDK.getFacelets?SDK.getFacelets():null, p=f&&Engine.fromFacelets(f,wb); if(p){ cube=p; render(); } }
+function caseMoves(a,st){ const inv=Trainer.faceTurns(Engine.invert(Engine.parse(a.alg))), U=()=>Trainer.mv('U',[1,2,-1][Math.random()*3|0]);
+  const ll=n=>{ const pool=st==='oll'?Object.values(Analysis.NAMED).filter(([,x])=>/-perm$/.test(x)).map(([q])=>q):["R U R' U R U2 R'","R U2 R' U' R U' R'","R U R' U' R' F R2 U' R' U' R U R' F'","R U R' F' R U R' U' R' F R2 U' R'"];
+    let out=[]; for(let i=0;i<n;i++) out=out.concat([U()],Trainer.faceTurns(Engine.parse(pool[Math.random()*pool.length|0]))); return out; };
+  return Trainer.merge((st==='pll'?[U()]:ll(2)).concat(inv,[U()])); }
+function startVirtual(auto){ const st=drill, list=Object.entries(data.algs).filter(([,a])=>a.stage===st);
+  if(!list.length){ showScr(`<span class="msg">You have no ${st.toUpperCase()} algs yet. Add some under "My algs".</span>`); return; }
+  const ak=pendingCase&&data.algs[pendingCase]?pendingCase:pickCase(st,list); pendingCase=null; beginAttempt(ak);
+  const a=data.algs[ak], c=Engine.solved(scheme()); for(const m of caseMoves(a,st)) Engine.apply(c,m);
+  virt=true; cube=c; resetSticky(); render(); scramble=[]; curScr=''; scrTok++; offStack=[];
+  const hidden=smartOn()&&smartAtt&&smartAtt.mode==='check', nm=a.stage==='f2l'?`${a.name} (${SLOTNAME[a.slot]})`:(caseName(caseOfKey(ak))||a.name);
+  scrNote=''; const keep=auto?$('status').textContent.replace(/ Next (scramble|case) is ready.*$/,''):''; toReady();
+  showScr(`<span class="msg">Virtual cube: ${hidden?'a recall check':`<b>${esc(nm)}</b>`} is on the cube on screen. Solve it there by turning your cube; its real state doesn't matter. ${drillNote()} The timer starts on your first turn.</span>`);
+  if(auto&&keep) setStatus(keep+' Next case is ready.'); }
+// "Set up myself": no notation needed. The page names the case; when that stage's case is on the cube and you pause, it's ready.
+let setupT=null, setupTarget=null;
+function startSetup(auto){ const st=drill, list=Object.entries(data.algs).filter(([,a])=>a.stage===st);
+  if(!list.length){ showScr(`<span class="msg">You have no ${st.toUpperCase()} algs yet. Add some under "My algs".</span>`); return; }
+  let ak=pendingCase&&data.algs[pendingCase]?pendingCase:pickCase(st,list); pendingCase=null; beginAttempt(ak);
+  const a=data.algs[ak]; setupTarget=caseOfKey(ak); phase='setup'; scramble=[]; curScr=''; scrNote=''; scrTok++; offStack=[];
+  const nm=a.stage==='f2l'?`${a.name} (${SLOTNAME[a.slot]})`:(caseName(caseOfKey(ak))||a.name);
+  showScr(`<span class="msg" style="display:flex;gap:10px;align-items:center">${algPic(a)}<span>Set up <b>${esc(nm)}</b> any way you like, for example by doing your alg backwards${st==='f2l'?' (with the cross and the other three pairs solved)':''}. ${drillNote()} When the case is on the cube, pause for a moment: the timer starts on your next turn. Setting up a different ${st.toUpperCase()} case works too.</span></span>`);
+  if(!auto){ setStatus('Set up the case'); setTimer(0,''); } else setStatus($('status').textContent.replace(/ Next (scramble|case) is ready.*$/,'')+' Next case is ready.');
+  live(); }
+function stageCaseKey(cs,st){ const lv=level(cs);
+  if(st==='oll') return lv===5?Analysis.ollKey(cs).key:null;
+  if(st==='pll'){ if(lv!==6) return null; return /skip/.test(Analysis.pllInfo(cs).name)?null:Analysis.pllKey(cs); }
+  if(st==='f2l'){ if(!Analysis.crossDone(cs)) return null; const d=Analysis.pairsDone(cs); if(d.length!==3) return null; return Analysis.f2lKey(cs,['FR','FL','BR','BL'].find(x=>!d.includes(x))).key; }
+  return null; }
+function checkSetup(){ if(phase!=='setup') return; const k=stageCaseKey(cube,drill); if(!k) return;
+  if(k!==setupTarget){ const ak=algKeyFor(k); drillCur=ak?{st:drill,ak,done:0}:drillCur; }
+  toReady(); }
+function startScramble(auto){ resetSticky();
+  if(mode==='drill'&&setupMode()==='virt'&&!pendingSetup) return startVirtual(auto);
+  leaveVirtual();
+  if(!Solver.ready()){ showScr('<span class="msg">Preparing the scrambler (only the first time)…</span>'); setTimeout(()=>{ Solver.build(); startScramble(auto); },40); return; }
+  const g=genTarget(); if(g.err){ showScr(`<span class="msg">${esc(g.err)}</span>`); return; }
+  const C=Solver.fromFacelets(Engine.toHomeFacelets(cube))||Solver.ID();
+  let moves=g.moves||(g.T?Solver.path(C,g.T,{good:20,ms:250}):null);
+  if(!moves||!moves.length){ showScr('<span class="msg">Couldn\'t make that scramble, try again.</span>'); return; }
+  const tok=++scrTok, fromSolved=Solver.same(C,Solver.ID());
+  scramble=moves.map(m=>({face:m.face,q:m.q,label:lab(m.face,m.q)})); scrIdx=0; offStack=[]; halfAt=-1; scrNote=g.note||'';
+  curScr=fromSolved?scramble.map(toCubeLabel).join(' '):'';
+  // for the record, also work out the same position as a scramble from solved (shareable, re-usable)
+  if(!fromSolved&&g.T){ const T=g.T; setTimeout(()=>{ if(tok!==scrTok) return; const p=Solver.path(Solver.ID(),T,{good:21,ms:200}); if(p&&tok===scrTok) curScr=p.map(m=>toCubeLabel(m)).join(' '); },80); }
+  render();
+  const s=Engine.clone(cube); scrStates=[Engine.clone(s)]; scrHalf=[];
+  for(const m of scramble){
+    if(m.q===2){ const a=Engine.clone(s); Engine.apply(a,{face:m.face,q:1}); const b=Engine.clone(s); Engine.apply(b,{face:m.face,q:-1}); scrHalf.push([a,b]); }
+    else scrHalf.push(null);
+    Engine.apply(s,m); scrStates.push(Engine.clone(s)); }
+  phase='scrambling'; if(!auto){ setStatus(mode==='drill'?`Apply the scramble holding the cube the way you solve: ${wb?'yellow':'white'} on top, green in front.`:'Apply the scramble with white on top and green in front, as usual for scrambles.'); setTimer(0,''); }
+  else setStatus($('status').textContent.replace(/ Next scramble is ready.*$/,'')+' Next scramble is ready.');
+  drawScr();
+}
+let scrNote='';
+function drawScr(){
+  const solveFrame=mode==='drill', lb=m=>solveFrame?m.label:toCubeLabel(m), rawLb=f=>solveFrame&&wb?FMAP[f]:f;
+  let h=scramble.map((m,i)=>`<b class="${i<scrIdx?'done':i===halfAt?'half':i===scrIdx?'next':''}">${esc(lb(m))}</b>`).join('');
+  if(offStack.length) h+=`<span class="msg">${offStack.length>=5?'Scrambling your own way? Press "I\'ve scrambled" when you\'re done. ':''}Off track. Undo: <span class="undo">${esc(offStack.slice().reverse().slice(0,12).map(m=>rawLb(m.face)+(m.q===1?"'":'')).join(' '))}${offStack.length>12?` … (+${offStack.length-12} more)`:''}</span></span>`;
+  else if(scrNote) h+=`<span class="msg">${esc(scrNote)}</span>`;
+  showScr(h);
+}
+function showScr(h){ $('scr').innerHTML=h; }
+function scrambleMove(rawFace,prime){
+  const m=toFrame(rawFace,prime); Engine.apply(cube,m);
+  const top=offStack[offStack.length-1];
+  let matched=-1; for(let j=scramble.length;j>=0;j--) if(Engine.sameState(cube,scrStates[j])){ matched=j; break; }
+  if(matched>=0){ scrIdx=matched; offStack=[]; halfAt=-1; }
+  else { const hs=scrHalf[scrIdx];
+    if(hs && (Engine.sameState(cube,hs[0])||Engine.sameState(cube,hs[1]))){ halfAt=scrIdx; offStack=[]; }
+    else if(top && top.face===rawFace && top.q===(prime?1:-1)) offStack.pop();
+    else offStack.push({face:rawFace,q:prime?-1:1}); }
+  anim(m);
+  if(scrIdx===scramble.length){ toReady(); return; }
+  updateSticky(); live(); drawScr();
+}
+let inspMs=null;
+function toReady(){ resetSticky(); helpLv=new Set(); clearTimeout(setupT); if(set('timer')==='off'){ phase='idle'; setTimer(0,''); showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}Untimed: the case and your algs follow the cube as you solve.${scrNote?' '+esc(scrNote):''}</span>`); setStatus('Live aid (timer off)'); bLevel=-1; live(); return; }
+  phase='ready'; inspStart=performance.now(); const on=set('insp')!=='off';
+  showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}${on?'Inspect now: the':'The'} timer starts on your first turn.${scrNote?' '+esc(scrNote):''}</span>`); setStatus(on?'Inspection':'Ready: start turning'); if(!on) setTimer(0,''); live(); tick(); }
+
+// ---------- solving ----------
+function solveMove(m,raw){
+  const now=performance.now();
+  if(phase==='ready'){ phase='solving'; t0=now; log=[]; startState=Engine.clone(cube); solveGyro=!!gyroM; lastO=gyroM?snap(gyroM,null):null; stageT=0;
+    inspMs=now-inspStart; const insp=(now-inspStart)/1000; pen=set('insp')==='off'?'':insp>17?'DNF':insp>15?'+2':''; }
+  const view=raw?viewMove(raw[0],raw[1]):null; Engine.apply(cube,m); log.push({m,view,t:now-t0}); anim(m);
+  if(smartOn()&&log.length===4&&log.every(e=>e.m.face===m.face&&e.m.q===m.q)&&Engine.sameState(cube,startState)&&GEST[m.face]){
+    phase='ready'; log=[]; inspStart=performance.now(); setTimer(0,''); gbuf=[]; smartAct(GEST[m.face]); return; }
+  if(smartOn()&&smartAtt&&(!smartAtt.memory||smartAtt.peek)){ smartProg=merge(log.map(e=>e.m)).length; const el=$('smAlg'); if(el) el.innerHTML=algTokens(data.algs[smartAtt.ak].alg,smartProg); }
+  live();
+  if(level(cube)>=TARGET[modeKey()]) finish(now-t0);
+}
+let pen='';
+function finish(t){ phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Inspection over 15s: '+pen:''));
+  const rec=buildRecon(); const d=new Date(); const pad=n=>String(n).padStart(2,'0');
+  const solve={t:Math.round(t),pen,mode:modeKey(),d:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,scr:curScr,rows:rec.rows,gyro:solveGyro,rots:rec.rots,n:rec.n,
+    sess:data.cur, mv:log.map(e=>e.m.label).join(' '), ts:log.map(e=>Math.round(e.t)), st:Engine.toFacelets(startState,wb), wb,
+    cube:(SDK&&SDK.getDevice&&SDK.getDevice()&&SDK.getDevice().deviceName)||''};
+  data.solves.push(solve);
+  recordCases(rec.rows, modeKey().startsWith('drill-')?inspMs:null); smartResult(rec.rows);
+  if(modeKey().startsWith('drill-')){ const k=(rec.rows.find(r=>r.key)||{}).key; if(k){ if(!drillCur||caseOfKey(drillCur.ak)!==k){ const ak=algKeyFor(k); drillCur=ak?{st:drill,ak,done:0}:null; } if(drillCur) drillCur.done++; } }
+  showRecon(solve); stats(); if(!editKey) drawAlgs(); drawSmart(); backupOut();
+  if(set('auto')==='on') setTimeout(()=>{ if(phase==='done') startScramble(true); },350); }
+function setTimer(ms,cls){ $('timer').textContent=fmt(ms); $('timer').className='timer '+cls; }
+const fmt=ms=>{ if(ms===Infinity) return 'DNF'; const s=ms/1000; return s>=60?Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0'):s.toFixed(2); };
+function setStatus(t){ $('status').textContent=t; }
+function tick(){
+  if(phase==='ready'&&set('insp')!=='off'){ const s=(performance.now()-inspStart)/1000; $('timer').textContent=s<15?String(15-Math.floor(s)):s<17?'+2':'DNF'; $('timer').className='timer insp'; }
+  if(phase==='solving'){ if(set('tshow')==='off'){ if($('timer').className!=='timer hid'){ $('timer').textContent='Solving…'; $('timer').className='timer hid'; } } else setTimer(performance.now()-t0,''); }
+  if(phase==='ready'||phase==='solving'){ hintVis(); requestAnimationFrame(tick); }
+}
+
+// ---------- live readout + hints ----------
+const STAGES=[['cross','Cross'],['f1','F2L 1'],['f2','F2L 2'],['f3','F2L 3'],['f4','F2L 4'],['oll','OLL'],['pll','PLL']];
+function level(cs){ if(!Analysis.crossDone(cs)) return 0; const p=Analysis.pairsDone(cs).length; if(p<4) return 1+p; if(!Analysis.ollDone(cs)) return 5; return Analysis.allSolved(cs)?7:6; }
+const sw=cols=>cols.map(c=>`<span class="sw" style="background:${COL[c]}"></span>`).join('');
+const SLOTNAME={FR:'front-right',FL:'front-left',BR:'back-right',BL:'back-left'};
+const ROTFOR={FR:'',BR:'y',BL:'y2',FL:"y'"};
+function viewSlot(slot,k){ if(k==null) return slot; const order=['FR','FL','BL','BR']; return order[(order.indexOf(slot)+k)%4]; }
+function crossOptimal(cs){ const c=[]; const Dc=Engine.stickerAt(cs,[0,-1,0],'D');
+  for(const n of ['F','R','B','L']){ const side=Engine.stickerAt(cs,Engine.FACEDIR[n],n);
+    const pc=cs.find(p=>p.stickers.length===2&&p.stickers.some(s=>s.color===Dc)&&p.stickers.some(s=>s.color===side)); if(!pc) return null;
+    const s=pc.stickers.find(s=>s.color===Dc); c.push(Trainer.eIdxOf(Engine.pos(pc),Engine.app(pc.R,s.dir))); }
+  return Trainer.crossDist(c); }
+let hintHTML='', bLevel=-1;
+function withAUF(x,alg){ const ms=Engine.parse(alg); let q=((x%4)+4)%4; let i=0;
+  while(i<ms.length&&ms[i].face==='U'){ q=(q+ms[i].q+4)%4; i++; }
+  const lead=q===0?[]:[q===1?'U':q===2?'U2':"U'"]; return {auf:lead.join(' '), rest:ms.slice(i).map(m=>m.label).join(' ')}; }
+const CYC=['BL','BR','FR','FL'], YLAB=['','y','y2',"y'"];
+const turnTo=(from,to)=>YLAB[((CYC.indexOf(to)-CYC.indexOf(from))%4+4)%4];
+const match=(x,txt)=>{ const l=Analysis.aufLabel(x); return l?`Turn <i>${l}</i> to match the picture${txt||''}`:`Matches the picture${txt||''}`; };
+function hintBlock(picHTML,head,line,alg){ return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg">${esc(alg)}</div></div></div>`; }
+function hintsFor(bs,lv){
+  const k=viewY(); const out=[];
+  if(lv===0){ const n=crossOptimal(bs); if(n!=null) out.push(`<div class="h">Best possible cross</div><div class="alg">${n} move${n===1?'':'s'}</div>`); }
+  else if(lv>=1&&lv<=4){ const done=Analysis.pairsDone(bs);
+    for(const s of ['FR','FL','BR','BL']){ if(done.includes(s)) continue; const key=Analysis.f2lKey(bs,s); const vs=viewSlot(s,k)||s;
+      const opts=['FR','FL','BR','BL'].map(sl=>[sl,data.algs[key.key+'@'+sl]]).filter(([,a])=>a)
+        .sort((x,y)=>{ const r=z=>{ const t=turnTo(vs,z[0]); return t===''?0:t==='y2'?2:1; }; return r(x)-r(y); });
+      if(!opts.length) continue; const [sl,a]=opts[0]; const rot=turnTo(vs,sl), d=Analysis.describePair(bs,s);
+      out.push(hintBlock(algPic(a), `${sw(d.cols)} ${esc(d.pair)} · in your ${SLOTNAME[vs]} slot${gyroM?'':' (green in front)'}`,
+        (rot?`Rotate <i>${rot}</i>, then `:'')+match(key.a-a.a), a.alg)); } }
+  else if(lv===5){ let v=Engine.clone(bs); for(let i=0;i<(k||0);i++) Engine.apply(v,{face:'y',q:1});
+    const key=Analysis.ollKey(v), a=data.algs[key.key];
+    if(a) out.push(hintBlock(algPic(a), 'OLL · '+esc(a.name), gyroM&&k!=null?match(key.a-a.a):'Turn the top until it matches the picture', a.alg)); }
+  else if(lv===6){ const a=data.algs[Analysis.pllKey(bs)]; if(a) out.push(hintBlock(algPic(a), 'PLL · '+esc(a.name), 'Turn the top until it matches the picture', a.alg)); }
+  return out.length?`<div class="hint">${out.join('<div style="height:10px"></div>')}</div>`:'';
+}
+let helpLv=new Set();   // stages whose alg hint was on screen during this solve
+function hintVis(){ const el=$('hint'); if(hintMode==='off'||!hintHTML||phase==='setup'||smartOn()){ el.innerHTML=''; return; }
+  const since=phase==='solving'?performance.now()-t0-stageT:phase==='ready'?performance.now()-inspStart:99999;
+  const show=hintMode==='now'||since>+set('delay'); if(show&&(phase==='ready'||phase==='solving')) helpLv.add(bLevel); if(show&&!el.innerHTML) el.innerHTML=hintHTML; if(!show&&el.innerHTML) el.innerHTML=''; }
+// In live-aid (no timer running) remember the stage you reached, so an alg that briefly
+// breaks the cross or F2L mid-way (A-perm, E-perm, G-perms, some OLLs) doesn't send the readout back to the cross.
+let sticky={lv:-1,state:null,dip:0};
+const DIP_LIMIT=26;   // longer than any last-layer alg; after this many turns below your stage it starts over
+function resetSticky(){ sticky={lv:-1,state:null,dip:0}; }
+function updateSticky(){ const l=level(cube);
+  if(!sticky.state||l>=sticky.lv||sticky.lv>=7){ sticky={lv:l,state:Engine.clone(cube),dip:0}; }
+  else if(++sticky.dip>DIP_LIMIT){ sticky={lv:l,state:Engine.clone(cube),dip:0}; } }
+function live(){
+  let bState=cube, lv=level(cube);
+  const loose=phase==='idle'||phase==='scrambling'||phase==='setup';   // not timing: the readout just follows the cube
+  if(loose&&sticky.state&&sticky.dip>0){ bState=sticky.state; lv=sticky.lv; }
+  if(phase==='solving'||phase==='done'){ const s=Engine.clone(startState); let mx=level(s); bState=Engine.clone(s); let tb=0;
+    for(const e of log){ Engine.apply(s,e.m); const l=level(s); if(l>mx){ mx=l; bState=Engine.clone(s); tb=e.t; } } lv=mx; stageT=tb; }
+  const tgt=TARGET[modeKey()];
+  $('chips').innerHTML=STAGES.map(([,n],i)=>`<span class="chip ${i>=tgt?'off':i<lv?'ok':i===lv?'on':''}">${n}</span>`).join('');
+  const st=Analysis.stageOf(bState);
+  let h='';
+  if(lv>=tgt&&(!loose||lv>=7)) h=(phase==='solving'||phase==='done')?`<h2>${esc(MODENAME[modeKey()])} done</h2>`:'<h2>Cube solved</h2><div class="pair"><p>Press New scramble to start.</p></div>';
+  else if(st.stage==='cross') h=`<h2>Cross</h2><div class="pair"><p>${esc(st.detail)}</p></div>`;
+  else if(st.stage==='f2l') h=`<h2>${esc(st.label)}</h2>`+st.pairs.map(p=>`<div class="pair" style="display:flex;gap:10px;align-items:center">${Cases.svgPair(bState,p.slot)}<div>${sw(p.cols)} <strong>${esc(p.pair)}</strong> · ${esc(p.name)}<p>${esc(p.detail.join(' '))}</p></div></div>`).join('')+'<p class="note">Each picture shows the pair turned to the front.</p>';
+  else if(st.stage==='oll'||st.stage==='pll'){ const kk=viewY(); let v=Engine.clone(bState); for(let i=0;i<(kk||0);i++) Engine.apply(v,{face:'y',q:1});
+    h=`<h2>${esc(st.label)}: ${esc(st.stage==='oll'?(caseName(Analysis.ollKey(v).key)||st.name):st.name)}</h2><div class="pair" style="display:flex;gap:10px;align-items:center">${Cases.svg(v,st.stage==='oll')}<p>${esc((st.detail||[]).join(' '))}${gyroM?'':' Seen with green in front.'}<br><span class="sub">${esc((st.stage==='pll'?Cases.pllTip(v):Cases.ollTip(v)).replace('In this picture','On your cube').replace('in this picture','on your cube'))}</span></p></div>`; }
+  else h='<h2>Solved</h2>';
+  if(loose&&sticky.dip>0&&lv<7) h+='<p class="note">Mid-alg: still showing the case you started from.</p>';
+  if(smartOn()&&smartAtt&&smartAtt.memory&&!smartAtt.peek&&(phase==='ready'||phase==='solving')) h='<h2>From memory</h2><p class="note">The case readout is hidden until you finish.</p>';
+  $('now').innerHTML=(set('now')==='off'&&phase==='solving')?'<h2>Solving…</h2><p class="note">Case readout is hidden during solves (Settings).</p>':h;
+  if(lv!==bLevel||phase!=='solving'){ bLevel=lv; const nh=(lv<tgt||loose)?hintsFor(bState,lv):''; if(nh!==hintHTML){ hintHTML=nh; $('hint').innerHTML=''; } }
+  hintVis();
+  if(phase==='solving'||phase==='done'){ const s=Engine.clone(startState); let from=0, mx=level(s);
+    log.forEach((e,i)=>{ Engine.apply(s,e.m); const l=level(s); if(l>mx){ mx=l; from=i+1; } });
+    $('mvs').innerHTML=fmtMoves(flat(log.slice(from))); }
+  else $('mvs').innerHTML='';
+}
+const flat=es=>es.flatMap(e=>e.view||[e.m]);
+const isRotM=m=>'xyz'.includes(m.face);
+function merge(ms){ const out=[]; for(const m of ms){ const p=out[out.length-1];
+  if(p&&p.face===m.face){ let q=((p.q+m.q)%4+4)%4; if(q===0){ out.pop(); continue; } if(q===3) q=-1; out[out.length-1]={face:p.face,q,label:lab(p.face,q)}; }
+  else out.push({face:m.face,q:m.q,label:lab(m.face,m.q)}); } return out; }
+function fmtMoves(ms){ const mm=merge(ms); const trg=Analysis.findTriggers(mm); let h='',i=0;
+  while(i<mm.length){ const t=trg.find(t=>t.start===i);
+    if(t){ h+=`<span class="tg">${esc(t.name)}</span>`+mm.slice(i,i+t.len).map(m=>esc(m.label)).join(' ')+' '; i+=t.len; } else { h+=esc(mm[i].label)+' '; i++; } }
+  return h; }
+const fmtStr=str=>str?fmtMoves(str.split(' ').map(l=>({face:l[0],q:l.endsWith('2')?2:l.endsWith("'")?-1:1}))):'';
+
+// ---------- reconstruction ----------
+function buildRecon(){
+  const s=Engine.clone(startState); let mx=level(s), prevEnd=-1; const rows=[]; let prevState=Engine.clone(s);
+  for(let L=1;L<=mx;L++) rows.push({L,name:'Already solved',cols:null,mv:'',n:0,rots:0,pause:0,time:0});
+  const close=(L,i,before,now)=>{
+    const moves=log.slice(prevEnd+1,i+1);
+    const tPrev=prevEnd>=0?log[prevEnd].t:0, tFirst=moves.length?moves[0].t:log[i].t, tEnd=log[i].t;
+    let name='', cols=null, key=null;
+    if(L===1) name='Cross';
+    else if(L<=5){ const b=Analysis.pairsDone(before), nw=Analysis.pairsDone(now).filter(x=>!b.includes(x)); const slot=nw[0];
+      if(slot){ const d=Analysis.describePair(before,slot); name=d.pair+' · '+d.name; cols=d.cols; key=Analysis.f2lKey(before,slot).key; } else name='Pair'; }
+    else if(L===6){ name=Analysis.ollDone(before)?'OLL skip':Analysis.ollInfo(before).name; if(!Analysis.ollDone(before)) key=Analysis.ollKey(before).key; }
+    else { name=Analysis.pllInfo(before).name; if(!/skip/.test(name)) key=Analysis.pllKey(before); }
+    const fm=merge(flat(moves)), n=fm.filter(m=>!isRotM(m)).length;
+    rows.push({L,name,cols,mv:fm.map(m=>m.label).join(' '),n,rots:fm.filter(isRotM).length,pause:L===1?0:Math.round(tFirst-tPrev),time:Math.round(tEnd-tPrev),i0:prevEnd+1,i1:i,key,help:helpLv.has(L-1)});
+  };
+  log.forEach((e,i)=>{ Engine.apply(s,e.m); const l=Math.min(level(s),TARGET[modeKey()]);
+    if(l>mx){ for(let L=mx+1;L<=l;L++){ close(L,i,L===mx+1?prevState:s,s); prevEnd=i; } mx=l; prevState=Engine.clone(s); } });
+  const all=merge(flat(log)); return {rows, n:all.filter(m=>!isRotM(m)).length, rots:all.filter(isRotM).length};
+}
+const STCOL=['#8b5cf6','#5b6ee1','#5b6ee1','#5b6ee1','#5b6ee1','#2f8fd8','#19c37d'];
+let rp={sv:null,states:null,moves:[],i:0,T:0,total:0,play:false,speed:1,raf:0,last:0,del:false};
+const rView=CubeView($('rstage'),$('rcube'));
+// share of the solve spent turning: gaps over 0.3 s between turns count as stops
+function flowOf(sv){ if(!sv.ts||sv.ts.length<2) return null; let idle=0;
+  for(let i=1;i<sv.ts.length;i++){ const g=sv.ts[i]-sv.ts[i-1]; if(g>300) idle+=g-300; }
+  const T=sv.ts[sv.ts.length-1]; return T>0?Math.max(0,1-idle/T):null; }
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function shortDate(d){ const m=/^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(d||''); if(!m) return d||'–'; const now=new Date(), pad=n=>String(n).padStart(2,'0');
+  const today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`; const y=new Date(now-864e5), yest=`${y.getFullYear()}-${pad(y.getMonth()+1)}-${pad(y.getDate())}`;
+  const day=d.slice(0,10); return day===today?'today '+m[4]:day===yest?'yesterday':(+m[3])+' '+MON[+m[2]-1]+(+m[1]!==now.getFullYear()?' '+m[1]:''); }
+function drawRK(sv){ const f=flowOf(sv);
+  const k=[['Time',fmt(eff(sv))+(sv.pen==='+2'?' (+2)':'')+(sv.pen==='DNF'?' ('+fmt(sv.t)+')':'')],['TPS',sv.t?(sv.n/(sv.t/1000)).toFixed(2):'–'],['Turns',sv.n],
+    ['Flow',f==null?'–':Math.round(f*100)+'%'],['Date',shortDate(sv.d)],['Cube',sv.cube||'–']];
+  $('rkpis').innerHTML=k.map(([l,v])=>`<div><span>${l}${l==='Flow'?' <abbr title="Share of the solve spent turning rather than stopped. Gaps over 0.3 s between turns count as stops.">ⓘ</abbr>':''}</span><b title="${esc(l==='Date'?sv.d:v)}">${esc(v)}</b></div>`).join(''); }
+function drawRActs(){ const sv=rp.sv;
+  $('racts').innerHTML=`<button class="btn sm ${sv.pen==='+2'?'on':''}" data-r="+2" aria-pressed="${sv.pen==='+2'}">+2</button><button class="btn sm ${sv.pen==='DNF'?'on':''}" data-r="DNF" aria-pressed="${sv.pen==='DNF'}">DNF</button><button class="btn sm" data-r="del" style="color:var(--red)">${rp.del?'Tap again to delete':'Delete'}</button><button class="btn sm" data-r="close" style="margin-left:auto">Close</button>`; }
+function closeRecon(){ rpStop(); rp.sv=null; rp.states=null; $('recon').hidden=true; }
+function showRecon(sv){
+  rpStop(); Object.assign(rp,{sv,states:null,moves:[],i:0,T:0,total:0,del:false});
+  const rows=sv.rows||[], maxPause=Math.max(0,...rows.filter(r=>r.L>1).map(r=>r.pause));
+  $('rtitle').textContent=`Solve breakdown · ${MODENAME[sv.mode]||sv.mode}`;
+  drawRK(sv); drawRActs();
+  $('rscr').innerHTML=sv.scr?`<code>${esc(sv.scr)}</code><button class="btn sm" id="rcopy">Copy</button><button class="btn sm pri" id="ruse">Use this scramble</button>`:'<span class="sub">No scramble recorded: you scrambled this one yourself.</span>';
+  const f2lRows=rows.filter(r=>r.L>=2&&r.L<=5&&r.name!=='Already solved'), f2lT=f2lRows.reduce((a,r)=>a+r.time,0), f2lN=f2lRows.reduce((a,r)=>a+r.n,0), firstF=rows.findIndex(r=>r.L===2);
+  $('rsteps').innerHTML=rows.map((r,k)=>{ const exec=r.time-r.pause, tps=exec>0&&r.n?r.n/(exec/1000):0, pre=r.name==='Already solved';
+    return (k===firstF&&f2lRows.length?`<div class="sgrp">F2L <span class="sub">[${(f2lT/1000).toFixed(2)}] · ${f2lN} turns · ${f2lRows.length} pair${f2lRows.length===1?'':'s'}</span></div>`:'')+`<div class="step${r.L>=2&&r.L<=5?' ind':''}" data-k="${k}"><div class="sh"><span class="dotc" style="background:${STCOL[r.L-1]}"></span>${esc(STAGES[r.L-1][1])} <span class="sub">[${(r.time/1000).toFixed(2)}]</span>${pre?'<span class="bd">already solved</span>':r.L>1&&r.name?`<span class="bd">${r.cols?sw(r.cols)+' ':''}${esc(r.name)}</span>`:''}</div>${r.mv?`<div class="mv">${fmtStr(r.mv)}</div>`:''}${pre?'':`<div class="sm">${r.n} turn${r.n===1?'':'s'}${r.rots?', '+r.rots+' rot':''}${r.L>1?` · <span class="${r.pause===maxPause&&r.pause>300?'pause-hi':''}">pause ${(r.pause/1000).toFixed(2)}s</span>`:''}${tps?` · ${tps.toFixed(1)} TPS`:''}</div>`}</div>`; }).join('');
+  $('rotnote').textContent=sv.gyro?'Gyro on: moves are shown as you did them, with your rotations (x, y, z).':'Without a gyro, rotations are invisible, so a pair solved at the back shows as B or L moves.';
+  const start=sv.mv!=null&&sv.st&&sv.ts?Engine.fromFacelets(sv.st,sv.wb!==false):null;
+  $('rplay').hidden=!start;
+  if(start){
+    rp.moves=sv.mv?sv.mv.split(' ').map(l=>({face:l[0],q:l.endsWith("'")?-1:l.endsWith('2')?2:1})):[];
+    rp.states=[Engine.clone(start)]; for(const m of rp.moves){ Engine.apply(start,m); rp.states.push(Engine.clone(start)); }
+    rp.total=sv.ts.length?sv.ts[sv.ts.length-1]:0;
+    rView.build(rp.states[0],set('look')==='toon');
+    const pc=x=>(rp.total?Math.min(100,x/rp.total*100):0).toFixed(2)+'%'; let at=0; const seg=[];
+    for(const r of rows){ if(r.name==='Already solved') continue; seg.push(`#3a3f48 ${pc(at)} ${pc(at+r.pause)}`,`${STCOL[r.L-1]} ${pc(at+r.pause)} ${pc(at+r.time)}`); at+=r.time; }
+    $('rbar').max=String(Math.max(1,rp.total)); $('rbar').style.background=seg.length?`linear-gradient(90deg,${seg.join(',')})`:'';
+    rpSeek(rp.moves.length); }
+  $('recon').hidden=false;
+}
+function rpShow(i){ rp.i=i; rView.set(rp.states[i]); $('rbar').value=String(rp.T);
+  $('rtime').textContent=`${fmt(rp.T)} / ${fmt(rp.total)} · move ${i}/${rp.moves.length}`;
+  const idx=Math.max(0,i-1); let k=-1; (rp.sv.rows||[]).forEach((r,j)=>{ if(r.i0!=null&&r.i0>=0&&idx>=r.i0&&idx<=r.i1) k=j; });
+  document.querySelectorAll('#rsteps .step').forEach((el,j)=>el.classList.toggle('cur',j===k));
+  $('rpp').innerHTML=rp.play?'<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg>';
+  $('rpp').setAttribute('aria-label',rp.play?'Pause':'Play'); }
+function rpSeek(i){ i=Math.max(0,Math.min(rp.moves.length,i)); rp.T=i?rp.sv.ts[i-1]:0; rpShow(i); }
+function rpSeekT(T){ rp.T=Math.max(0,Math.min(rp.total,T)); let i=0; while(i<rp.sv.ts.length&&rp.sv.ts[i]<=rp.T) i++; rpShow(i); }
+function rpStop(){ rp.play=false; cancelAnimationFrame(rp.raf); rp.raf=0; }
+function rpTick(now){ if(!rp.play) return; rpSeekT(rp.T+(now-rp.last)*rp.speed); rp.last=now;
+  if(rp.T>=rp.total){ rp.play=false; rpShow(rp.i); return; } rp.raf=requestAnimationFrame(rpTick); }
+function rpPlay(){ if(rp.play){ rpStop(); rpShow(rp.i); return; } if(rp.T>=rp.total) rpSeek(0); rp.play=true; rp.last=performance.now(); rpShow(rp.i); rp.raf=requestAnimationFrame(rpTick); }
+$('rbar').addEventListener('input',e=>{ if(!rp.states) return; rpStop(); rpSeekT(+e.target.value); });
+$('rctl').addEventListener('click',e=>{ const b=e.target.closest('[data-p]'); if(!b||!rp.states) return; const a=b.dataset.p;
+  if(a==='play') return rpPlay(); rpStop();
+  if(a==='start') rpSeek(0); else if(a==='end') rpSeek(rp.moves.length); else if(a==='prev') rpSeek(rp.i-1); else if(a==='next') rpSeek(rp.i+1); });
+$('rspeed').onchange=e=>{ rp.speed=+e.target.value; };
+$('rsteps').addEventListener('click',e=>{ const st=e.target.closest('.step'); if(!st||!rp.states) return; const r=rp.sv.rows[+st.dataset.k];
+  if(r&&r.i0!=null&&r.i0>=0){ rpStop(); rpSeek(r.i0); } });
+$('racts').addEventListener('click',e=>{ const b=e.target.closest('[data-r]'); if(!b||!rp.sv) return; const a=b.dataset.r, sv=rp.sv;
+  if(a==='+2'||a==='DNF'){ sv.pen=sv.pen===a?'':a; rp.del=false; drawRK(sv); drawRActs(); stats(); backupOut(); }
+  else if(a==='del'){ if(!rp.del){ rp.del=true; drawRActs(); return; } const i=data.solves.indexOf(sv); if(i>=0) data.solves.splice(i,1); closeRecon(); stats(); backupOut(); }
+  else if(a==='close') closeRecon(); });
+$('rscr').addEventListener('click',async e=>{ const sv=rp.sv; if(!sv) return;
+  if(e.target.id==='rcopy'){ const b=e.target; try{ await navigator.clipboard.writeText(sv.scr); b.textContent='Copied'; }catch(_){ b.textContent='Copy blocked'; } setTimeout(()=>{ b.textContent='Copy'; },1500); }
+  if(e.target.id==='ruse') useScramble(sv); });
+// re-run a past scramble (it is stored in the cube's own white-top frame)
+function useScramble(sv){ let T=null;
+  if(sv.st){ const e=Engine.fromFacelets(sv.st,sv.wb!==false); if(e) T=Solver.fromFacelets(Engine.toHomeFacelets(e)); }
+  if(!T&&sv.scr){ try{ T=Solver.fromMoves(Engine.parse(sv.scr).map(m=>({face:wb?FMAP[m.face]:m.face,q:m.q}))); }catch(e){} }
+  if(!T) return;
+  const mk=sv.mode||'full'; if(mk.startsWith('drill-')){ setMode('drill'); drill=mk.slice(6); $('dSel').value=drill; } else setMode(mk);
+  pendingSetup={T,note:`Same position as your ${fmt(eff(sv))} solve (${sv.d}).`}; stats(); startScramble(false); window.scrollTo({top:0,behavior:'smooth'}); }
+const openRecon=sv=>{ showRecon(sv); if(typeof placeRecon==='function') placeRecon(true); $('recon').scrollIntoView({behavior:'smooth',block:'start'}); };
+
+// ---------- statistics ----------
+const eff=s=>s.pen==='DNF'?Infinity:s.t+(s.pen==='+2'?2000:0);
+function aoN(list,n){ if(list.length<n) return null; const a=list.slice(-n).map(eff).sort((x,y)=>x-y); const k=Math.max(1,Math.ceil(n*0.05)); const mid=a.slice(k,n-k); return mid.includes(Infinity)?Infinity:mid.reduce((x,y)=>x+y,0)/mid.length; }
+function bestAo(list,n){ let b=null; for(let i=n;i<=list.length;i++){ const v=aoN(list.slice(i-n,i),n); if(v!=null&&(b==null||v<b)) b=v; } return b; }
+function ensureSessions(){
+  if(!Array.isArray(data.sessions)||!data.sessions.length) data.sessions=[{id:'s1',name:'Main'}];
+  if(!data.sessions.some(x=>x.id===data.cur)) data.cur=data.sessions[0].id;
+  for(const x of data.solves) if(!x.sess) x.sess=data.sessions[0].id; }
+let sessUI='';
+function drawSess(){ const cur=data.sessions.find(x=>x.id===data.cur), n=data.solves.filter(x=>x.sess===data.cur).length; let h;
+  if(sessUI==='new'||sessUI==='ren') h=`<input id="sessName" value="${sessUI==='ren'?esc(cur.name):''}" placeholder="Session name" aria-label="Session name" maxlength="40"><button class="btn sm pri" data-s="save">Save</button><button class="btn sm" data-s="cancel">Cancel</button>`;
+  else if(sessUI==='del') h=`<span class="sub">Delete "${esc(cur.name)}" and its ${n} solve${n===1?'':'s'}? This can't be undone.</span><button class="btn sm" data-s="delyes" style="border-color:var(--red);color:var(--red)">Delete</button><button class="btn sm" data-s="cancel">Cancel</button>`;
+  else h=`<label class="sub" style="display:flex;gap:6px;align-items:center">Session <select id="sessSel">${data.sessions.map(x=>`<option value="${esc(x.id)}"${x.id===data.cur?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button class="btn sm" data-s="new">New</button><button class="btn sm" data-s="ren">Rename</button>${data.sessions.length>1?'<button class="btn sm" data-s="del">Delete</button>':''}<span class="sub">${n} solve${n===1?'':'s'} in this session, all modes</span>`;
+  $('sessbar').innerHTML=h; const inp=$('sessName'); if(inp){ inp.focus(); inp.onkeydown=e=>{ if(e.key==='Enter') sessAct('save'); if(e.key==='Escape') sessAct('cancel'); }; } }
+function sessAct(a){
+  if(a==='new'||a==='ren'||a==='del'){ sessUI=a; drawSess(); return; }
+  if(a==='cancel'){ sessUI=''; drawSess(); return; }
+  if(a==='save'){ const v=($('sessName').value||'').trim().slice(0,40); if(!v){ $('sessName').focus(); return; }
+    if(sessUI==='new'){ const id='s'+Date.now().toString(36); data.sessions.push({id,name:v}); data.cur=id; closeRecon(); }
+    else data.sessions.find(x=>x.id===data.cur).name=v;
+    sessUI=''; stats(); backupOut(); return; }
+  if(a==='delyes'){ const id=data.cur; data.solves=data.solves.filter(x=>x.sess!==id); data.sessions=data.sessions.filter(x=>x.id!==id); data.cur=data.sessions[0].id;
+    sessUI=''; closeRecon(); stats(); backupOut(); } }
+$('sessbar').addEventListener('click',e=>{ const b=e.target.closest('[data-s]'); if(b) sessAct(b.dataset.s); });
+$('sessbar').addEventListener('change',e=>{ if(e.target.id==='sessSel'){ data.cur=e.target.value; closeRecon(); stats(); backupOut(); } });
+let chartMode='single';
+// stage time for one solve (includes the pause before it, like the breakdown); null if that stage wasn't done
+const SERIES={total:{n:'Total',c:'#9A88D4'},cross:{n:'Cross',c:'#a78bfa'},f2l:{n:'F2L',c:'#60a5fa'},oll:{n:'OLL',c:'#f59e0b'},pll:{n:'PLL',c:'#19c37d'}};
+function stageVal(sv,g){ if(g==='total') return eff(sv); const rows=(sv.rows||[]).filter(r=>r.name!=='Already solved');
+  const pick=L=>rows.filter(r=>r.L>=L[0]&&r.L<=L[1]); const rs=g==='cross'?pick([1,1]):g==='f2l'?pick([2,5]):g==='oll'?pick([6,6]):pick([7,7]);
+  return rs.length?rs.reduce((x,r)=>x+r.time,0):null; }
+// points of one series over the chart window: singles, or rolling trimmed averages (same rule as ao5/ao12)
+function seriesOf(win,g,n){ const vals=[], out=[];
+  win.forEach((x,i)=>{ const v=stageVal(x,g); if(v==null) return; vals.push(v);
+    if(n===1){ if(v!==Infinity) out.push({i,v,x}); return; }
+    if(vals.length<n) return; const a=vals.slice(-n).sort((p,q)=>p-q), k=Math.max(1,Math.ceil(n*0.05)), mid=a.slice(k,n-k);
+    if(!mid.includes(Infinity)) out.push({i,v:mid.reduce((p,q)=>p+q,0)/mid.length,x}); });
+  return out; }
+function smoothPath(xy,top,bot){ const cl=y=>Math.max(top,Math.min(bot,y)); let d=`M${xy[0][0].toFixed(1)},${xy[0][1].toFixed(1)}`;
+  for(let i=0;i<xy.length-1;i++){ const p0=xy[i-1]||xy[i], p1=xy[i], p2=xy[i+1], p3=xy[i+2]||p2;
+    d+=` C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)},${cl(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)},${cl(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
+  return d; }
+let chartStage='total';
+function drawChart(list){ const sp=$('spark'), n=chartMode==='single'?1:+chartMode.slice(2);
+  const win=list.slice(-150), keys=chartStage==='all'?['cross','f2l','oll','pll']:[chartStage];
+  const S=keys.map(g=>({g,pts:seriesOf(win,g,n)})).filter(o=>o.pts.length>=2);
+  // trend: mean of the last 12 vs the 12 before, per stage shown
+  const trend=keys.map(g=>{ const v=list.map(x=>stageVal(x,g)).filter(v=>v!=null&&v!==Infinity), a=v.slice(-12), b=v.slice(-24,-12);
+    if(a.length<3) return ''; const m=x=>x.reduce((p,q)=>p+q,0)/x.length, now=m(a);
+    if(b.length<3) return `<span><span class="dotc" style="background:${SERIES[g].c}"></span> ${SERIES[g].n} <b>${fmt(now)}</b> avg</span>`;
+    const dlt=now-m(b); return `<span><span class="dotc" style="background:${SERIES[g].c}"></span> ${SERIES[g].n} <b>${fmt(now)}</b> avg, <span class="${dlt<=0?'dn':'up'}">${dlt<=0?'−':'+'}${(Math.abs(dlt)/1000).toFixed(2)}s</span> vs the 12 before</span>`; }).filter(Boolean);
+  $('trend').innerHTML=trend.length?trend.join(''):'';
+  if(!S.length){ const what=chartStage==='total'?'Your times':`${SERIES[chartStage]?SERIES[chartStage].n:'Stage'} times`;
+    sp.innerHTML=`<p class="note">${n===1?`${what} will chart here after a couple of solves${chartStage!=='total'?' that include that stage':''}.`:`The ${chartMode} line needs ${n+1} solves in this session and mode.`}</p>`; return; }
+  const W=Math.max(240,sp.clientWidth||600), H=210, L=50, top=10, bot=H-22, all=S.flatMap(o=>o.pts.map(p=>p.v));
+  let mn=Math.min(...all), mx=Math.max(...all); const pad=(mx-mn||1000)*0.08; mn=Math.max(0,mn-pad); mx+=pad; const r=mx-mn;
+  const X=i=>L+(win.length>1?i/(win.length-1):0)*(W-L-10), Yv=v=>bot-(v-mn)/r*(bot-top);
+  const grid=[0,1,2,3].map(i=>mn+r*i/3).map(v=>`<line x1="${L}" x2="${W-4}" y1="${Yv(v)}" y2="${Yv(v)}" style="stroke:var(--line)"/><text x="${L-6}" y="${Yv(v)+4}" text-anchor="end" font-size="11" style="fill:var(--soft)">${fmt(v)}</text>`).join('');
+  let body='', defs='';
+  S.forEach((o,si)=>{ const col=SERIES[o.g].c, xy=o.pts.map(p=>[X(p.i),Yv(p.v)]), d=smoothPath(xy,top,bot);
+    if(S.length===1){ defs+=`<linearGradient id="cg${si}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient>`;
+      body+=`<path d="${d} L${xy[xy.length-1][0]},${bot} L${xy[0][0]},${bot} Z" fill="url(#cg${si})"/>`; }
+    body+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>`;
+    if(S.length===1){ const best=Math.min(...o.pts.map(p=>p.v)), bk=o.pts.findIndex(p=>p.v===best); body+=`<circle cx="${xy[bk][0]}" cy="${xy[bk][1]}" r="4" fill="#19c37d"><title>Best ${fmt(best)}</title></circle>`; }
+    if(n===1) body+=o.pts.map((p,k)=>`<circle cx="${xy[k][0]}" cy="${xy[k][1]}" r="9" fill="transparent" data-si="${data.solves.indexOf(p.x)}"><title>${SERIES[o.g].n} ${fmt(p.v)} · ${esc(p.x.d)}</title></circle>`).join(''); });
+  sp.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${chartMode} ${keys.map(g=>SERIES[g].n).join(', ')} times over the last ${win.length} solves"><defs>${defs}</defs>${grid}${body}
+    <text x="${L}" y="${H-5}" font-size="11" style="fill:var(--soft)">${win.length===list.length?'first solve':'last '+win.length+' solves'}</text><text x="${W-4}" y="${H-5}" font-size="11" style="fill:var(--soft)" text-anchor="end">latest</text></svg>`; }
+$('stageSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; chartStage=b.dataset.g; for(const x of $('stageSeg').children) x.setAttribute('aria-pressed',String(x===b)); stats(); });
+$('spark').addEventListener('click',e=>{ const c=e.target.closest('[data-si]'); if(c&&data.solves[+c.dataset.si]) openRecon(data.solves[+c.dataset.si]); });
+$('chartSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; chartMode=b.dataset.c; for(const x of $('chartSeg').children) x.setAttribute('aria-pressed',String(x===b)); stats(); });
+function stats(){
+  ensureSessions(); data.cs ||= {}; if(sessUI==='') drawSess(); drawCaseProg(); drawSmart();
+  const mk=modeKey(), list=data.solves.filter(s=>s.mode===mk&&s.sess===data.cur);
+  $('stTitle').textContent=`Statistics · ${MODENAME[mk]}`;
+  const ts=list.map(eff), ok=ts.filter(t=>t!==Infinity);
+  const kp=[['Solves',list.length],['Best',ok.length?fmt(Math.min(...ok)):'–'],['Mean',ok.length?fmt(ok.reduce((a,b)=>a+b,0)/ok.length):'–'],
+    ['ao5',fmtN(aoN(list,5))],['ao12',fmtN(aoN(list,12))],['ao50',fmtN(aoN(list,50))],['ao100',fmtN(aoN(list,100))],['Best ao5',fmtN(bestAo(list,5))],['Best ao12',fmtN(bestAo(list,12))],['Best ao100',fmtN(bestAo(list,100))]];
+  $('kpis').innerHTML=kp.map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+  drawChart(list);
+  // per stage: Cross, F2L in total (all four pairs) with the per-pair average, OLL, PLL
+  const last=list.slice(-12), agg={}; const add=(k,t,p)=>{ (agg[k] ||= {t:0,p:0,n:0}); agg[k].t+=t; agg[k].p+=p; agg[k].n++; };
+  for(const sv of last){ let ft=0, fp=0, fn=0;
+    for(const r of sv.rows){ if(r.name==='Already solved') continue;
+      if(r.L===1) add('Cross',r.time,0);
+      else if(r.L<=5){ add('pair',r.time,r.pause); ft+=r.time; fp+=r.pause; fn++; }
+      else add(STAGES[r.L-1][1],r.time,r.pause); }
+    if(fn) add('F2L',ft,fp); }
+  const LBL={Cross:'Cross',F2L:'F2L <span class="sub">(total)</span>',pair:'<span style="padding-left:14px">per pair</span> <span class="sub">(average)</span>',OLL:'OLL',PLL:'PLL'};
+  const order=['Cross','F2L','pair','OLL','PLL'].filter(k=>agg[k]);
+  const maxP=Math.max(0,...['pair','OLL','PLL'].filter(k=>agg[k]).map(k=>agg[k].p/agg[k].n));
+  $('stagestats').innerHTML=order.length?order.map(k=>{ const a=agg[k], p=a.p/a.n, hi=(k==='pair'||k==='OLL'||k==='PLL')&&p===maxP&&p>300;
+    return `<tr${k==='pair'?' class="sub"':''}><td>${LBL[k]}</td><td class="n">${(a.t/a.n/1000).toFixed(2)}s</td><td class="n ${hi?'pause-hi':''}">${k==='Cross'?'–':(p/1000).toFixed(2)+'s'}</td></tr>`; }).join(''):'<tr><td colspan="3" class="sub">No solves yet in this mode.</td></tr>';
+  // history
+  const idx=data.solves.map((s,i)=>[s,i]).filter(([s])=>s.mode===mk&&s.sess===data.cur).reverse().slice(0,50);
+  $('hist').innerHTML=idx.map(([s,i],j)=>`<tr data-i="${i}"><td>${list.length-j}</td><td class="sub">${esc(s.d)}</td><td class="n">${fmt(eff(s))}${s.pen==='+2'?'+':''}</td><td class="n"><button class="x" data-del="${i}" aria-label="Delete solve">×</button></td></tr>`).join('')||'<tr><td colspan="4" class="sub">Nothing yet.</td></tr>';
+}
+const fmtN=v=>v==null?'–':fmt(v);
+$('hist').addEventListener('click',e=>{ const del=e.target.closest('[data-del]'); if(del){ const sv=data.solves[+del.dataset.del]; if(sv&&sv===rp.sv) closeRecon(); data.solves.splice(+del.dataset.del,1); stats(); backupOut(); return; }
+  const tr=e.target.closest('tr[data-i]'); if(tr) openRecon(data.solves[+tr.dataset.i]); });
+
+// ---------- algs UI ----------
+let algTab='f2l', editKey=null, editErr='';
+const tipsBox=(title,items)=>`<details class="rtips"><summary>${title}</summary><ul>${items.map(([t,by])=>`<li>${t}${by?` <span class="by">(${by})</span>`:''}</li>`).join('')}</ul></details>`;
+const RTIPS={
+ f2l:tipsBox('How to recognise F2L cases',[
+  ['Find the corner first and look at where its white sticker faces: up, towards you, or to the side. That alone narrows the case down a lot.','the "corner bias" idea, credited to Chris Hardwick'],
+  ['Then check the edge: is its front colour the same as the corner\'s side colour (it will pair) or not (you\'ll need to split or reorient it)?',''],
+  ['Plan your first pair during inspection, so you don\'t stop after the cross.','J Perm'],
+  ['While you insert one pair, look away from it and find the next pair\'s pieces: "spotting" them first, then "tracking" them as they move.','CubeSkills lookahead framework'],
+  ['Each card below says where the corner and edge are in its picture. Read it once, then try to see it on the cube without reading.','']]),
+ oll:tipsBox('How to recognise OLL cases',[
+  ['Sort by the edges first: dot (none up), line, L-shape, or cross (all up). Then count the corners facing up.',''],
+  ['Many cases share the same top. Tell them apart by the side stickers: headlights (two yellow corners facing the same way) and bars of three.','common advice in OLL guides'],
+  ['Learn them in shape groups rather than in number order.','common advice in OLL guides'],
+  ['Each card below lists the side stickers in its picture: that\'s the detail to look for.','']]),
+ pll:tipsBox('How to recognise PLL cases',[
+  ['Two-sided recognition: from just the two sides you can see, first decide what the corners are doing.','Sarah Strong\'s 2-side PLL guide'],
+  ['Headlights on every side means the corners are solved (U, H, Z). Headlights on one side means an adjacent corner swap. No headlights means a diagonal swap (E, N, V, Y).','Sarah Strong\'s 2-side PLL guide'],
+  ['Then look at blocks (two matching pieces side by side) and bars to pin down which case it is.',''],
+  ['If you see no headlights but a side whose two corners are opposite colours ("bookends"), the headlights are on the side opposite that one.','Cubelelo\'s two-sided PLL guide'],
+  ['Each card below describes the bars, headlights and blocks in its picture.','']])};
+const SVGS={};
+const algPic=(a)=>SVGS['A:'+a.stage+a.alg] ||= a.stage==='f2l'?Cases.svgPair(Cases.startState(a.alg),a.slot||'FR'):Cases.svg(Cases.startState(a.alg),a.stage==='oll');
+const pic=c=>{ const a=data.algs[c.key]; return a?algPic(a):(SVGS[c.key] ||= Cases.svg(c.state,c.group!=='PLL')); };
+const TIPS={};
+function tipFor(stage,alg,slot,fallback){ const k=stage+'|'+(alg||'')+'|'+(slot||''); if(TIPS[k]) return TIPS[k];
+  const s=alg?Cases.startState(alg):fallback;
+  return TIPS[k]=stage==='pll'?Cases.pllTip(s):stage==='oll'?Cases.ollTip(s):Analysis.describePair(s,slot||'FR').detail.join(' '); }
+const tipLine=txt=>`<div class="tip">${esc(txt)}</div>`;
+const caseName=k=>{ const c=Cases.oll().find(x=>x.key===k)||Cases.pll().find(x=>x.key===k); return c?c.name:null; };
+function caseCard(c){ const a=data.algs[c.key], ed=editKey===c.key;
+  return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a?`<code>${esc(a.alg)}</code>${a.def?' <span class="sub">(Cube Academy)</span>':''}`:'<span class="none">No alg yet</span>'}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a?'Edit':'Add'}</button>${a?`<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case (a scramble, or set it up yourself: see Setup next to Case drill)">Drill</button>`:''}</span>`}
+  ${tipLine(tipFor(algTab,a&&a.alg,null,c.state))}${a?progHTML(c.key):''}
+  ${ed?`<div class="ed"><input id="edIn" value="${esc(a?a.alg:'')}" placeholder="Your alg for this case" spellcheck="false" aria-label="Alg for ${esc(c.name)}"><button class="btn sm pri" data-save="${esc(c.key)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button>${a?`<button class="btn sm" data-clear="${esc(c.key)}">Remove</button>`:''}</div>${editErr?`<div class="err">${esc(editErr)}</div>`:''}`:''}</div>`; }
+function drawAlgs(){
+  if(algTab==='f2l'){ const pre=RTIPS.f2l; const list=Object.entries(data.algs).filter(([,a])=>a.stage==='f2l').sort((x,y)=>(x[1].slot||'').localeCompare(y[1].slot||'')||x[1].name.localeCompare(y[1].name));
+    $('algList').className=''; $('algList').innerHTML=pre+(list.length?'<div class="cases">'+list.map(([k,a])=>{ const ed=editKey===k;
+      return `<div class="cc">${algPic(a)}<p><b>${esc(SLOTNAME[a.slot]||'')} · ${esc(a.name)}</b><code>${esc(a.alg)}</code>${a.def?' <span class="sub">(Cube Academy)</span>':''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(k)}">Edit</button><button class="btn sm" data-setup="${esc(k)}" title="Drill this case (a scramble, or set it up yourself: see Setup next to Case drill)">Drill</button></span>`}
+      ${tipLine(tipFor('f2l',a.alg,a.slot))}${progHTML(caseOfKey(k))}
+      ${ed?`<div class="ed"><input id="edIn" value="${esc(a.alg)}" spellcheck="false" aria-label="Alg"><button class="btn sm pri" data-save="${esc(k)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button><button class="btn sm" data-clear="${esc(k)}">Remove</button></div>${editErr?`<div class="err">${esc(editErr)}</div>`:''}`:''}</div>`; }).join('')+'</div>':'<p class="note">No F2L algs yet. Paste the ones you use in the box above: each is matched to its case automatically.</p>');
+    const inp=$('edIn'); if(inp){ inp.focus(); inp.addEventListener('keydown',e=>{ if(e.key==='Enter') saveEdit(editKey); if(e.key==='Escape'){ editKey=null; editErr=''; drawAlgs(); } }); }
+    return; }
+  const list=algTab==='oll'?Cases.oll():Cases.pll(); let h=RTIPS[algTab], g=null;
+  for(const c of list){ if(c.group!==g&&algTab==='oll'){ if(g!==null) h+='</div>'; g=c.group; h+=`<div class="grp">${esc(g)}</div><div class="cases">`; } else if(g===null){ g=c.group; h+='<div class="cases">'; } h+=caseCard(c); }
+  $('algList').className=''; $('algList').innerHTML=h+'</div>';
+  const inp=$('edIn'); if(inp){ inp.focus(); inp.addEventListener('keydown',e=>{ if(e.key==='Enter') saveEdit(editKey); if(e.key==='Escape'){ editKey=null; editErr=''; drawAlgs(); } }); } }
+function saveEdit(key){ const v=$('edIn').value.trim(); let ms;
+  try{ ms=Engine.parse(Analysis.expand(v)); }catch(e){ editErr=e.message; drawAlgs(); return; }
+  const c=ms.length&&Analysis.caseOfAlg(ms);
+  if(!c){ editErr='That alg doesn\'t solve a single F2L pair, an OLL or a PLL.'; drawAlgs(); return; }
+  const k=c.stage==='f2l'?c.key+'@'+c.slot:c.key;
+  if(k!==key){ editErr='That alg solves '+(c.stage==='f2l'?'a different F2L case ('+c.name+', '+SLOTNAME[c.slot]+')':(caseName(c.key)||c.name))+', not this one. Check it was copied right.'; drawAlgs(); return; }
+  data.algs[key]={alg:ms.map(m=>m.label).join(' '),stage:c.stage,name:c.stage==='f2l'?c.name:(caseName(key)||c.name),a:c.a,slot:c.slot,def:false}; editKey=null; editErr=''; drawAlgs(); backupOut(); }
+$('algList').addEventListener('click',e=>{ const t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.k){ delete data.algs[t.dataset.k]; drawAlgs(); backupOut(); }
+  else if(t.dataset.edit){ editKey=t.dataset.edit; editErr=''; drawAlgs(); }
+  else if(t.dataset.setup){ startCaseScramble(t.dataset.setup); }
+  else if(t.dataset.save){ saveEdit(t.dataset.save); }
+  else if(t.dataset.cancel){ editKey=null; editErr=''; drawAlgs(); }
+  else if(t.dataset.clear){ delete data.algs[t.dataset.clear]; editKey=null; editErr=''; drawAlgs(); backupOut(); } });
+$('algTab').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; algTab=b.dataset.s; for(const x of $('algTab').children) x.setAttribute('aria-pressed',String(x===b)); drawAlgs(); });
+function doAdd(){ const v=$('algIn').value.trim(); const r=addAlg(v,false); const m=$('algMsg');
+  if(r.err){ m.className='msgline err'; m.textContent=r.err; return; }
+  m.className='msgline ok'; m.textContent=`Saved for ${r.ok.stage.toUpperCase()}: ${r.ok.name}.`; $('algIn').value='';
+  algTab=r.ok.stage; for(const x of $('algTab').children) x.setAttribute('aria-pressed',String(x.dataset.s===algTab)); drawAlgs(); backupOut(); }
+$('algAdd').onclick=doAdd; $('algIn').addEventListener('keydown',e=>{ if(e.key==='Enter') doAdd(); });
+
+// ---------- backup ----------
+const STORE='cs.data.v1'; let saveT=null, storeOk=true;
+function backupOut(){ const j=JSON.stringify(data); $('bOut').value=j;
+  clearTimeout(saveT); saveT=setTimeout(()=>{ saveT=null; try{ localStorage.setItem(STORE,j); storeOk=true; }catch(e){ if(storeOk){ storeOk=false; $('loadNote').textContent='Couldn\'t save to this phone (storage full or blocked). Copy the backup code to keep your data.'; } } },300); }
+addEventListener('pagehide',()=>{ if(saveT){ clearTimeout(saveT); saveT=null; try{ localStorage.setItem(STORE,JSON.stringify(data)); }catch(e){} } });
+$('bCopy').onclick=async()=>{ const t=$('bOut'); try{ await navigator.clipboard.writeText(t.value); $('bCopy').textContent='Copied'; }catch(e){ t.focus(); t.select(); $('bCopy').textContent='Selected: press Ctrl+C'; } setTimeout(()=>$('bCopy').textContent='Copy',2500); };
+function loadData(obj){ if(!obj||typeof obj!=='object'||!obj.algs||!Array.isArray(obj.solves)) throw new Error('That doesn\'t look like a Facet backup.');
+  data={v:1,algs:Object.assign({},data.algs,obj.algs),solves:obj.solves,settings:Object.assign({},data.settings,obj.settings||{}),sessions:obj.sessions,cur:obj.cur,cs:Object.assign({},data.cs,obj.cs||{})}; applySettings(); drawAlgs(); stats(); backupOut(); }
+$('bLoad').onclick=()=>{ const m=$('bMsg'); try{ loadData(JSON.parse($('bIn').value)); m.className='msgline ok'; m.textContent=`Loaded ${Object.keys(data.algs).length} algs and ${data.solves.length} solves.`; $('bIn').value=''; }catch(e){ m.className='msgline err'; m.textContent=e.message; } };
+// Start-up: the copy saved on this phone wins. On first run, take the plugin's casespotter-data.json (repo root) if there is one.
+function initData(){
+  let saved=null; try{ saved=JSON.parse(localStorage.getItem(STORE)||'null'); }catch(e){}
+  if(saved&&saved.algs&&Array.isArray(saved.solves)){ data={v:1,algs:saved.algs,solves:saved.solves,settings:saved.settings||{},sessions:saved.sessions,cur:saved.cur,cs:saved.cs||{}}; applySettings(); drawAlgs(); stats(); backupOut(); return; }
+  fetch('../casespotter-data.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{ loadData(j);
+    $('loadNote').textContent=`First run: imported ${Object.keys(data.algs).length} algs and ${data.solves.length} solves from your plugin's casespotter-data.json. From now on everything saves to this phone automatically.`; }).catch(()=>{});
+}
+
+// ---------- modes ----------
+function setMode(m){ if(m!==mode||m!=='drill') leaveVirtual(); mode=m; for(const b of $('modeSeg').children) b.setAttribute('aria-pressed',String(b.dataset.m===m));
+  $('nWrap').hidden=!(m==='cross'||m==='xcross'); $('dWrap').hidden=m!=='drill'; for(const id of ['dOptWrap','dOrdWrap','dRepWrap','holdBtn']) $(id).hidden=m!=='drill';
+  const opts=m==='cross'?['any',1,2,3,4,5,6,7]:[2,3,4,5,6,7];
+  $('nSel').innerHTML=opts.map(o=>`<option value="${o}">${o==='any'?'Any (random)':o}</option>`).join('');
+  if(!opts.map(String).includes(String(nMoves))) nMoves=m==='cross'?4:4; $('nSel').value=String(nMoves);
+  phase='idle'; scramble=[]; showScr('<span class="msg">Press New scramble to start.</span>'); setTimer(0,''); live(); stats(); }
+$('modeSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setMode(b.dataset.m); });
+$('nSel').onchange=()=>{ nMoves=$('nSel').value; };
+$('dSel').onchange=()=>{ drill=$('dSel').value; drillCur=null; stats(); live(); };
+function drawSetupSeg(){ for(const b of $('setupSeg').children) b.setAttribute('aria-pressed',String(b.dataset.u===setupMode())); $('holdBtn').setAttribute('aria-pressed',String(set('hold')==='on')); }
+$('setupSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; data.settings=data.settings||{}; data.settings.setup=b.dataset.u; drawSetupSeg(); backupOut();
+  if(mode==='drill'&&phase!=='solving') startScramble(false); });
+$('holdBtn').onclick=()=>{ data.settings=data.settings||{}; data.settings.hold=set('hold')==='on'?'off':'on'; if(set('hold')==='off'&&drillCur) drillCur.done=Math.max(drillCur.done,reps()); drawSetupSeg(); backupOut();
+  if(mode==='drill'&&(phase==='scrambling'||phase==='setup')){ const n=$('scr').querySelector('.msg'); if(n&&phase==='setup') startScramble(false); } };
+$('caseprog').addEventListener('click',e=>{ const b=e.target.closest('[data-setup]'); if(b) startCaseScramble(b.dataset.setup); });
+$('hintSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; hintMode=b.dataset.h; for(const x of $('hintSeg').children) x.setAttribute('aria-pressed',String(x===b)); $('hint').innerHTML=''; hintVis(); });
+
+// ---------- timer on/off ----------
+function drawTimerSeg(){ for(const b of $('timerSeg').children) b.setAttribute('aria-pressed',String(b.dataset.t===set('timer'))); }
+$('timerSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; data.settings=data.settings||{}; data.settings.timer=b.dataset.t; drawTimerSeg(); backupOut();
+  if(b.dataset.t==='off'&&(phase==='ready'||phase==='solving')){ phase='idle'; setTimer(0,''); setStatus('Live aid (timer off)'); live(); }
+  else if(b.dataset.t==='off'&&phase==='idle') setStatus('Live aid (timer off)');
+  else if(b.dataset.t==='on'&&phase==='idle') setStatus('Ready when you are.'); });
+
+// ---------- settings ----------
+const SETIDS={order:'sOrder',reps:'sReps',speed:'sSpeed',auto:'sAuto',anim:'sAnim',tshow:'sTshow',look:'sLook',insp:'sInsp',delay:'sDelay',now:'sNow',pics:'sPics',cube:'sCube',len:'sLen',wake:'sWake'};
+function applySettings(){ drawTimerSeg(); drawSetupSeg(); for(const [k,id] of Object.entries(SETIDS)) $(id).value=set(k);
+  document.body.classList.toggle('nopics',set('pics')==='off'); document.body.classList.toggle('nocube',set('cube')==='off');
+  $('hPause').textContent='After '+(+set('delay')/1000)+'s'; cubeEl.classList.toggle('toon',set('look')==='toon'); if(typeof wakeSync==='function') wakeSync(); }
+for(const [k,id] of Object.entries(SETIDS)) $(id).addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings[k]=$(id).value; applySettings(); backupOut(); if(k==='order'){ drillCur=null; drawSmart(); } if(k==='reps'||k==='speed'){ if(!editKey) drawAlgs(); stats(); } if(k==='insp'&&phase==='ready') toReady(); });
+$('setBtn').onclick=()=>{ const p=$('setPanel'); p.hidden=!p.hidden; $('setBtn').setAttribute('aria-expanded',String(!p.hidden)); };
+
+// ---------- events ----------
+function onMove(face,prime){
+  if(smartOn()&&phase!=='ready'&&phase!=='solving'){ const dm=toFrame(face,prime), g=gestureOf(dm.face,dm.q); if(g&&GEST[g]) setTimeout(()=>smartAct(GEST[g]),0); }
+  if(phase==='scrambling') return scrambleMove(face,prime);
+  const m=toFrame(face,prime);
+  if(phase==='ready'||phase==='solving') return solveMove(m,[face,prime]);
+  if(phase==='setup'){ Engine.apply(cube,m); anim(m); updateSticky(); live(); clearTimeout(setupT); setupT=setTimeout(checkSetup,600); return; }
+  if(phase==='done'){ phase='idle'; resetSticky(); }
+  Engine.apply(cube,m); anim(m); updateSticky(); live();
+}
+let resyncT=null;
+function onState(f){ if(virt) return;
+  const parsed=Engine.fromFacelets(f,wb); if(!parsed) return;
+  if(Engine.sameState(parsed,cube)) return;
+  clearTimeout(resyncT);
+  resyncT=setTimeout(()=>{ const p=Engine.fromFacelets(SDK.getFacelets(),wb); if(p&&!virt&&!Engine.sameState(p,cube)&&phase!=='scrambling'){ for(const c of cube) c.R=p[c.id].R; render(); if(phase!=='solving') live(); } },200);
+}
+function setCross(white){ wb=white; $('cw').setAttribute('aria-pressed',String(white)); $('cy').setAttribute('aria-pressed',String(!white));
+  const f=SDK&&SDK.getFacelets?SDK.getFacelets():SOLVED; cube=Engine.fromFacelets(f,wb)||Engine.solved(scheme()); phase='idle'; build(); showGyro(); live(); setStatus('Ready when you are.'); }
+$('cw').onclick=()=>setCross(true); $('cy').onclick=()=>setCross(false);
+$('newscr').onclick=()=>startScramble(false);
+$('mine').onclick=()=>{ leaveVirtual(); scrTok++; scramble=[]; curScr=''; scrNote=''; const f=SDK&&SDK.getFacelets?SDK.getFacelets():null; if(f){ const p=Engine.fromFacelets(f,wb); if(p) cube=p; } render(); toReady(); };
+
+for(const a of DEFAULT_ALGS) addAlg(a,true);
+build(); applySettings(); setMode('full'); drawAlgs(); initData(); backupOut();
+
+// ---------- app: connect, wake lock, install, offline ----------
+var wakeLock=null, connecting=false;
+async function wakeSync(){ const want=set('wake')==='on'&&SDK&&SDK.getDevice().connected&&document.visibilityState==='visible';
+  try{ if(want&&!wakeLock&&navigator.wakeLock){ wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{ wakeLock=null; }); }
+       else if(!want&&wakeLock){ await wakeLock.release(); wakeLock=null; } }catch(e){} }
+document.addEventListener('visibilitychange',wakeSync);
+function devText(d){ if(connecting) return 'Connecting…'; if(!d.connected) return 'No cube connected';
+  return (d.deviceName||'Cube connected')+(d.battery!=null?' · '+d.battery+'%':''); }
+$('connBtn').onclick=async()=>{
+  if(SDK.getDevice().connected){ SDK.disconnect(); return; }
+  connecting=true; $('connBtn').disabled=true; $('dev').textContent='Connecting…';
+  try{ await SDK.connect(); connecting=false; $('dev').textContent=devText(SDK.getDevice()); }
+  catch(e){ const m=String(e&&e.message||e);
+    $('dev').textContent=/cancel|NotFoundError/i.test(e&&e.name||'')||/cancel/i.test(m)?'No cube connected':'Couldn\'t connect: '+m; }
+  finally{ connecting=false; $('connBtn').disabled=false; $('macBox').hidden=true; if(!SDK.getDevice().connected) $('connBtn').textContent='Connect cube'; }
+};
+$('solvedBtn').onclick=async()=>{ try{ await SDK.markSolved(); cube=Engine.solved(scheme()); resetSticky(); render(); live(); setStatus('Marked as solved.'); }catch(e){ setStatus('Couldn\'t reset the cube: '+e.message); } };
+$('forgetMac').onclick=()=>{ SDK.forgetMacs(); $('forgetMac').textContent='Forgotten'; setTimeout(()=>$('forgetMac').textContent='Forget saved MAC addresses',2000); };
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('installBtn').hidden=false; });
+addEventListener('appinstalled',()=>{ installEvt=null; $('installBtn').hidden=true; });
+$('installBtn').onclick=async()=>{ if(!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt=null; $('installBtn').hidden=true; };
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW',e));
+try{ navigator.storage&&navigator.storage.persist&&navigator.storage.persist(); }catch(e){}
+SDK&&SDK.preload();   // fetch the Bluetooth library now so Connect is instant and it's cached for offline
+if(!navigator.bluetooth){ $('dev').textContent='No Web Bluetooth here: open this in Chrome.'; $('connBtn').disabled=true; }
+
+if(!SDK){ $('dev').textContent='The app shim did not load.'; }
+else {
+  SDK.onDeviceChange(d=>{ $('dev').textContent=devText(d); $('cal').hidden=!(d.connected&&(d.hasGyro||gyroSeen));
+    $('connBtn').textContent=d.connected?'Disconnect':'Connect cube'; $('connBtn').classList.toggle('pri',!d.connected); $('solvedBtn').hidden=!d.connected;
+    if(!d.connected&&phase==='solving'){ setStatus('Cube disconnected. Reconnect, then press Mark solved or "I\'ve scrambled" to carry on.'); }
+    wakeSync(); });
+  SDK.onReady(r=>{ const d=r&&r.device; if(d) $('dev').textContent=devText(d); const f=SDK.getFacelets&&SDK.getFacelets(); if(f){ const p=Engine.fromFacelets(f,wb); if(p){ cube=p; render(); live(); } } });
+  SDK.onMove(e=>onMove(e.face,!!e.prime));
+  SDK.onStateChange(onState);
+  if(SDK.onGyro) SDK.onGyro(q=>{ if(!q) return; gyroM=qToM(q); if(!gyroSeen){ gyroSeen=true; $('cal').hidden=false;
+      $('cubenote').textContent='Live cube, following your hand. If it looks wrong, hold the cube white on top, green in front, and press Calibrate gyro.'; }
+    if(!gyroRaf) gyroRaf=requestAnimationFrame(showGyro); });
+}
+
+// ---------- Facet app shell: views, bottom tabs, settings view, light/dark, focus mode ----------
+{
+const mk=(t,a={},h='')=>{ const e=document.createElement(t); for(const k in a) e.setAttribute(k,a[k]); e.innerHTML=h; return e; };
+const IC={
+  logo:`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="5.6" height="5.6" rx="1.4" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><rect x="9.3" y="2.5" width="5.6" height="5.6" rx="1.4" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><rect x="16.1" y="2.5" width="5.6" height="5.6" rx="1.4" style=\"fill:var(--acc)\"/><rect x="2.5" y="9.3" width="5.6" height="5.6" rx="1.4" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><rect x="9.3" y="9.3" width="5.6" height="5.6" rx="1.4" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><rect x="16.1" y="9.3" width="5.6" height="5.6" rx="1.4" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><rect x="2.5" y="16.1" width="5.6" height="5.6" rx="1.4" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><rect x="9.3" y="16.1" width="5.6" height="5.6" rx="1.4" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/><rect x="16.1" y="16.1" width="5.6" height="5.6" rx="1.4" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.3\"/></svg>`,
+  solve:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M17.5 7.5l1.2-1.2"/></svg>',
+  train:'<svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1"/><path d="M17.8 3.6v3.6h-3.6M6.2 20.4v-3.6h3.6"/></svg>',
+  stats:'<svg viewBox="0 0 24 24"><path d="M4 19.5h16"/><path d="M5 16l4.5-5 3.5 3 6-7"/></svg>',
+  algs:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>',
+  set:'<svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
+  sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
+  moon:'<svg viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></svg>'};
+const bar=document.querySelector('.bar'), h1=bar.querySelector('h1'); h1.innerHTML=IC.logo+'<span>Facet</span>';
+const setBtn=$('setBtn'); setBtn.innerHTML=IC.set; setBtn.classList.add('icon'); setBtn.setAttribute('aria-label','Settings'); setBtn.removeAttribute('aria-controls'); setBtn.setAttribute('aria-pressed','false');
+const themeBtn=mk('button',{class:'btn icon',id:'themeBtn'}); bar.insertBefore(themeBtn,setBtn);
+// views
+const vTimer=mk('section',{id:'vTimer',class:'view'}), vStats=mk('section',{id:'vStats',class:'view',hidden:''}), vAlgs=mk('section',{id:'vAlgs',class:'view',hidden:''}), vSet=mk('section',{id:'vSet',class:'view',hidden:''});
+const modes=document.querySelector('.modes'), grid=document.querySelector('.grid'), recon=$('recon');
+const statsCard=$('stTitle').closest('.card'), algsCard=$('algIn').closest('.card'), backupCard=$('bOut').closest('.card'), setPanel=$('setPanel');
+$('macBox').after(vTimer); vTimer.after(vStats,vAlgs,vSet);
+const acts=modes.querySelector('span[style*="margin-left:auto"]'); acts.removeAttribute('style'); acts.className='acts';
+const opts=mk('details',{class:'opts'},'<summary>Timer, hints and cube</summary><div class="row"></div>');
+opts.querySelector('.row').append($('timerSeg').closest('label'),$('hintSeg').closest('label'));
+if(grid.nextElementSibling&&!grid.nextElementSibling.id) grid.nextElementSibling.remove();
+vTimer.append(modes,opts,$('scr'),$('smart'),grid,recon);
+vStats.append(statsCard); vAlgs.append(algsCard);
+setPanel.hidden=false; setPanel.querySelector('h3').remove();
+const crossSeg=$('cw').parentNode, crossRow=mk('div',{class:'sets',style:'margin-bottom:12px'}); const crossLab=mk('label',{},'<span>Cross colour (the face you solve on the bottom)</span>'); crossLab.append(crossSeg); crossRow.append(crossLab);
+setPanel.prepend(crossRow);
+vSet.append(mk('h2',{class:'vhead'},'Settings'),setPanel,backupCard);
+const focusLab=mk('label',{},'<span>Focus mode while solving</span><select id="sFocus"><option value="on">On: only the time, case and cube</option><option value="off">Off</option></select>');
+setPanel.querySelector('.sets').append(focusLab);
+DEFSET.focus='on'; $('sFocus').value=set('focus');
+$('sFocus').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.focus=$('sFocus').value; backupOut(); });
+const solvedBtn=$('solvedBtn'); if(solvedBtn) opts.querySelector('.row').append(solvedBtn);
+modes.querySelector('#modeSeg [data-m=drill]').hidden=true;
+// bottom tabs
+const TABS=[['solve','Solve'],['train','Train'],['stats','Stats'],['algs','Algs']];
+const nav=mk('nav',{class:'tabs','aria-label':'Sections'},TABS.map(([v,n])=>`<button data-v="${v}">${IC[v]}<span>${n}</span></button>`).join(''));
+document.body.append(nav);
+let view='solve', lastSolve='full';
+window.placeRecon=inStats=>{ if(inStats&&view==='stats') vStats.prepend(recon); else if(recon.parentNode!==vTimer) vTimer.append(recon); };
+function showView(v){ if(v==='train'&&mode!=='drill') setMode('drill'); if(v==='solve'&&mode==='drill') setMode(lastSolve);
+  view=v; const tv=v==='solve'||v==='train'; vTimer.hidden=!tv; vStats.hidden=v!=='stats'; vAlgs.hidden=v!=='algs'; vSet.hidden=v!=='settings';
+  if(v!=='stats') placeRecon(false);
+  document.body.dataset.view=v; for(const b of nav.children) b.toggleAttribute('aria-current',b.dataset.v===v), b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  setBtn.setAttribute('aria-pressed',String(v==='settings')); if(v==='stats') stats(); window.scrollTo(0,0); }
+nav.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) showView(b.dataset.v); });
+setBtn.onclick=()=>showView(view==='settings'?(mode==='drill'?'train':'solve'):'settings');
+$('modeSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b&&b.dataset.m!=='drill') lastSolve=b.dataset.m; });
+document.addEventListener('click',e=>{ if(e.target.closest('[data-setup]')) setTimeout(()=>showView('train'),0); if(e.target.closest('#ruse')) setTimeout(()=>showView(mode==='drill'?'train':'solve'),0); });
+// light / dark
+const sysDark=matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(){ const t=(data.settings&&data.settings.theme)||(sysDark.matches?'dark':'light');
+  if(document.documentElement.dataset.theme===t) return; document.documentElement.dataset.theme=t;
+  themeBtn.innerHTML=t==='dark'?IC.sun:IC.moon; themeBtn.setAttribute('aria-label',t==='dark'?'Switch to light':'Switch to dark');
+  const m=document.querySelector('meta[name=theme-color]'); if(m) m.content=t==='dark'?'#141219':'#F5F4F8'; }
+themeBtn.onclick=()=>{ data.settings=data.settings||{}; data.settings.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'; applyTheme(); backupOut(); };
+applyTheme(); sysDark.addEventListener('change',applyTheme);
+// keep tabs, theme and focus mode in step with what the trainer is doing
+setInterval(()=>{ applyTheme(); document.body.classList.toggle('focus',set('focus')!=='off'&&phase==='solving');
+  if(view==='solve'&&mode==='drill') showView('train'); else if(view==='train'&&mode!=='drill') showView('solve'); },150);
+showView(mode==='drill'?'train':'solve');
+}
+
+}
+</script>
+</body>
+</html>
