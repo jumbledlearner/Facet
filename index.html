@@ -352,6 +352,7 @@ body.htr-off #mvs{display:none}
 .k-oll{background:#F2D24B}.k-pll{background:#6CC08A}.k-trig{background:#F2A0C4}
 .spot.more{background:var(--panel2);color:var(--ink);cursor:pointer}
 </style>
+<style>.batt{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--soft);margin-right:6px}.batt[hidden]{display:none}</style>
 </head>
 <body>
 <div class="wrap">
@@ -2371,7 +2372,13 @@ async function wakeSync(){ const want=set('wake')==='on'&&SDK&&SDK.getDevice().c
        else if(!want&&wakeLock){ await wakeLock.release(); wakeLock=null; } }catch(e){} }
 document.addEventListener('visibilitychange',wakeSync);
 function devText(d){ if(connecting) return 'Connecting…'; if(!d.connected) return 'No cube connected';
-  return (d.deviceName||'Cube connected')+(d.battery!=null?' · '+d.battery+'%':''); }
+  return d.deviceName||'Cube connected'; }
+// the cube's battery, as a little icon next to Calibrate gyro
+function drawBatt(d){ let b=$('batt'); if(!b){ b=document.createElement('span'); b.id='batt'; b.className='batt'; $('cal').before(b); }
+  const v=d&&d.connected&&d.battery!=null?Math.max(0,Math.min(100,+d.battery)):null; b.hidden=v==null; if(v==null) return;
+  const col=v<20?'var(--red,#d9534f)':v<40?'var(--amb,#E0A84A)':'var(--grn,#5DB08A)';
+  b.title=`Cube battery ${v}%`; b.setAttribute('aria-label',`Cube battery ${v}%`);
+  b.innerHTML=`<svg viewBox="0 0 28 14" width="28" height="14" aria-hidden="true"><rect x="1" y="1" width="23" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="25" y="4.5" width="2" height="5" rx="1" fill="currentColor"/><rect x="3" y="3" width="${(19*v/100).toFixed(1)}" height="8" rx="1.5" fill="${col}"/></svg><span>${v}%</span>`; }
 $('connBtn').onclick=async()=>{
   if(SDK.getDevice().connected){ SDK.disconnect(); return; }
   connecting=true; $('connBtn').disabled=true; $('dev').textContent='Connecting…';
@@ -2393,7 +2400,7 @@ if(!navigator.bluetooth){ $('dev').textContent='No Web Bluetooth here: open this
 
 if(!SDK){ $('dev').textContent='The app shim did not load.'; }
 else {
-  SDK.onDeviceChange(d=>{ $('dev').textContent=devText(d); $('cal').hidden=!(d.connected&&(d.hasGyro||gyroSeen));
+  SDK.onDeviceChange(d=>{ $('dev').textContent=devText(d); drawBatt(d); $('cal').hidden=!(d.connected&&(d.hasGyro||gyroSeen));
     $('connBtn').textContent=d.connected?'Disconnect':'Connect cube'; $('connBtn').classList.toggle('pri',!d.connected); $('solvedBtn').hidden=!d.connected;
     if(!d.connected&&phase==='solving'){ setStatus('Cube disconnected. Reconnect it, then hit Reset cube or "I\'ve scrambled" to carry on.'); }
     wakeSync(); });

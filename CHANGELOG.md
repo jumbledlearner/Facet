@@ -16,6 +16,7 @@
 - You can now pick which mode's stats and solves to look at, right in the Statistics title. Before, Stats only showed whatever mode you were last in, so after drilling your full solves seemed to vanish.
 - Added a cube orientation check when connecting a cube for the first time. You can turn the cube and check that what you're seeing on screen matches your actual cube. If your cube has a gyro you can calibrate that here too.
 - Moved the Reset cube button next to the cube name and battery so you don't have to go looking for it.
+- The cube's battery now shows as a little battery icon next to Calibrate gyro (turns amber under 40% and red under 20%).
 - You can check your cube orientation again at any point from Settings.
 - Fixed solves sometimes not finishing (timer kept going even though the cube was solved). A late reading of the cube's state could sneak in mid-solve and throw the app's copy of the cube out of step.
 - The gyro remembers its calibration for each cube now, so you only need to calibrate once instead of after every reconnect. There's also an option in Settings to recalibrate after every scramble (off by default).
