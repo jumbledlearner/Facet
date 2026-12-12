@@ -297,6 +297,37 @@ body.drillc .grid>section.card:last-child{order:1}
 body.drillc #stage{height:min(78vw,380px)}
 </style>
 <style>#rcube{transition:transform .25s ease}</style>
+
+<style>
+/* ---------- unlockable cube looks ---------- */
+.cube.look-carbon .face{background:repeating-linear-gradient(45deg,#16171a 0 3px,#1f2125 3px 6px);padding:calc(var(--s)*.06);border-radius:calc(var(--s)*.08)}
+.cube.look-carbon .face b{border-radius:calc(var(--s)*.12);box-shadow:inset 0 calc(var(--s)*-.05) 0 rgba(0,0,0,.25)}
+.cube.look-neon .face{background:#07070b;padding:calc(var(--s)*.08)}
+.cube.look-neon .face b{border-radius:calc(var(--s)*.14);background:transparent!important;position:relative}
+.cube.look-neon .face b::before{content:"";position:absolute;inset:0;border-radius:inherit;border:calc(var(--s)*.07) solid currentColor;box-shadow:0 0 calc(var(--s)*.18) currentColor,inset 0 0 calc(var(--s)*.12) currentColor}
+.cube.look-flat .face{background:#2a2a2e;padding:1px;border-radius:0}
+.cube.look-flat .face b{border-radius:0;box-shadow:none}
+.cube.look-glass .face{background:rgba(255,255,255,.06);padding:calc(var(--s)*.05);border-radius:calc(var(--s)*.12);backdrop-filter:blur(2px)}
+.cube.look-glass .face b{border-radius:calc(var(--s)*.18);opacity:.82;box-shadow:inset calc(var(--s)*.06) calc(var(--s)*.08) calc(var(--s)*.12) rgba(255,255,255,.55),0 0 calc(var(--s)*.1) rgba(255,255,255,.15)}
+/* ---------- unlockable sticker colours ---------- */
+body[data-cols=bright]{--c-W:#ffffff;--c-Y:#ffe600;--c-G:#00d26a;--c-B:#1e6bff;--c-R:#ff2d3d;--c-O:#ff7a00}
+body[data-cols=pastel]{--c-W:#fbfaf7;--c-Y:#f7e48a;--c-G:#9ed9b3;--c-B:#9cbcf0;--c-R:#f2a0a6;--c-O:#f7c28f}
+body[data-cols=neon]{--c-W:#e8fbff;--c-Y:#f5ff3b;--c-G:#39ff88;--c-B:#2fd4ff;--c-R:#ff3b8d;--c-O:#ff9a2f}
+body[data-cols=muted]{--c-W:#e9e6df;--c-Y:#d9b84a;--c-G:#4f8a6a;--c-B:#4a6a9a;--c-R:#a8494f;--c-O:#c47a44}
+/* ---------- unlockable app accents ---------- */
+body[data-accent=teal]{--acc:#4FB3AA;--blue:#2E8A82}
+body[data-accent=amber]{--acc:#E0A84A;--blue:#B07C24}
+body[data-accent=rose]{--acc:#E07A93;--blue:#B4506B}
+body[data-accent=blue]{--acc:#6E9BE8;--blue:#3F6DBE}
+body[data-accent=green]{--acc:#6CC08A;--blue:#3E8E5C}
+.xpcard{display:flex;align-items:center;gap:14px;padding:14px 16px;margin-bottom:12px}
+.xpcard .lv{font-size:26px;font-weight:600;color:var(--acc);min-width:64px;text-align:center;line-height:1}
+.xpcard .lv small{display:block;font-size:12px;font-weight:500;color:var(--soft);margin-top:4px}
+.xpcard .bar{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden;margin:6px 0 4px}
+.xpcard .bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .6s ease}
+.xpcard .meta{font-size:13px;color:var(--soft)}
+select option:disabled{color:#888}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -324,7 +355,7 @@ body.drillc #stage{height:min(78vw,380px)}
       <label><span>Case readout during solves</span><select id="sNow"><option value="on">Show</option><option value="off">Hide (show after the solve)</option></select></label>
       <label><span>Case pictures</span><select id="sPics"><option value="on">Show</option><option value="off">Hide</option></select></label>
       <label><span>Live 3D cube</span><select id="sCube"><option value="on">Show</option><option value="off">Hide</option></select></label>
-      <label><span>Cube look</span><select id="sLook"><option value="toon">Cartoon speedcube</option><option value="classic">Classic</option></select></label>
+      <label><span>Cube look</span><select id="sLook"><option value="toon">Cartoon speedcube</option><option value="classic">Classic</option><option value="carbon">Carbon</option><option value="neon">Neon</option><option value="flat">Flat</option><option value="glass">Glass</option></select></label>
       <label><span>Case speed target</span><select id="sSpeed"><option value="easy">Relaxed: 4 TPS, 1.5 s recognition</option><option value="std">Standard: 6 TPS, 1 s recognition</option><option value="fast">Fast: 8 TPS, 0.6 s recognition</option></select></label>
       <label><span>After a solve</span><select id="sAuto"><option value="on">Next scramble straight away</option><option value="off">Wait for New scramble</option></select></label>
       <label><span>Turn animation</span><select id="sAnim"><option value="on">Smooth turns</option><option value="off">Instant (no animation)</option></select></label>
@@ -1250,6 +1281,48 @@ function beginAttempt(ak){ const ck=caseOfKey(ak), c=(data.cs||{})[ck], stg=c&&c
   smartAtt={ck,ak,mode:m,memory:forceMem||!(m==='show'||m==='learn'),peek:false}; forceMem=false; smartProg=0; drawSmart(); }
 let forceMem=false;   // set when you hit Ready or Restart mid-go, so the fresh go starts from memory
 const fmtDur=ms=>ms<3600e3?Math.round(ms/60e3)+' minutes':ms<86400e3?Math.round(ms/3600e3)+' hour'+(ms<7200e3?'':'s'):Math.round(ms/86400e3)+' day'+(ms<2*86400e3?'':'s');
+// ---------- experience and unlocks ----------
+// You earn XP for solves, clean training goes and practising on a streak of days. Levels unlock cube looks,
+// sticker colours, celebrations and app colours. Everything starts locked apart from the originals.
+// To add a new unlock: add a line to UNLOCKS with the level, the kind and the value, and make sure the option exists.
+const UNLOCKS=[
+  {lv:2,kind:'look',v:'carbon',name:'Carbon cube'},      {lv:3,kind:'accent',v:'teal',name:'Teal app colour'},
+  {lv:4,kind:'cols',v:'bright',name:'Bright stickers'},   {lv:5,kind:'party',v:'stars',name:'Stars celebration'},
+  {lv:6,kind:'look',v:'neon',name:'Neon cube'},           {lv:7,kind:'accent',v:'amber',name:'Amber app colour'},
+  {lv:8,kind:'cols',v:'pastel',name:'Pastel stickers'},   {lv:9,kind:'party',v:'ring',name:'Ring celebration'},
+  {lv:10,kind:'look',v:'flat',name:'Flat cube'},          {lv:11,kind:'accent',v:'rose',name:'Rose app colour'},
+  {lv:12,kind:'cols',v:'neon',name:'Neon stickers'},      {lv:13,kind:'party',v:'burst',name:'Big burst celebration'},
+  {lv:14,kind:'accent',v:'blue',name:'Blue app colour'},  {lv:15,kind:'look',v:'glass',name:'Glass cube'},
+  {lv:16,kind:'cols',v:'muted',name:'Muted stickers'},    {lv:18,kind:'accent',v:'green',name:'Green app colour'},
+];
+const xpNeed=L=>50*L*(L-1);                       // total XP to reach level L: 0, 100, 300, 600, 1000…
+function xpData(){ return data.xp||(data.xp={total:0,streak:0,day:''}); }
+function levelOf(t){ let L=1; while(t>=xpNeed(L+1)) L++; return L; }
+function unlocked(kind,v){ const u=UNLOCKS.find(x=>x.kind===kind&&x.v===v); return !u||levelOf(xpData().total)>=u.lv; }
+const today=()=>{ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
+function addXP(n){ const x=xpData(), before=levelOf(x.total); let bonus=0;
+  const t=today(); if(x.day!==t){ const y=new Date(Date.now()-864e5), ys=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();
+    x.streak=x.day===ys?(x.streak||0)+1:1; x.day=t; bonus=10*Math.min(x.streak,7); }
+  x.total+=Math.round(n)+bonus; const after=levelOf(x.total);
+  if(after>before){ const got=UNLOCKS.filter(u=>u.lv>before&&u.lv<=after).map(u=>u.name);
+    setTimeout(()=>setStatus(`Level ${after}!${got.length?' Unlocked: '+got.join(', ')+'. Have a look in Settings.':''}`),600); refreshLocks(); }
+  drawXP(); return bonus; }
+function solveXP(t){ const mine=data.solves.filter(x=>x.mode===modeKey()&&x.pen!=='DNF').slice(-13,-1).map(x=>x.t);
+  const avg=mine.length>=5?mine.reduce((a,b)=>a+b,0)/mine.length:null;
+  return 10+(avg&&t<avg?5:0); }                      // 10 per solve, 5 more if it's quicker than your recent average
+function drawXP(){ const el=document.getElementById('xpCard'); if(!el) return; const x=xpData(), L=levelOf(x.total), a=xpNeed(L), b=xpNeed(L+1);
+  const next=UNLOCKS.find(u=>u.lv>L);
+  el.innerHTML=`<div class="lv">${L}<small>level</small></div><div style="flex:1"><div class="meta">${x.total-a} / ${b-a} XP to level ${L+1}</div><div class="bar"><i style="width:${Math.round(100*(x.total-a)/(b-a))}%"></i></div>
+    <div class="meta">${next?`Next unlock: ${esc(next.name)} at level ${next.lv}`:'Everything unlocked!'}${x.streak>1?` · ${x.streak}-day streak`:''}</div></div>`; }
+function lookClass(el){ for(const c of [...el.classList]) if(c.startsWith('look-')) el.classList.remove(c); const v=set('look'); if(v&&v!=='toon'&&v!=='classic') el.classList.add('look-'+v); }
+function refreshLocks(){ const map={look:'sLook',cols:'sCols',party:'sPartyStyle',accent:'sAccent'};
+  for(const u of UNLOCKS){ const sel=document.getElementById(map[u.kind]); if(!sel) continue; const o=[...sel.options].find(o=>o.value===u.v); if(!o) continue;
+    const ok=unlocked(u.kind,u.v); o.disabled=!ok; o.textContent=o.dataset.n||(o.dataset.n=o.textContent); if(!ok) o.textContent+=` (level ${u.lv})`; } }
+function applyLooks(){ const st=data.settings||{};
+  for(const [id,k] of [['sCols','cols'],['sPartyStyle','partyStyle'],['sAccent','accent']]){ const el=document.getElementById(id); if(el&&document.activeElement!==el) el.value=st[k]||el.options[0].value; }
+  document.body.dataset.cols=unlocked('cols',st.cols)?(st.cols||''):''; document.body.dataset.accent=unlocked('accent',st.accent)?(st.accent||''):'';
+  if(!unlocked('look',set('look'))){ data.settings.look='toon'; }
+  try{ lookClass($('cube')); lookClass($('rcube')); }catch(e){} }
 // ---------- celebration ----------
 // A little burst of confetti from the cube when you nail a case.
 // Want to change it? Tweak PARTY below (colours, how many bits, how far they fly, how long it lasts),
@@ -1264,10 +1337,15 @@ function celebrate(){
   const layer=document.createElement('div'); layer.className='party';
   layer.style.cssText=`position:fixed;left:${r.left+r.width/2}px;top:${r.top+r.height*0.45}px;width:0;height:0;pointer-events:none;z-index:50`;
   document.body.append(layer);
-  for(let i=0;i<PARTY.count;i++){
-    const bit=document.createElement('i'), a=Math.random()*Math.PI*2, d=PARTY.spread*(0.45+Math.random()*0.55);
+  const style=unlocked('party',(data.settings||{}).partyStyle)?((data.settings||{}).partyStyle||'confetti'):'confetti';
+  if(style==='ring'){ const ring=document.createElement('i'); ring.style.cssText=`position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;border:3px solid ${PARTY.glow}`; layer.append(ring);
+    ring.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:.9},{transform:'translate(-50%,-50%) scale(9)',opacity:0}],{duration:PARTY.duration,easing:'ease-out',fill:'forwards'}); }
+  const count=style==='burst'?PARTY.count*2.5:PARTY.count, far=style==='burst'?1.6:1;
+  for(let i=0;i<count;i++){
+    const bit=document.createElement('i'), a=Math.random()*Math.PI*2, d=PARTY.spread*far*(0.45+Math.random()*0.55);
     const dx=Math.cos(a)*d, dy=Math.sin(a)*d*0.7-40, w=5+Math.random()*5;
-    bit.style.cssText=`position:absolute;left:0;top:0;width:${w}px;height:${w*0.6}px;border-radius:2px;background:${PARTY.colours[i%PARTY.colours.length]}`;
+    bit.style.cssText=style==='stars'?`position:absolute;left:0;top:0;font-size:${w*2.2}px;line-height:1;color:${PARTY.colours[i%PARTY.colours.length]}`:`position:absolute;left:0;top:0;width:${w}px;height:${w*0.6}px;border-radius:2px;background:${PARTY.colours[i%PARTY.colours.length]}`;
+    if(style==='stars') bit.textContent='★';
     layer.append(bit);
     bit.animate([
       {transform:'translate(-50%,-50%) rotate(0deg)',opacity:1},
@@ -1279,14 +1357,14 @@ function celebrate(){
 }
 function smartResult(rows){ if(!smartAtt||!smartOn()) return; const r=rows.find(x=>x.key===smartAtt.ck)||rows.find(x=>x.key); if(!r) return;
   const c=(data.cs[r.key] ||= {a:[]}), last=c.a[c.a.length-1], clean=!!(last&&last.clean&&last.gap<=2500), m=smartAtt.mode, mem=smartAtt.memory&&!smartAtt.peek;
-  if(clean&&!smartAtt.peek) celebrate();
+  if(clean&&!smartAtt.peek){ celebrate(); try{ addXP(5); }catch(e){} }
   if(!c.stage) c.stage='new';
   if(smartAtt.peek&&m!=='show'&&m!=='learn'){ c.stage='learn'; c.good=0; smartMsg='You had a peek at the alg, so this one goes back to Learn.'; }
   else if(m==='show'||m==='learn'){ if(mem&&clean){ c.stage='drill'; c.good=1; smartMsg=`Nice, done from memory. On to Drill: 1 of ${reps()}.`; }
     else { c.stage='learn'; c.good=0; smartMsg=mem?'Not quite. Have another go with the moves shown, then hit Ready again.':'When you can do it without reading the moves, hit Ready (or do R four times) before you start.'; } }
   else if(m==='drill'){ if(clean){ c.good=(c.good||0)+1; if(c.good>=reps()){ c.stage='check'; c.box=0; c.due=Date.now()+INTV[0]; smartMsg=`${reps()}× in a row, nice. It'll come back for a recall check in ${fmtDur(INTV[0])}.`; } else smartMsg=`Clean, that's ${c.good} of ${reps()}.`; }
     else { c.stage='learn'; c.good=0; smartMsg='That one slipped, so it goes back to Learn for now.'; } }
-  else if(m==='check'){ if(clean){ c.box=Math.min(INTV.length-1,(c.box||0)+1); c.due=Date.now()+INTV[c.box]; smartMsg=`Remembered it. Next check in ${fmtDur(INTV[c.box])}.`; }
+  else if(m==='check'){ if(clean){ c.box=Math.min(INTV.length-1,(c.box||0)+1); c.due=Date.now()+INTV[c.box]; smartMsg=`Remembered it. Next check in ${fmtDur(INTV[c.box])}.`; try{ addXP(10); }catch(e){}; }
     else { c.stage='learn'; c.good=0; c.box=0; smartMsg='Didn\'t quite stick, so it goes back to Learn.'; } }
   else { if(!clean){ c.due=Date.now(); smartMsg='A bit shaky, so it\'ll get checked again next.'; } else smartMsg='Clean.'; }
   smartMsg=caseTitle(r.key,data.algs[algKeyFor(r.key)])+': '+smartMsg; smartAtt.done=true; }
@@ -1431,7 +1509,7 @@ const FACES=[['F','translateZ'],['B','rotateY(180deg) translateZ'],['R','rotateY
 function build(){ cubeEl.innerHTML=''; els=[];
   for(const c of cube){ const d=document.createElement('div'); d.className='cubie';
     for(const [f,tf] of FACES){ const fe=document.createElement('div'); fe.className='face'; fe.style.transform=tf+'(calc(var(--s)/2))';
-      const st=c.stickers.find(s=>s.face===f); if(st){ const b=document.createElement('b'); b.style.background=COL[st.color]; if(c.stickers.length===1) b.className='ctr'; fe.appendChild(b);} d.appendChild(fe); }
+      const st=c.stickers.find(s=>s.face===f); if(st){ const b=document.createElement('b'); b.style.background=b.style.color=`var(--c-${st.color},${COL[st.color]})`; if(c.stickers.length===1) b.className='ctr'; fe.appendChild(b);} d.appendChild(fe); }
     cubeEl.appendChild(d); els[c.id]=d; }
   render(); }
 const toCss=m=>{ const C=[1,-1,1], n=(i,j)=>m[i*3+j]*C[i]*C[j];
@@ -1462,10 +1540,10 @@ function CubeView(stageEl,cubeEl){ let vels=[],vS=30,cur=null;
   const put=()=>{ if(!cur) return; for(const c of cur){ const h=c.home; if(vels[c.id]) vels[c.id].style.transform=toCss(c.R)+` translate3d(${h[0]*vS}px,${-h[1]*vS}px,${h[2]*vS}px)`; } };
   new ResizeObserver(()=>{ vS=Math.max(18,Math.min(stageEl.clientWidth,stageEl.clientHeight)/5.2); stageEl.style.setProperty('--s',vS+'px'); put(); }).observe(stageEl);
   cubeEl.style.transform='rotateX(-28deg) rotateY(-38deg)';
-  return { build(cs,toon){ cubeEl.innerHTML=''; vels=[]; cubeEl.classList.toggle('toon',!!toon);
+  return { build(cs,toon){ cubeEl.innerHTML=''; vels=[]; cubeEl.classList.toggle('toon',!!toon); lookClass(cubeEl);
       for(const c of cs){ const d=document.createElement('div'); d.className='cubie';
         for(const [f,tf] of FACES){ const fe=document.createElement('div'); fe.className='face'; fe.style.transform=tf+'(calc(var(--s)/2))';
-          const st=c.stickers.find(s=>s.face===f); if(st){ const b=document.createElement('b'); b.style.background=COL[st.color]; if(c.stickers.length===1) b.className='ctr'; fe.appendChild(b);} d.appendChild(fe); }
+          const st=c.stickers.find(s=>s.face===f); if(st){ const b=document.createElement('b'); b.style.background=b.style.color=`var(--c-${st.color},${COL[st.color]})`; if(c.stickers.length===1) b.className='ctr'; fe.appendChild(b);} d.appendChild(fe); }
         cubeEl.appendChild(d); vels[c.id]=d; }
       cur=cs; put(); },
     set(cs){ cur=cs; put(); } }; }
@@ -1663,6 +1741,7 @@ function finish(t){ phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Went 
   data.solves.push(solve);
   recordCases(rec.rows, modeKey().startsWith('drill-')?inspMs:null); smartResult(rec.rows);
   let spotted=[]; try{ spotted=spotAlgs(rec.rows); }catch(e){ console.warn('spotAlgs',e); }
+  try{ if(!modeKey().startsWith('drill-')&&pen!=='DNF') addXP(solveXP(t)); }catch(e){ console.warn('xp',e); }
   if(modeKey().startsWith('drill-')){ const k=(rec.rows.find(r=>r.key)||{}).key; if(k){ if(!drillCur||caseOfKey(drillCur.ak)!==k){ const ak=algKeyFor(k); drillCur=ak?{st:drill,ak,done:0}:null; } if(drillCur) drillCur.done++; } }
   showRecon(solve); stats(); if(!editKey) drawAlgs(); drawSmart(); backupOut();
   if(spotted.length) setTimeout(()=>setStatus(`Spotted you using a different alg, so it's your alg now. ${spotted.join(' · ')}. You can switch back in Algs.`),400);
@@ -2076,12 +2155,12 @@ function backupOut(){ const j=JSON.stringify(data); $('bOut').value=j;
 addEventListener('pagehide',()=>{ if(saveT){ clearTimeout(saveT); saveT=null; try{ localStorage.setItem(STORE,JSON.stringify(data)); }catch(e){} } });
 $('bCopy').onclick=async()=>{ const t=$('bOut'); try{ await navigator.clipboard.writeText(t.value); $('bCopy').textContent='Copied'; }catch(e){ t.focus(); t.select(); $('bCopy').textContent='Selected: press Ctrl+C'; } setTimeout(()=>$('bCopy').textContent='Copy',2500); };
 function loadData(obj){ if(!obj||typeof obj!=='object'||!obj.algs||!Array.isArray(obj.solves)) throw new Error('That doesn\'t look like a Facet backup.');
-  data={v:1,algs:Object.assign({},data.algs,obj.algs),solves:obj.solves,settings:Object.assign({},data.settings,obj.settings||{}),sessions:obj.sessions,cur:obj.cur,cs:Object.assign({},data.cs,obj.cs||{})}; applySettings(); drawAlgs(); stats(); backupOut(); }
+  data={v:1,algs:Object.assign({},data.algs,obj.algs),solves:obj.solves,settings:Object.assign({},data.settings,obj.settings||{}),sessions:obj.sessions,cur:obj.cur,cs:Object.assign({},data.cs,obj.cs||{}),xp:obj.xp||data.xp,algUse:obj.algUse||data.algUse}; applySettings(); drawAlgs(); stats(); backupOut(); }
 $('bLoad').onclick=()=>{ const m=$('bMsg'); try{ loadData(JSON.parse($('bIn').value)); m.className='msgline ok'; m.textContent=`Loaded ${Object.keys(data.algs).length} algs and ${data.solves.length} solves.`; $('bIn').value=''; }catch(e){ m.className='msgline err'; m.textContent=e.message; } };
 // Start-up: whatever's saved on this phone wins. On the very first run, grab the plugin's casespotter-data.json (repo root) if there is one.
 function initData(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem(STORE)||'null'); }catch(e){}
-  if(saved&&saved.algs&&Array.isArray(saved.solves)){ data={v:1,algs:saved.algs,solves:saved.solves,settings:saved.settings||{},sessions:saved.sessions,cur:saved.cur,cs:saved.cs||{}}; applySettings(); drawAlgs(); stats(); backupOut(); return; }
+  if(saved&&saved.algs&&Array.isArray(saved.solves)){ data={v:1,algs:saved.algs,solves:saved.solves,settings:saved.settings||{},sessions:saved.sessions,cur:saved.cur,cs:saved.cs||{},xp:saved.xp,algUse:saved.algUse}; applySettings(); drawAlgs(); stats(); backupOut(); return; }
   fetch('../casespotter-data.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{ loadData(j);
     $('loadNote').textContent=`First run: imported ${Object.keys(data.algs).length} algs and ${data.solves.length} solves from your plugin's casespotter-data.json. From now on everything saves to this phone automatically.`; }).catch(()=>{});
 }
@@ -2115,7 +2194,7 @@ $('timerSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); 
 const SETIDS={order:'sOrder',reps:'sReps',speed:'sSpeed',auto:'sAuto',anim:'sAnim',tshow:'sTshow',look:'sLook',insp:'sInsp',delay:'sDelay',now:'sNow',pics:'sPics',cube:'sCube',len:'sLen',wake:'sWake'};
 function applySettings(){ drawTimerSeg(); drawSetupSeg(); for(const [k,id] of Object.entries(SETIDS)) $(id).value=set(k);
   document.body.classList.toggle('nopics',set('pics')==='off'); document.body.classList.toggle('nocube',set('cube')==='off');
-  $('hPause').textContent='After '+(+set('delay')/1000)+'s'; cubeEl.classList.toggle('toon',set('look')==='toon'); if(typeof wakeSync==='function') wakeSync(); }
+  $('hPause').textContent='After '+(+set('delay')/1000)+'s'; cubeEl.classList.toggle('toon',set('look')==='toon'); lookClass(cubeEl); try{ drawXP(); refreshLocks(); applyLooks(); }catch(e){} if(typeof wakeSync==='function') wakeSync(); }
 for(const [k,id] of Object.entries(SETIDS)) $(id).addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings[k]=$(id).value; applySettings(); backupOut(); if(k==='order'){ drillCur=null; drawSmart(); } if(k==='reps'||k==='speed'){ if(!editKey) drawAlgs(); stats(); } if(k==='insp'&&phase==='ready') toReady(); });
 $('setBtn').onclick=()=>{ const p=$('setPanel'); p.hidden=!p.hidden; $('setBtn').setAttribute('aria-expanded',String(!p.hidden)); };
 
@@ -2285,6 +2364,16 @@ if(SDK&&SDK.onDeviceChange){ let was=false; SDK.onDeviceChange(d=>{ const now=!!
 const aufLab=mk('label',{},'<span>Virtual cube cases</span><select id="sVauf"><option value="learned">Like the picture while learning, any angle once learned</option><option value="never">Always like the picture</option><option value="always">Always at a random angle</option></select>');
 setPanel.querySelector('.sets').append(aufLab); $('sVauf').value=(data.settings||{}).vauf||'learned';
 $('sVauf').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.vauf=$('sVauf').value; backupOut(); });
+// looks: sticker colours, celebration style, app colour (the cube look itself is the existing Cube look setting)
+for(const [id,label,opts] of [['sCols','Sticker colours',[['','Standard'],['bright','Bright'],['pastel','Pastel'],['neon','Neon'],['muted','Muted']]],
+    ['sPartyStyle','Celebration',[['confetti','Confetti'],['stars','Stars'],['ring','Ring'],['burst','Big burst']]],
+    ['sAccent','App colour',[['','Violet'],['teal','Teal'],['amber','Amber'],['rose','Rose'],['blue','Blue'],['green','Green']]]]){
+  const key={sCols:'cols',sPartyStyle:'partyStyle',sAccent:'accent'}[id];
+  const l=mk('label',{},`<span>${label}</span><select id="${id}">${opts.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>`); setPanel.querySelector('.sets').append(l);
+  $(id).value=(data.settings||{})[key]||opts[0][0];
+  $(id).addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings[key]=$(id).value; applyLooks(); backupOut(); }); }
+const xpEl=mk('section',{class:'card xpcard',id:'xpCard'}); vStats.prepend(xpEl); drawXP(); refreshLocks(); applyLooks();
+$('sLook').addEventListener('change',()=>setTimeout(applyLooks,0));
 // auto gyro calibration
 const acLab=mk('label',{},'<span>Recalibrate the gyro after each scramble</span><select id="sAutocal"><option value="on">On</option><option value="off">Off</option></select>');
 setPanel.querySelector('.sets').append(acLab); $('sAutocal').value=(data.settings||{}).autocal==='off'?'off':'on';
