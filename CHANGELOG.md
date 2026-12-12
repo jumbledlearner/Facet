@@ -2,7 +2,7 @@
 
 
 ## 1.22 (12 Dec 2026)
-- The 3D cube now faces you front on, so green is clearly the front with just a bit of the right side showing. Before, it was angled with the corner pointing at you, so green and red looked equally "in front". The old view (and a straight on one) are in Settings under Cube view.
+- The 3D cube now faces you front on, so green is clearly the front with just a bit of the right side showing. Before, it was angled with the corner pointing at you, so green and red looked equally "in front". The old view, a straight on one, and left side versions of both are in Settings under Cube view.
 
 ## 1.21 (12 Dec 2026)
 - "Ready when you are." has been replaced with a random line every time. Good luck.

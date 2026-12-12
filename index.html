@@ -1598,7 +1598,7 @@ function viewMove(rawFace,prime){
 function viewY(){ if(!gyroM) return 0; const O=snap(gyroM,null); const V=wb?Engine.mul(O,T(Z2)):O;
   let Y=Engine.I.slice(); const y=Engine.rot(1,-1); for(let k=0;k<4;k++){ if(Y.join()===V.join()) return k; Y=Engine.mul(y,Y); } return null; }
 // which angle you look at the 3D cube from. front: green clearly in front with a bit of the right side showing
-const VIEWS={front:'rotateX(-24deg) rotateY(-16deg)',corner:'rotateX(-28deg) rotateY(-38deg)',flat:'rotateX(-18deg) rotateY(0deg)'};
+const VIEWS={front:'rotateX(-24deg) rotateY(-16deg)',frontL:'rotateX(-24deg) rotateY(16deg)',corner:'rotateX(-28deg) rotateY(-38deg)',cornerL:'rotateX(-28deg) rotateY(38deg)',flat:'rotateX(-18deg) rotateY(0deg)'};
 function viewBase(){ return VIEWS[((typeof data!=='undefined'&&data.settings)||{}).view]||VIEWS.front; }
 function showGyro(){ gyroRaf=0; const base=viewBase();
   cubeEl.style.transform=gyroM?base+' '+toCss(wb?Engine.mul(gyroM,Z2):gyroM):base; }
@@ -2402,7 +2402,7 @@ for(const [id,label,opts] of [['sCols','Sticker colours',[['','Standard'],['brig
 const xpEl=mk('section',{class:'card xpcard',id:'xpCard'}); vStats.prepend(xpEl); drawXP(); refreshLocks(); applyLooks();
 $('sLook').addEventListener('change',()=>setTimeout(applyLooks,0));
 // view angle
-const vwLab=mk('label',{},'<span>Cube view</span><select id="sView"><option value="front">Front on (green in front)</option><option value="corner">Corner (three sides even)</option><option value="flat">Straight on</option></select>');
+const vwLab=mk('label',{},'<span>Cube view</span><select id="sView"><option value="front">Front on, right side showing</option><option value="frontL">Front on, left side showing</option><option value="corner">Corner, right side</option><option value="cornerL">Corner, left side</option><option value="flat">Straight on</option></select>');
 setPanel.querySelector('.sets').append(vwLab); $('sView').value=(data.settings||{}).view||'front';
 $('sView').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.view=$('sView').value; showGyro(); try{ $('rcube').style.transform=viewBase(); }catch(e){} backupOut(); });
 // auto gyro calibration
