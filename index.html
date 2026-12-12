@@ -296,7 +296,7 @@ body.drillc .timer{font-size:28px!important;margin:0!important}
 body.drillc .grid>section.card:last-child{order:1}
 body.drillc #stage{height:min(78vw,380px)}
 </style>
-<style>#rcube{transition:transform .25s ease}</style>
+<style>#rcube{transition:transform .12s linear}</style>
 
 <style>
 /* ---------- unlockable cube looks ---------- */
@@ -1570,10 +1570,20 @@ function CubeView(stageEl,cubeEl){ let vels=[],vS=30,cur=null;
           const st=c.stickers.find(s=>s.face===f); if(st){ const b=document.createElement('b'); b.style.background=b.style.color=`var(--c-${st.color},${COL[st.color]})`; if(c.stickers.length===1) b.className='ctr'; fe.appendChild(b);} d.appendChild(fe); }
         cubeEl.appendChild(d); vels[c.id]=d; }
       cur=cs; put(); },
-    set(cs){ cur=cs; put(); } }; }
+    set(cs){ if(this._raf){ cancelAnimationFrame(this._raf); this._raf=0; } cur=cs; put(); },
+    // play one turn from state `from`, ending on `to`
+    turn(from,to,m,dur){ if(this._raf) cancelAnimationFrame(this._raf); const sp=Engine.moveSpec(m), sel=from.filter(c=>sp.layers.includes(Engine.pos(c)[sp.axis])), t0=performance.now(), self=this;
+      cur=from; put();
+      const step=now=>{ const t=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-t,3), M=frot(sp.axis,sp.q*e*Math.PI/2);
+        for(const c of sel){ const h=c.home; if(vels[c.id]) vels[c.id].style.transform=toCss(Engine.mul(M,c.R))+` translate3d(${h[0]*vS}px,${-h[1]*vS}px,${h[2]*vS}px)`; }
+        if(t<1) self._raf=requestAnimationFrame(step); else { self._raf=0; cur=to; put(); } };
+      this._raf=requestAnimationFrame(step); } }; }
 
 // ---------- gyro ----------
-let gyroM=null, gyroSeen=false, lastO=null, solveGyro=false, gyroRaf=0;
+let gyroM=null, gyroSeen=false, lastO=null, solveGyro=false, gyroRaf=0, gyLog=[], gyLast=-1e9;
+// keeps a light record of how you held the cube during a solve, so the replay can show it
+function recGyro(){ if(phase!=='solving'||!solveGyro||!gyroM) return; const t=performance.now()-t0; if(t-gyLast<100) return; gyLast=t;
+  gyLog.push([Math.round(t)].concat(gyroM.map(v=>Math.round(v*100)/100))); }
 const Z2=[-1,0,0,0,-1,0,0,0,1];
 const qToM=({x,y,z,w})=>[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w), 2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w), 2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)];
 const tr=(a,b)=>{ let s=0; for(let i=0;i<9;i++) s+=a[i]*b[i]; return s; };
@@ -1745,7 +1755,7 @@ function toReady(){ if(scramble.length&&mode!=='drill'&&gyroSeen&&(data.settings
 // ---------- solving ----------
 function solveMove(m,raw){
   const now=performance.now();
-  if(phase==='ready'){ phase='solving'; t0=now; log=[]; startState=Engine.clone(cube); solveGyro=!!gyroM; lastO=gyroM?snap(gyroM,null):null; stageT=0;
+  if(phase==='ready'){ phase='solving'; t0=now; log=[]; startState=Engine.clone(cube); solveGyro=!!gyroM; lastO=gyroM?snap(gyroM,null):null; stageT=0; gyLog=[]; gyLast=-1e9; recGyro();
     inspMs=now-inspStart; const insp=(now-inspStart)/1000; pen=set('insp')==='off'?'':insp>17?'DNF':insp>15?'+2':''; }
   const view=raw?viewMove(raw[0],raw[1]):null;
   if(virt&&vfix&&trk&&smartOn()){ const r=vfixMove(m); m=r.m;
@@ -1763,7 +1773,7 @@ let pen='';
 function finish(t){ phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Went over 15s of inspection, so that\'s a '+pen:''));
   const rec=buildRecon(); const d=new Date(); const pad=n=>String(n).padStart(2,'0');
   const solve={t:Math.round(t),pen,mode:modeKey(),d:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,scr:curScr,rows:rec.rows,gyro:solveGyro,rots:rec.rots,n:rec.n,
-    sess:data.cur, mv:log.map(e=>e.m.label).join(' '), ts:log.map(e=>Math.round(e.t)), st:Engine.toFacelets(startState,wb), wb, or:solveGyro?log.map(e=>e.o==null?-1:e.o):null,
+    sess:data.cur, mv:log.map(e=>e.m.label).join(' '), ts:log.map(e=>Math.round(e.t)), st:Engine.toFacelets(startState,wb), wb, or:solveGyro?log.map(e=>e.o==null?-1:e.o):null, gy:solveGyro&&gyLog.length?gyLog.slice():null,
     cube:(SDK&&SDK.getDevice&&SDK.getDevice()&&SDK.getDevice().deviceName)||''};
   data.solves.push(solve);
   recordCases(rec.rows, modeKey().startsWith('drill-')?inspMs:null); smartResult(rec.rows);
@@ -1969,10 +1979,14 @@ function showRecon(sv){
     rpSeek(rp.moves.length); }
   $('recon').hidden=false;
 }
-function rpShow(i){ rp.i=i; rView.set(rp.states[i]);
+function rpShow(i){ const prev=rp.i; rp.i=i;
+  if(rp.play&&i===prev+1&&set('anim')!=='off'){ const gap=i<rp.sv.ts.length?(rp.sv.ts[i]-rp.sv.ts[i-1])/rp.speed:200; rView.turn(rp.states[i-1],rp.states[i],rp.moves[i-1],Math.max(60,Math.min(170,gap*0.9))); }
+  else if(i!==prev||!rView._raf) rView.set(rp.states[i]);
   { const or=rp.sv&&rp.sv.or, base=viewBase(); let o=-1;   // turn the replay cube the way you were holding it
     if(or&&or.length){ for(let j=Math.min(i,or.length)-1;j>=0;j--) if(or[j]>=0){ o=or[j]; break; } if(o<0) o=or.find(x=>x>=0)??-1; }
-    const R=o>=0?Engine.ROTS[o]:null; $('rcube').style.transform=R?base+' '+toCss(rp.sv.wb?Engine.mul(R,Z2):R):base; } $('rbar').value=String(rp.T);
+    let R=o>=0?Engine.ROTS[o]:null;
+    const gy=rp.sv&&rp.sv.gy; if(gy&&gy.length){ let k=0; while(k+1<gy.length&&gy[k+1][0]<=rp.T) k++; R=gy[k].slice(1); }   // smooth version, if recorded
+    $('rcube').style.transform=R?base+' '+toCss(rp.sv.wb?Engine.mul(R,Z2):R):base; } $('rbar').value=String(rp.T);
   $('rtime').textContent=`${fmt(rp.T)} / ${fmt(rp.total)} · move ${i}/${rp.moves.length}`;
   const idx=Math.max(0,i-1); let k=-1; (rp.sv.rows||[]).forEach((r,j)=>{ if(r.i0!=null&&r.i0>=0&&idx>=r.i0&&idx<=r.i1) k=j; });
   document.querySelectorAll('#rsteps .step').forEach((el,j)=>el.classList.toggle('cur',j===k));
@@ -2288,7 +2302,7 @@ else {
   SDK.onReady(r=>{ const d=r&&r.device; if(d) $('dev').textContent=devText(d); const f=SDK.getFacelets&&SDK.getFacelets(); if(f){ const p=Engine.fromFacelets(f,wb); if(p){ cube=p; render(); live(); } } });
   SDK.onMove(e=>onMove(e.face,!!e.prime));
   SDK.onStateChange(onState);
-  if(SDK.onGyro) SDK.onGyro(q=>{ if(!q) return; gyroM=qToM(q); if(!gyroSeen){ gyroSeen=true; $('cal').hidden=false;
+  if(SDK.onGyro) SDK.onGyro(q=>{ if(!q) return; gyroM=qToM(q); recGyro(); if(!gyroSeen){ gyroSeen=true; $('cal').hidden=false;
       $('cubenote').textContent='Live cube, following your hand. If it looks wrong, hold the cube white on top, green in front, and press Calibrate gyro.'; }
     if(!gyroRaf) gyroRaf=requestAnimationFrame(showGyro); });
 }
