@@ -273,6 +273,7 @@ body.focus .smart{border:0;padding:0}
 .ccheck .acts{display:flex;gap:10px;flex-wrap:wrap}
 .ccheck .acts .btn{flex:1 1 120px;min-height:46px}
 </style>
+<style>.hint .alg .tg-g{color:var(--grn)}.hint .alg .tg-h{color:var(--amb)}</style>
 </head>
 <body>
 <div class="wrap">
@@ -1267,6 +1268,32 @@ function drawTrack(){ const a=$('smAlg'); if(a&&trk&&smartAtt&&(!smartAtt.memory
   const u=$('smUndo'); if(!u) return; clearTimeout(undoT);
   if(trk&&trk.off.length) undoT=setTimeout(()=>{ if(trk&&trk.off.length) u.innerHTML=`<span class="undo">Wrong turn. Undo: ${esc(trk.off.slice().reverse().map(m=>lab(m.face,-m.q)).join(' '))}</span>`; },300);
   else u.innerHTML=''; }
+// trackers for the alg hints in Solve: moves turn green as you do them
+function tkNew(alg,S0){ let toks; try{ toks=Engine.parse(alg); }catch(e){ return null; } if(!toks.length) return null;
+  const tracks=[];
+  for(let n=0;n<4;n++) for(const auf of ['','U','U2',"U'"]){ const pre=('y '.repeat(n)+auf).trim(); let seq;
+    try{ seq=Trainer.faceTurns(Engine.parse((pre+' '+alg).trim())); }catch(e){ continue; }
+    const st=[Engine.clone(S0)], half=[], c=Engine.clone(S0);
+    for(const m of seq){ if(m.q===2){ const a=Engine.clone(c); Engine.apply(a,{face:m.face,q:1}); const b=Engine.clone(c); Engine.apply(b,{face:m.face,q:-1}); half.push([a,b]); } else half.push(null); Engine.apply(c,m); st.push(Engine.clone(c)); }
+    const ends=toks.map((_,i)=>Trainer.faceTurns(Engine.parse((pre+' '+toks.slice(0,i+1).map(t=>t.label).join(' ')).trim())).length);
+    tracks.push({n,auf,st,half,ends,pre:pre?Trainer.faceTurns(Engine.parse(pre)).length:0}); }
+  return {alg,toks,tracks,best:tracks[0],k:0,half:false,off:0}; }
+function tkStep(T){ let bt=null, bk=-1;
+  for(const t of T.tracks) for(let j=t.st.length-1;j>=0;j--) if(Engine.sameState(cube,t.st[j])){ if(j>bk||(j===bk&&t===T.best)){ bk=j; bt=t; } break; }
+  if(bt){ if(bk>0||T.k===0) T.best=bt; T.k=bk; T.half=false; T.off=0; }
+  else { const h=T.best.half[T.k]; if(!T.off&&h&&(Engine.sameState(cube,h[0])||Engine.sameState(cube,h[1]))) T.half=true; else T.off++; } }
+function tkHTML(T){ if(T.off) return esc(T.alg); const t=T.best, k=T.k; let cur=-1;
+  const auf=t.auf&&k>=t.pre?`<span class="tg-g">(${esc(t.auf)})</span> `:'';
+  return auf+T.toks.map((tk,i)=>{ const end=t.ends[i], start=i?t.ends[i-1]:t.pre; let cls;
+    if(k>=end&&end>start) cls='tg-g'; else if(end<=start) cls=cur<0&&k>=end?'tg-g':'';
+    else if(cur<0){ cur=i; cls=T.half&&k===start?'tg-h':''; } else cls='';
+    return cls?`<span class="${cls}">${esc(tk.label)}</span>`:esc(tk.label); }).join(' '); }
+let htr=[];
+function htrStart(){ htr=[]; if(!hintHTML) return; const re=/data-alg="([^"]*)"/g; let m;
+  const un=x=>x.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+  while((m=re.exec(hintHTML))) htr.push(tkNew(un(m[1]),cube)); }
+function htrShow(){ const els=document.querySelectorAll('#hint .halg'); els.forEach((el,i)=>{ const T=htr[i]; if(T) el.innerHTML=tkHTML(T); }); }
+function htrMove(){ if(smartOn()) return; for(const T of htr) if(T) tkStep(T); htrShow(); }
 function caseTitle(ck,a){ if(!a) return ck; return a.stage==='f2l'?`${SLOTNAME[a.slot]||''} · ${a.name}`:(caseName(ck)||a.name); }
 const ring=v=>`<svg width="54" height="54" viewBox="0 0 54 54" role="img" aria-label="Memorisation ${v}%"><circle cx="27" cy="27" r="22" fill="none" style="stroke:var(--line)" stroke-width="5"/><circle cx="27" cy="27" r="22" fill="none" stroke="${v>=100?'#19c37d':'#f59e0b'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(v/100*138.2).toFixed(1)} 138.2" transform="rotate(-90 27 27)"/><text x="27" y="32" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">${v}</text></svg>`;
 function caseSpark(ck){ const a=(((data.cs||{})[ck]||{}).a||[]).slice(-15).map(x=>(x.rec||0)+x.exe); if(a.length<2) return '';
@@ -1540,7 +1567,7 @@ function solveMove(m,raw){
   if(smartOn()&&log.length===4&&log.every(e=>e.m.face===m.face&&e.m.q===m.q)&&Engine.sameState(cube,startState)&&GEST[m.face]){
     phase='ready'; log=[]; inspStart=performance.now(); setTimer(0,''); gbuf=[]; smartAct(GEST[m.face]); if(smartAtt&&data.algs[smartAtt.ak]) trackStart(data.algs[smartAtt.ak].alg,cube); return; }
   if(smartOn()&&trk) trackMove(m);
-  live();
+  live(); htrMove();
   if(level(cube)>=TARGET[modeKey()]) finish(now-t0);
 }
 let pen='';
@@ -1582,7 +1609,7 @@ function withAUF(x,alg){ const ms=Engine.parse(alg); let q=((x%4)+4)%4; let i=0;
 const CYC=['BL','BR','FR','FL'], YLAB=['','y','y2',"y'"];
 const turnTo=(from,to)=>YLAB[((CYC.indexOf(to)-CYC.indexOf(from))%4+4)%4];
 const match=(x,txt)=>{ const l=Analysis.aufLabel(x); return l?`Turn <i>${l}</i> to match the picture${txt||''}`:`Matches the picture${txt||''}`; };
-function hintBlock(picHTML,head,line,alg){ return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg">${esc(alg)}</div></div></div>`; }
+function hintBlock(picHTML,head,line,alg){ return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${esc(alg)}</div></div></div>`; }
 function hintsFor(bs,lv){
   const k=viewY(); const out=[];
   if(lv===0){ const n=crossOptimal(bs); if(n!=null) out.push(`<div class="h">Best possible cross</div><div class="alg">${n} move${n===1?'':'s'}</div>`); }
@@ -1602,7 +1629,7 @@ function hintsFor(bs,lv){
 let helpLv=new Set();   // stages whose alg hint was on screen during this solve
 function hintVis(){ const el=$('hint'); if(hintMode==='off'||!hintHTML||phase==='setup'||smartOn()){ el.innerHTML=''; return; }
   const since=phase==='solving'?performance.now()-t0-stageT:phase==='ready'?performance.now()-inspStart:99999;
-  const show=hintMode==='now'||since>+set('delay'); if(show&&(phase==='ready'||phase==='solving')) helpLv.add(bLevel); if(show&&!el.innerHTML) el.innerHTML=hintHTML; if(!show&&el.innerHTML) el.innerHTML=''; }
+  const show=hintMode==='now'||since>+set('delay'); if(show&&(phase==='ready'||phase==='solving')) helpLv.add(bLevel); if(show&&!el.innerHTML){ el.innerHTML=hintHTML; htrShow(); } if(!show&&el.innerHTML) el.innerHTML=''; }
 // In live-aid (no timer running) remember the stage you reached, so an alg that briefly
 // breaks the cross or F2L mid-way (A-perm, E-perm, G-perms, some OLLs) doesn't send the readout back to the cross.
 let sticky={lv:-1,state:null,dip:0};
@@ -1616,7 +1643,7 @@ function live(){
   const loose=phase==='idle'||phase==='scrambling'||phase==='setup';   // not timing: the readout just follows the cube
   if(loose&&sticky.state&&sticky.dip>0){ bState=sticky.state; lv=sticky.lv; }
   if(phase==='solving'||phase==='done'){ const s=Engine.clone(startState); let mx=level(s); bState=Engine.clone(s); let tb=0;
-    for(const e of log){ Engine.apply(s,e.m); const l=level(s); if(l>mx){ mx=l; bState=Engine.clone(s); tb=e.t; } } lv=mx; stageT=tb; }
+    for(const e of log){ Engine.apply(s,e.m); const l=level(s); if(l>mx){ mx=l; bState=Engine.clone(s); tb=e.t; } else if(l===mx&&mx>=5&&mx<7) bState=Engine.clone(s); } lv=mx; stageT=tb; }
   const tgt=TARGET[modeKey()];
   $('chips').innerHTML=STAGES.map(([,n],i)=>`<span class="chip ${i>=tgt?'off':i<lv?'ok':i===lv?'on':''}">${n}</span>`).join('');
   const st=Analysis.stageOf(bState);
@@ -1630,7 +1657,7 @@ function live(){
   if(loose&&sticky.dip>0&&lv<7) h+='<p class="note">Mid-alg: still showing the case you started from.</p>';
   if(smartOn()&&smartAtt&&smartAtt.memory&&!smartAtt.peek&&(phase==='ready'||phase==='solving')) h='<h2>From memory</h2><p class="note">The case readout is hidden until you finish.</p>';
   $('now').innerHTML=(set('now')==='off'&&phase==='solving')?'<h2>Solving…</h2><p class="note">Case readout is hidden during solves (Settings).</p>':h;
-  if(lv!==bLevel||phase!=='solving'){ bLevel=lv; const nh=(lv<tgt||loose)?hintsFor(bState,lv):''; if(nh!==hintHTML){ hintHTML=nh; $('hint').innerHTML=''; } }
+  if(lv!==bLevel||phase!=='solving'||lv===5||lv===6){ bLevel=lv; const nh=(lv<tgt||loose)?hintsFor(bState,lv):''; if(nh!==hintHTML){ hintHTML=nh; $('hint').innerHTML=''; htrStart(); } }
   hintVis();
   if(phase==='solving'||phase==='done'){ const s=Engine.clone(startState); let from=0, mx=level(s);
     log.forEach((e,i)=>{ Engine.apply(s,e.m); const l=level(s); if(l>mx){ mx=l; from=i+1; } });
@@ -1969,7 +1996,7 @@ function onMove(face,prime){
   if(phase==='ready'||phase==='solving') return solveMove(m,[face,prime]);
   if(phase==='setup'){ Engine.apply(cube,m); anim(m); updateSticky(); live(); clearTimeout(setupT); setupT=setTimeout(checkSetup,600); return; }
   if(phase==='done'){ phase='idle'; resetSticky(); }
-  Engine.apply(cube,m); anim(m); updateSticky(); live(); if(trk&&smartOn()) trackMove(m);
+  Engine.apply(cube,m); anim(m); updateSticky(); live(); htrMove(); if(trk&&smartOn()) trackMove(m);
 }
 let resyncT=null;
 function onState(f){ if(virt) return;

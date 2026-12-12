@@ -2,6 +2,10 @@
 
 Facet is the phone app version of Case Spotter, a smart-cube timer and trainer. Newest changes first.
 
+## 1.14 (12 Dec 2026)
+- 2-look OLL and PLL: when your first alg turns the case into another one (say, edges first and then a Sune), the case readout and the alg hint switch to the new case straight away. Before, they stayed on the case you started with.
+- Alg hints in Solve now track your moves like training does: each move turns green as you do it, including a U turn first to line the case up. If you go off the alg, it goes back to plain text.
+
 ## 1.13 (12 Dec 2026)
 - Check your cube: the first time you connect a cube, a pop-up shows the cube as Facet sees it. Turn a face and the picture turns with it; on a cube with a gyro it also follows how you're holding it, with a Calibrate gyro button.
 - Reset cube is in that pop-up, and it now sits right next to the cube's name and battery at the top whenever a cube is connected (it used to be hidden under "Timer, hints and cube").
