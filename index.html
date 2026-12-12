@@ -340,6 +340,18 @@ select option:disabled{color:#888}
 </style>
 <style>.kept{color:var(--amb,#E0A84A)}</style>
 <style>.pd .pdn{color:var(--grn);font-weight:600}</style>
+<style>
+#htrUndo .undo{display:block;margin-top:8px}
+body.htr-off #mvs{display:none}
+#cancelBtn{margin:4px 0 6px}
+.stage3d{position:relative}
+.spotf{position:absolute;left:50%;top:6%;padding:4px 12px;border-radius:999px;font-weight:600;font-size:15px;pointer-events:none;white-space:nowrap;z-index:5}
+.spots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.spot{font:600 13px/1 inherit;padding:6px 10px;border-radius:8px;border:0;color:#1b1820}
+.spot b{font-weight:700;opacity:.75}
+.k-oll{background:#F2D24B}.k-pll{background:#6CC08A}.k-trig{background:#F2A0C4}
+.spot.more{background:var(--panel2);color:var(--ink);cursor:pointer}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -399,14 +411,17 @@ select option:disabled{color:#888}
   <div class="grid">
     <section class="card">
       <div class="timer" id="timer">0.00</div>
+      <button class="btn sm" id="cancelBtn" hidden>Cancel solve</button>
       <div class="status" id="status"></div>
       <div class="chips" id="chips"></div>
       <div class="now" id="now"></div>
       <div id="hint"></div>
+      <div id="htrUndo"></div>
       <div class="mvs" id="mvs"></div>
     </section>
     <section class="card">
       <div class="stage3d" id="stage"><div class="cube" id="cube"></div></div>
+      <div class="spots" id="spots" hidden></div>
       <p class="note" id="cubenote">This is your cube live, with white on the bottom and green in front. If it doesn't look like yours, change the cross colour in Settings.</p>
     </section>
   </div>
@@ -1359,6 +1374,31 @@ function applyLooks(){ const st=data.settings||{};
   document.body.dataset.cols=unlocked('cols',st.cols)?(st.cols||''):''; document.body.dataset.accent=unlocked('accent',st.accent)?(st.accent||''):'';
   if(!unlocked('look',set('look'))){ data.settings.look='toon'; }
   try{ lookClass($('cube')); lookClass($('rcube')); }catch(e){} }
+// ---------- alg spotting outside solves ----------
+// Do algs on your cube when you're not solving and Facet names them: a label floats up over the cube,
+// and each one gets a little coloured tag under it with a count. Yellow = OLL, green = PLL, pink = triggers.
+const TRIGGERS=[['sexy',"R U R' U'"],['inverse sexy',"U R U' R'"],['sledgehammer',"R' F R F'"],['hedgeslammer',"F R' F' R"],['sune',"R U R' U R U2 R'"],['antisune',"R U2 R' U' R U' R'"]];
+let spotBuf=[], spotCount={}, spotOpen=false, spotLib=null;
+function spotName(n,c){ if(n!=='sexy') return n; return c>=50?'HAWT':c>=25?'amazingly sexy':c>=10?'super sexy':'sexy'; }
+function spotLibrary(){ if(spotLib) return spotLib; const L=[];
+  const add=(name,kind,alg)=>{ let ft; try{ ft=Trainer.merge(Trainer.faceTurns(Engine.parse(alg))); if(kind!=='trig') ft=stripAuf(ft); }catch(e){ return; } if(ft.length<4) return;
+    for(let n=0;n<4;n++){ const v=Trainer.merge(yTurn(ft,n)); L.push({name,kind,key:ftKey(v),len:v.length}); } };
+  for(const [k,a] of Object.entries(data.algs||{})) if(a&&(a.stage==='oll'||a.stage==='pll')) add(caseName(caseOfKey(k))||a.name,a.stage,a.alg);
+  for(const [n,a] of TRIGGERS) add(n,'trig',a);
+  L.sort((a,b)=>b.len-a.len); return spotLib=L; }
+function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spotBuf=[]; return; }
+  spotBuf.push(m); if(spotBuf.length>40) spotBuf.shift();
+  const buf=Trainer.merge(spotBuf);
+  for(const e of spotLibrary()){ if(buf.length<e.len) continue; if(ftKey(buf.slice(-e.len))!==e.key) continue;
+    const c=(spotCount[e.name]||{n:0,kind:e.kind}); c.n++; spotCount[e.name]=c; spotFloat(spotName(e.name,c.n),e.kind); drawSpots();
+    if(e.kind!=='trig') spotBuf=[]; break; } }
+function spotFloat(text,kind){ const st=$('stage'); if(!st) return; const f=document.createElement('div'); f.className='spotf k-'+kind; f.textContent=text; st.append(f);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ setTimeout(()=>f.remove(),1200); return; }
+  f.animate([{transform:'translate(-50%,0)',opacity:0},{transform:'translate(-50%,-14px)',opacity:1,offset:.2},{transform:'translate(-50%,-46px)',opacity:0}],{duration:1400,easing:'ease-out',fill:'forwards'}); setTimeout(()=>f.remove(),1500); }
+function drawSpots(){ const el=$('spots'); if(!el) return; const items=Object.entries(spotCount).sort((a,b)=>b[1].n-a[1].n);
+  if(!items.length){ el.hidden=true; $('cubenote').hidden=false; return; } el.hidden=false; $('cubenote').hidden=true;
+  const MAX=6, show=spotOpen?items:items.slice(0,MAX);
+  el.innerHTML=show.map(([n,c])=>`<span class="spot k-${c.kind}">${esc(spotName(n,c.n))} <b>×${c.n}</b></span>`).join('')+(items.length>MAX?`<button class="spot more" id="spotMore">${spotOpen?'less':'+'+(items.length-MAX)}</button>`:''); }
 // ---------- celebration ----------
 // A little burst of confetti from the cube when you nail a case.
 // Want to change it? Tweak PARTY below (colours, how many bits, how far they fly, how long it lasts),
@@ -1461,10 +1501,12 @@ function tkNew(alg,S0){ let toks; try{ toks=Engine.parse(alg); }catch(e){ return
     const ends=toks.map((_,i)=>Trainer.faceTurns(Engine.parse((pre+' '+toks.slice(0,i+1).map(t=>t.label).join(' ')).trim())).length);
     tracks.push({n,auf,st,half,ends,pre:pre?Trainer.faceTurns(Engine.parse(pre)).length:0}); }
   return {alg,toks,tracks,best:tracks[0],k:0,half:false,off:0}; }
-function tkStep(T){ let bt=null, bk=-1;
+function tkStep(T,m){ let bt=null, bk=-1;
   for(const t of T.tracks) for(let j=t.st.length-1;j>=0;j--) if(Engine.sameState(cube,t.st[j])){ if(j>bk||(j===bk&&t===T.best)){ bk=j; bt=t; } break; }
-  if(bt){ if(bk>0||T.k===0) T.best=bt; T.k=bk; T.half=false; T.off=0; }
-  else { const h=T.best.half[T.k]; if(!T.off&&h&&(Engine.sameState(cube,h[0])||Engine.sameState(cube,h[1]))) T.half=true; else T.off++; } }
+  if(bt){ if(bk>0||T.k===0) T.best=bt; T.k=bk; T.half=false; T.off=0; T.offm=[]; }
+  else { const h=T.best.half[T.k]; if(!T.off&&h&&(Engine.sameState(cube,h[0])||Engine.sameState(cube,h[1]))) T.half=true; else { T.off++; (T.offm||(T.offm=[])).push(m); } } }
+// the turns that take you back onto the alg
+function tkUndo(T){ const o=(T.offm||[]).filter(Boolean); return o.length&&o.length===T.off?o.slice().reverse().map(x=>lab(x.face,-x.q)).join(' '):''; }
 function tkHTML(T){ if(T.off) return esc(T.alg); const t=T.best, k=T.k; let cur=-1;
   const auf=t.auf&&k>=t.pre?`<span class="tg-g">(${esc(t.auf)})</span> `:'';
   return auf+T.toks.map((tk,i)=>{ const end=t.ends[i], start=i?t.ends[i-1]:t.pre; let cls;
@@ -1475,8 +1517,11 @@ let htr=[];
 function htrStart(){ htr=[]; if(!hintHTML) return; const re=/data-alg="([^"]*)"/g; let m;
   const un=x=>x.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
   while((m=re.exec(hintHTML))) htr.push(tkNew(un(m[1]),cube)); }
-function htrShow(){ const els=document.querySelectorAll('#hint .halg'); els.forEach((el,i)=>{ const T=htr[i]; if(T) el.innerHTML=tkHTML(T); }); }
-function htrMove(){ if(smartOn()) return; for(const T of htr) if(T) tkStep(T); htrShow(); }
+function htrShow(){ const els=document.querySelectorAll('#hint .halg'); els.forEach((el,i)=>{ const T=htr[i]; if(T) el.innerHTML=tkHTML(T); });
+  // you'd started the alg (2+ moves in) and then went off it: show how to get back, in red, in place of the move list
+  let undo=''; if(els.length) for(const T of htr) if(T&&T.off&&T.k>=2){ undo=tkUndo(T); if(undo) break; }
+  const u=$('htrUndo'); if(u){ u.innerHTML=undo?`<span class="undo">Off the alg. To undo: ${esc(undo)}</span>`:''; } document.body.classList.toggle('htr-off',!!undo); }
+function htrMove(m){ if(smartOn()) return; for(const T of htr) if(T) tkStep(T,m); htrShow(); }
 function f2lNum(ck){ const ks=[...new Set(Object.keys(data.algs).filter(k=>data.algs[k].stage==='f2l').map(caseOfKey))]; const i=ks.indexOf(ck); return i<0?'':i+1; }
 function caseTitle(ck,a){ if(!a) return ck; return a.stage==='f2l'?`F2L ${f2lNum(ck)} · ${a.name}`:(caseName(ck)||a.name); }
 const ring=v=>`<svg width="54" height="54" viewBox="0 0 54 54" role="img" aria-label="Memorisation ${v}%"><circle cx="27" cy="27" r="22" fill="none" style="stroke:var(--line)" stroke-width="5"/><circle cx="27" cy="27" r="22" fill="none" stroke="${v>=100?'#19c37d':'#f59e0b'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(v/100*138.2).toFixed(1)} 138.2" transform="rotate(-90 27 27)"/><text x="27" y="32" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">${v}</text></svg>`;
@@ -1756,7 +1801,7 @@ function scrambleMove(rawFace,prime){
     else offStack.push({face:rawFace,q:prime?-1:1}); }
   anim(m);
   if(scrIdx===scramble.length){ toReady(); return; }
-  updateSticky(); live(); try{ htrMove(); }catch(e){} drawScr();
+  updateSticky(); live(); try{ htrMove(m); spotMove(m); }catch(e){} drawScr();
 }
 let inspMs=null;
 function toReady(){ if(scramble.length&&mode!=='drill'&&gyroSeen&&(data.settings||{}).autocal==='on'){ try{ SDK.calibrateGyro(); }catch(e){} }
@@ -1778,10 +1823,16 @@ function solveMove(m,raw){
   if(smartOn()&&log.length===4&&log.every(e=>e.m.face===m.face&&e.m.q===m.q)&&Engine.sameState(cube,startState)&&GEST[m.face]){
     phase='ready'; log=[]; inspStart=performance.now(); setTimer(0,''); gbuf=[]; smartAct(GEST[m.face]); if(smartAtt&&data.algs[smartAtt.ak]) trackStart(data.algs[smartAtt.ak].alg,cube); return; }
   if(smartOn()&&trk) trackMove(m);
-  try{ live(); htrMove(); }catch(e){ console.warn('live',e); }
+  try{ live(); htrMove(m); }catch(e){ console.warn('live',e); }
   if(level(cube)>=TARGET[modeKey()]) finish(now-t0);
+  else if(phase==='solving'&&!smartOn()&&cancelGesture()) cancelSolve('Solve cancelled with the cube. Nothing was saved.');
 }
 let pen='';
+function cancelSolve(why){ if(phase!=='solving'&&phase!=='ready') return; phase='idle'; log=[]; setTimer(0,''); try{ resetSticky(); }catch(e){}
+  setStatus(why||'Solve cancelled. Nothing was saved.'); $('cancelBtn').hidden=true; if(set('auto')==='on') setTimeout(()=>{ if(phase==='idle') startScramble(false); },600); live(); }
+// gestures to cancel: the top layer turned eight times the same way, or four inverse sexies (U R U' R') in a row
+function cancelGesture(){ const L=log.map(e=>e.m); if(L.length>=8){ const t=L.slice(-8); if(t.every(x=>x.face==='U'&&Math.abs(x.q)===1&&x.q===t[0].q)) return true; }
+  if(L.length>=16){ const t=L.slice(-16).map(x=>x.face+(x.q<0?"'":'')).join(' '); if(t===Array(4).fill("U R U' R'").join(' ')) return true; } return false; }
 function finish(t){ pd=null; phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Went over 15s of inspection, so that\'s a '+pen+'.':''));
   const rec=buildRecon(); const d=new Date(); const pad=n=>String(n).padStart(2,'0');
   const solve={t:Math.round(t),pen,mode:modeKey(),d:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,scr:curScr,rows:rec.rows,gyro:solveGyro,rots:rec.rots,n:rec.n,
@@ -2024,11 +2075,12 @@ function pdOpen(k){ const r=rp.sv.rows[k], ak=r&&algKeyFor(r.key), a=ak&&data.al
   pd={k,alg:a.alg,n:0,T:tkNew(a.alg,cube)}; redrawSteps(); pdDraw(); }
 function pdClose(){ if(!pd) return; pd=null; redrawSteps(); if(phase==='scrambling') startScramble(false); }
 function pdDraw(){ const el=document.getElementById('pdBox'); if(!el||!pd) return;
-  el.innerHTML=`<div class="mv pdalg">${pd.T?tkHTML(pd.T):esc(pd.alg)}</div><div class="sm">${pd.n?`<b class="pdn">${esc(doneMsg(pd.n))}</b>`:"Do it on your cube, any angle. Just practice, nothing's saved."}</div>`; }
+  const back=pd.T&&pd.T.off?tkUndo(pd.T):'';
+  el.innerHTML=`<div class="mv pdalg">${pd.T?tkHTML(pd.T):esc(pd.alg)}</div>${back?`<div class="sm"><span class="undo">To undo: ${esc(back)}</span></div>`:''}<div class="sm">${pd.n?`<b class="pdn">${esc(doneMsg(pd.n))}</b>`:"Do it on your cube, any angle. Just practice, nothing's saved."}</div>`; }
 // the little count after each go. Add your own milestones here
 const DONE_EGGS={10:'done x10!!!',15:'done x15 O.o',20:'done x20 CALM DOWN',25:"done x25 ok you've definitely got this one",30:'done x30 the cube is begging for mercy',40:'done x40 touch grass?',50:'done x50 LEGEND. go do a full solve'};
 function doneMsg(n){ return DONE_EGGS[n]||(n===1?'done!':`done x${n}!`); }
-function pdMove(m){ if(!pd||!pd.T) return; tkStep(pd.T); const last=pd.T.best.st.length-1;
+function pdMove(m){ if(!pd||!pd.T) return; tkStep(pd.T,m); const last=pd.T.best.st.length-1;
   if(!pd.T.off&&pd.T.k>=last){ pd.n++; pdDraw(); try{ celebrate(document.getElementById('pdBox')); }catch(e){}
     setTimeout(()=>{ if(pd){ pd.T=tkNew(pd.alg,cube); pdDraw(); } },650); }
   else pdDraw(); }
@@ -2197,7 +2249,7 @@ function caseCard(c){ const a=data.algs[c.key], ed=editKey===c.key;
   return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a?`<code>${esc(a.alg)}</code>${a.def?' <span class="sub">(standard alg)</span>':a.spotted?' <span class="sub">(spotted in your solves)</span>':''}`:'<span class="none">No alg yet</span>'}${a&&a.alts&&a.alts.length?`<span class="alts">${a.alts.map((x,i)=>`<span class="alt"><code>${esc(x)}</code><button class="btn sm" data-alt="${esc(c.key)}" data-i="${i}">Use this</button></span>`).join('')}</span>`:''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a?'Edit':'Add'}</button>${a?`<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case">Drill</button>`:''}</span>`}
   ${tipLine(tipFor(algTab,a&&a.alg,null,c.state))}${a?progHTML(c.key):''}
   ${ed?`<div class="ed"><input id="edIn" value="${esc(a?a.alg:'')}" placeholder="Your alg for this case" spellcheck="false" aria-label="Alg for ${esc(c.name)}"><button class="btn sm pri" data-save="${esc(c.key)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button>${a?`<button class="btn sm" data-clear="${esc(c.key)}">Remove</button>`:''}</div>${editErr?`<div class="err">${esc(editErr)}</div>`:''}`:''}</div>`; }
-function drawAlgs(){
+function drawAlgs(){ spotLib=null;
   if(algTab==='f2l'){ const pre=RTIPS.f2l; const list=Object.entries(data.algs).filter(([,a])=>a.stage==='f2l').sort((x,y)=>(x[1].slot||'').localeCompare(y[1].slot||'')||x[1].name.localeCompare(y[1].name));
     $('algList').className=''; $('algList').innerHTML=pre+(list.length?'<div class="cases">'+list.map(([k,a])=>{ const ed=editKey===k;
       return `<div class="cc">${algPic(a)}<p><b>${esc(SLOTNAME[a.slot]||'')} · ${esc(a.name)}</b><code>${esc(a.alg)}</code>${a.def?' <span class="sub">(standard alg)</span>':''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(k)}">Edit</button><button class="btn sm" data-setup="${esc(k)}" title="Drill this case">Drill</button></span>`}
@@ -2291,7 +2343,7 @@ function onMove(face,prime){ lastMoveAt=performance.now();
   if(phase==='ready'||phase==='solving') return solveMove(m,[face,prime]);
   if(phase==='setup'){ Engine.apply(cube,m); anim(m); updateSticky(); live(); clearTimeout(setupT); setupT=setTimeout(checkSetup,600); return; }
   if(phase==='done'){ phase='idle'; resetSticky(); }
-  Engine.apply(cube,m); anim(m); updateSticky(); live(); htrMove(); if(trk&&smartOn()) trackMove(m);
+Engine.apply(cube,m); anim(m); updateSticky(); live(); htrMove(m); try{ spotMove(m); }catch(e){} if(trk&&smartOn()) trackMove(m);
 }
 let resyncT=null;
 let lastMoveAt=0;
@@ -2304,7 +2356,9 @@ function onState(f){ if(virt) return; if(phase==='solving'||performance.now()-la
 function setCross(white){ wb=white; $('cw').setAttribute('aria-pressed',String(white)); $('cy').setAttribute('aria-pressed',String(!white));
   const f=SDK&&SDK.getFacelets?SDK.getFacelets():SOLVED; cube=Engine.fromFacelets(f,wb)||Engine.solved(scheme()); phase='idle'; build(); showGyro(); live(); setStatus(quip()); }
 $('cw').onclick=()=>setCross(true); $('cy').onclick=()=>setCross(false);
-$('newscr').onclick=()=>startScramble(false);
+$('cancelBtn').onclick=()=>cancelSolve();
+$('spots').addEventListener('click',e=>{ if(e.target.id==='spotMore'){ spotOpen=!spotOpen; drawSpots(); } });
+$('newscr').onclick=()=>{ closeRecon(); pd=null; startScramble(false); };
 $('mine').onclick=()=>{ leaveVirtual(); scrTok++; scramble=[]; curScr=''; scrNote=''; const f=SDK&&SDK.getFacelets?SDK.getFacelets():null; if(f){ const p=Engine.fromFacelets(f,wb); if(p) cube=p; } render(); toReady(); };
 
 for(const a of DEFAULT_ALGS) addAlg(a,true);
@@ -2412,7 +2466,7 @@ themeBtn.onclick=()=>{ data.settings=data.settings||{}; data.settings.theme=docu
 applyTheme(); sysDark.addEventListener('change',applyTheme);
 // keep the tabs, theme and focus mode in sync with what the trainer's doing
 setInterval(()=>{ applyTheme(); document.body.classList.toggle('focus',set('focus')!=='off'&&phase==='solving'&&!(view==='train'&&smartOn()));
-  document.body.classList.toggle('drillc',view==='train'&&smartOn()&&!!smartAtt); const sc=$('scr'); if(sc) sc.classList.toggle('virt',!!virt||setupMode&&setupMode()==='virt');
+  document.body.classList.toggle('drillc',view==='train'&&smartOn()&&!!smartAtt); $('cancelBtn').hidden=!(phase==='solving'&&!smartOn()); const sc=$('scr'); if(sc) sc.classList.toggle('virt',!!virt||setupMode&&setupMode()==='virt');
   if(view==='solve'&&mode==='drill') showView('train'); else if(view==='train'&&mode!=='drill') showView('solve'); },150);
 
 // ---------- Check your cube pop-up the first time you connect, plus the Reset cube button ----------

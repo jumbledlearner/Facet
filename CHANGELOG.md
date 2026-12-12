@@ -8,6 +8,10 @@
 - The old alg isn't lost. It shows under the case in Algs with a Use this button so you can switch back any time.
 - "Ready when you are." has been replaced with a random line every time. Good luck.
 - Quick drilling from a solve: tap a stage in the breakdown to highlight it, then Show alg next to the case. Do the alg on your cube and the moves go green, it celebrates when you nail it, then starts again with a count of how many you've done (done x2!, and keep going for a few surprises). Just practice, nothing's saved.
+- Do algs on your cube outside a solve and Facet names them. A label floats up over the cube, and each alg gets a little coloured tag underneath with a count (yellow for OLL, green for PLL, pink for triggers like sexy and sledgehammer). Sexy levels up at 10, 25 and 50. More than six tags fold away behind a + button.
+- Going off the alg hint mid solve now shows the moves to get back onto it in red, in place of the move list. Same in Show alg on the breakdown.
+- Added a Cancel solve button while you're solving. You can also cancel from the cube by turning the top layer 8 times the same way, or doing 4 inverse sexies (U R U' R') in a row. Nothing gets saved.
+- Hitting New scramble now closes the solve breakdown.
 - Added a Keep replay button to the solve breakdown. Kept solves get a ★ and always stay in your solves list with their replay, even after loads more solves.
 - You can now pick which mode's stats and solves to look at, right in the Statistics title. Before, Stats only showed whatever mode you were last in, so after drilling your full solves seemed to vanish.
 - Added a cube orientation check when connecting a cube for the first time. You can turn the cube and check that what you're seeing on screen matches your actual cube. If your cube has a gyro you can calibrate that here too.
