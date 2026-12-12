@@ -1,5 +1,6 @@
 # Facet patch notes
 
+
 ## 1.15 (12 Dec 2026)
 - Fixed virtual cube drills when holding your cube a different way up. It'll now work out how you're holding it from your first couple of turns, so R no longer shows up as L and every move as a wrong turn.
 - It remembers how you held it last time, and the R×4 / L×4 / D×4 gestures follow it too.

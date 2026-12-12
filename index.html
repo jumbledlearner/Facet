@@ -306,14 +306,14 @@ body.drillc #stage{height:min(78vw,380px)}
   </div>
 
   <section class="macbox" id="macBox" hidden>
-    <p><span id="macMsg"></span>Type your cube's MAC address. It's in GAN's Cube Station app (cube settings), or on Android under Settings › Connected devices. It's saved for next time.</p>
+    <p><span id="macMsg"></span>Couldn't find your cube on its own, so pop its MAC address in here. You'll find it in GAN's Cube Station app (cube settings), or on Android under Settings › Connected devices. It gets saved, so you only need to do this once.</p>
     <div class="addrow"><input id="macIn" placeholder="AB:12:CD:34:EF:56" spellcheck="false" autocomplete="off" aria-label="Cube MAC address"><button class="btn pri" id="macOk">Connect</button><button class="btn" id="macCancel">Cancel</button></div>
   </section>
 
   <section class="card" id="setPanel" hidden>
     <h3>Settings</h3>
     <div class="sets">
-      <label><span>Inspection</span><select id="sInsp"><option value="15">15 seconds (+2 after 15s, DNF after 17s)</option><option value="off">Off: timer starts on your first turn</option></select></label>
+      <label><span>Inspection</span><select id="sInsp"><option value="15">15 seconds (+2 after 15s, DNF after 17s)</option><option value="off">Off: the timer starts on your first turn</option></select></label>
       <label><span>"After pause" hint delay</span><select id="sDelay"><option value="1000">1 second</option><option value="1500">1.5 seconds</option><option value="2000">2 seconds</option><option value="3000">3 seconds</option></select></label>
       <label><span>Case readout during solves</span><select id="sNow"><option value="on">Show</option><option value="off">Hide (show after the solve)</option></select></label>
       <label><span>Case pictures</span><select id="sPics"><option value="on">Show</option><option value="off">Hide</option></select></label>
@@ -326,8 +326,8 @@ body.drillc #stage{height:min(78vw,380px)}
       <label><span>Full-solve scrambles</span><select id="sLen"><option value="rs">Random state, like WCA (about 20 moves)</option><option value="18">18 random moves</option><option value="20">20 random moves</option><option value="22">22 random moves</option><option value="25">25 random moves</option></select></label>
       <label><span>Keep screen on while a cube is connected</span><select id="sWake"><option value="on">On</option><option value="off">Off</option></select></label>
     </div>
-    <p class="note"><button class="btn sm" id="forgetMac">Forget saved MAC addresses</button> Use this if a cube connects but its moves come out as nonsense.</p>
-    <p class="note">Settings save to this phone automatically, along with your algs and solves.</p>
+    <p class="note"><button class="btn sm" id="forgetMac">Forget saved MAC addresses</button> Handy if a cube connects but its moves come out as nonsense.</p>
+    <p class="note">Everything saves to this phone automatically: settings, algs and solves.</p>
   </section>
 
   <div class="modes">
@@ -339,12 +339,12 @@ body.drillc #stage{height:min(78vw,380px)}
     <label id="dOptWrap" hidden>Setup <span class="seg" role="group" aria-label="Case setup" id="setupSeg"><button data-u="scr" aria-pressed="true">Scramble</button><button data-u="virt" aria-pressed="false" title="The case appears on the on-screen cube; your cube is just the controller, whatever state it is in">Virtual cube</button></span></label>
     <label id="dOrdWrap" hidden>Order <select id="sOrder"><option value="smart">Smart: Show → Learn → Drill → Check</option><option value="weak">Least known first</option><option value="rand">Random</option></select></label>
     <label id="dRepWrap" hidden>Repeats <select id="sReps"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-    <button class="btn sm" id="holdBtn" hidden aria-pressed="false" title="Keep drilling the same case until you press this again">Stay on this case</button>
+    <button class="btn sm" id="holdBtn" hidden aria-pressed="false" title="Keeps you on the same case until you tap it again">Stay on this case</button>
     <label>Timer <span class="seg" role="group" aria-label="Timer" id="timerSeg"><button data-t="on" aria-pressed="true">On</button><button data-t="off" aria-pressed="false">Off (live aid)</button></span></label>
     <label>Alg hints <span class="seg" role="group" aria-label="Alg hints" id="hintSeg"><button data-h="now" aria-pressed="true">Right away</button><button data-h="pause" aria-pressed="false" id="hPause">After 1.5s</button><button data-h="off" aria-pressed="false">Off</button></span></label>
     <span style="margin-left:auto;display:flex;gap:8px"><button class="btn" id="mine">I've scrambled</button><button class="btn pri" id="newscr">New scramble</button></span>
   </div>
-  <div class="scr" id="scr"><span class="msg">Pick a mode, then press <b style="font-size:inherit">New scramble</b>. Or scramble it yourself and press "I've scrambled".</span></div>
+  <div class="scr" id="scr"><span class="msg">Pick a mode and hit <b style="font-size:inherit">New scramble</b>. Or scramble it your own way and tap "I've scrambled".</span></div>
 
   <section class="card smart" id="smart" hidden></section>
   <div class="grid">
@@ -358,7 +358,7 @@ body.drillc #stage{height:min(78vw,380px)}
     </section>
     <section class="card">
       <div class="stage3d" id="stage"><div class="cube" id="cube"></div></div>
-      <p class="note" id="cubenote">Live cube, white on the bottom and green in front. If it doesn't match yours, switch the cross colour in Settings.</p>
+      <p class="note" id="cubenote">This is your cube live, with white on the bottom and green in front. If it doesn't look like yours, change the cross colour in Settings.</p>
     </section>
   </div>
   <div style="height:12px"></div>
@@ -384,7 +384,7 @@ body.drillc #stage{height:min(78vw,380px)}
       </div>
       <div id="rsteps"></div>
     </div>
-    <p class="note">"Pause" is the gap between finishing one stage and your first turn of the next: recognition and lookahead time. The biggest is highlighted. Tap a stage to jump the replay there. <span id="rotnote">Without a gyro, rotations are invisible, so a pair solved at the back shows as B or L moves.</span></p>
+    <p class="note">"Pause" is the gap between finishing one stage and your first turn of the next, so basically your recognition and lookahead time. The biggest one is highlighted. Tap a stage to jump the replay there. <span id="rotnote">Without a gyro the app can't see rotations, so a pair solved at the back shows up as B or L moves.</span></p>
   </section>
 
   <section class="card">
@@ -400,12 +400,12 @@ body.drillc #stage{height:min(78vw,380px)}
       <div><table><thead><tr><th>Stage (last 12 solves)</th><th class="n">Avg time</th><th class="n" title="Recognition and lookahead: the gap before the first turn of each stage (for F2L in total, all four gaps added up)">Avg pause</th></tr></thead><tbody id="stagestats"></tbody></table></div>
       <div><table class="hist"><thead><tr><th>#</th><th>When</th><th class="n">Time</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
     </div>
-    <p class="note">Stats are for the session and mode you're in. Click a solve, or a dot on the chart, to see its breakdown and replay.</p>
+    <p class="note">Stats are for whichever session and mode you're in. Tap a solve, or a dot on the chart, to see its breakdown and replay.</p>
   </section>
 
   <section class="card">
     <h3>My algs</h3>
-    <p class="note" style="margin-top:0">Every OLL and PLL is listed with a picture: press Edit to put in the alg you use. For F2L (and as a shortcut for any case), paste an alg in the box: it works out which case it solves and which U turn lines it up. During solves your alg is shown when its case comes up.</p>
+    <p class="note" style="margin-top:0">Every OLL and PLL is here with a picture. Hit Edit to put in the alg you use. For F2L (or as a shortcut for any case), just paste an alg in the box and it'll work out which case it solves and which U turn lines it up. Your alg then pops up during solves whenever that case comes up.</p>
     <div class="addrow" style="margin-top:10px"><input id="algIn" placeholder="e.g. U' R U R' U R U' R'" spellcheck="false" aria-label="Alg to add"><button class="btn pri" id="algAdd">Add alg</button></div>
     <div class="msgline" id="algMsg"></div>
     <div class="seg" role="group" aria-label="Show algs for" id="algTab"><button data-s="f2l" aria-pressed="true">F2L</button><button data-s="oll" aria-pressed="false">OLL</button><button data-s="pll" aria-pressed="false">PLL</button></div>
@@ -414,7 +414,7 @@ body.drillc #stage{height:min(78vw,380px)}
 
   <section class="card">
     <h3>Backup</h3>
-    <p class="note" style="margin-top:0" id="loadNote">Your algs, solves and settings save to this phone automatically. A backup code is still handy for moving them to another device or into the acubemy plugin.</p>
+    <p class="note" style="margin-top:0" id="loadNote">Your algs, solves and settings all save to this phone automatically. A backup code is still handy if you want to move them to another device or into the acubemy plugin.</p>
     <details open><summary>Your backup code</summary>
       <textarea id="bOut" readonly></textarea>
       <button class="btn sm" id="bCopy" style="margin-top:6px">Copy</button>
@@ -431,7 +431,7 @@ body.drillc #stage{height:min(78vw,380px)}
 <script>
 {
 // Case Spotter 1.12
-// Cube engine: cubies with integer rotation matrices. Coords: x=R, y=U, z=F.
+// The cube engine. Each piece is a cubie with an integer rotation matrix. Coords: x=R, y=U, z=F.
 const Engine = (() => {
   const I = [1,0,0,0,1,0,0,0,1];
   const mul = (a,b) => { const r=[]; for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=a[i*3+k]*b[k*3+j];r.push(s);}return r; };
@@ -458,7 +458,7 @@ const Engine = (() => {
     const clean = str.replace(/[’‘`´]/g,"'").replace(/[()\[\]]/g,' ');
     const re = /([RLUDFBMESxyzrludfb])(w?)(\d*)('?)(\d*)/g; const out=[]; let m, rest=clean;
     const toks = clean.trim().split(/\s+/).join(' ');
-    // tokenize allowing no spaces: e.g. yF'R'U'RF
+    // works even if you leave out the spaces, e.g. yF'R'U'RF
     let i=0; const s=toks.replace(/\s+/g,'');
     while(i<s.length){
       const ch=s[i];
@@ -549,7 +549,7 @@ const Engine = (() => {
 })();
 if (typeof module!=='undefined') module.exports=Engine;
 
-// Shorthands, triggers, fingertricks and case analysis (from an alg or from a live cube state). Needs Engine.
+// Shorthands, triggers, fingertricks and working out which case you've got (from an alg or from the live cube). Needs Engine.
 const Analysis = ((E) => {
   const NAMED = {
     sexy:["R U R' U'","Sexy move"], reversesexy:["U R U' R'","Reverse sexy"], antisexy:["R' U' R U","Anti-sexy"],
@@ -640,7 +640,7 @@ const Analysis = ((E) => {
   const allSolved = cs => crossDone(cs)&&pairsDone(cs).length===4&&[...LLC,...LLE].every(n=>solvedAt(cs,n));
   const pairColors = (cs,slot) => { const [a,b]=slot.split(''); return [centreColor(cs,a),centreColor(cs,b)]; };
 
-  // Describe one F2L pair as if its slot were front-right.
+  // Describes one F2L pair as if its slot was front-right.
   function describePair(cs, slot){
     const t=E.clone(cs); const k={FR:0,BR:1,BL:2,FL:3}[slot]; for(let i=0;i<k;i++) E.apply(t,Y);
     const D=centreColor(t,'D'), ca=centreColor(t,'F'), cb=centreColor(t,'R');
@@ -751,7 +751,7 @@ const Analysis = ((E) => {
   const f2lKey=(cs,slot)=>canon(toFR(cs,slot),f2lRaw);
   function ollRaw(t){ const U=centreColor(t,'U'); return 'OLL:'+[...LLE,...LLC].map(n=>{ const p=P(n); return n.split('').find(f=>E.stickerAt(t,p,f)===U)||'?'; }).join(''); }
   const ollKey=cs=>canon(cs,ollRaw);
-  // What case does an alg solve? -> {stage, key, a, name}
+  // Which case does this alg solve? Gives back {stage, key, a, name}
   function caseOfAlg(moves){
     if(!PLLTABLE) buildTables();
     const r=analyse(moves); const cs=E.solved(); for(const m of E.invert(moves)) E.apply(cs,m);
@@ -803,7 +803,7 @@ const Analysis = ((E) => {
 })(typeof Engine!=='undefined'?Engine:require('./engine.js'));
 if (typeof module!=='undefined') module.exports=Analysis;
 
-// Trainer scrambles: exact-length cross / xcross, F2L-only, and case drills. Needs Engine (+ Analysis for drills).
+// Trainer scrambles: exact-length cross / xcross, F2L only, and case drills. Needs Engine (and Analysis for drills).
 const Trainer = ((E) => {
   const FACES='URFDLB';
   const MV=[]; for(const f of FACES) for(const q of [1,2,-1]) MV.push({face:f,q,label:f+(q===2?'2':q===-1?"'":'')});
@@ -875,7 +875,7 @@ const Trainer = ((E) => {
   const f2l=()=>preserving(9,['R','L','F','B']);
   const full=()=>randomMoves(22);
 
-  // Turn any alg (rotations, wide moves, slices) into outer-layer face turns on a fixed cube.
+  // Turns any alg (rotations, wide moves, slices) into plain face turns on a cube that doesn't move.
   const DECOMP={ r:[['L',1],['x',1]], l:[['R',1],['x',-1]], u:[['D',1],['y',1]], d:[['U',1],['y',-1]], f:[['B',1],['z',1]], b:[['F',1],['z',-1]],
                  M:[['R',1],['L',-1],['x',-1]], E:[['U',1],['D',-1],['y',-1]], S:[['F',-1],['B',1],['z',1]] };
   function faceTurns(moves){ let G=E.I.slice(); const out=[];
@@ -891,7 +891,7 @@ const Trainer = ((E) => {
 })(typeof Engine!=='undefined'?Engine:require('./engine.js'));
 if (typeof module!=='undefined') module.exports=Trainer;
 
-// Two-phase (Kociemba) solver for random-state scrambles. Needs nothing else.
+// Two-phase (Kociemba) solver for the random-state scrambles. Doesn't need anything else.
 // Cubies: corners URF,UFL,ULB,UBR,DFR,DLF,DBL,DRB; edges UR,UF,UL,UB,DR,DF,DL,DB,FR,FL,BL,BR. Moves: face*3+k, faces URFDLB, k 0=quarter 1=half 2=prime.
 const Solver = (() => {
   const ID=()=>({cp:[0,1,2,3,4,5,6,7],co:[0,0,0,0,0,0,0,0],ep:[0,1,2,3,4,5,6,7,8,9,10,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]});
@@ -964,7 +964,7 @@ const Solver = (() => {
     t.pCS=bfs(N_P8,N_P4,t.cp,t.sp,P2); t.pUS=bfs(N_P8,N_P4,t.ud,t.sp,P2);
     return T=t; }
 
-  // skip a move on the same face as the last one, and fix the order of moves on opposite faces
+  // skip moves on the same face as the last one, and keep moves on opposite faces in a fixed order so we don't search the same thing twice
   const bad=(m,last)=>{ if(last<0) return false; const f=m/3|0, lf=last/3|0; return f===lf||(f%3===lf%3&&f<lf); };
 
   function solve(state,opt={}){ const t=build(); const maxLen=opt.maxLen||24, good=opt.good||20, limit=opt.ms||300, t0=Date.now();
@@ -1010,7 +1010,7 @@ const Solver = (() => {
 if (typeof module!=='undefined') module.exports=Solver;
 if(typeof window!=='undefined') setTimeout(()=>{ try{ Trainer.crossDist([0,1,2,3]); Solver.build(); }catch(e){ console.warn('scrambler',e); } },1500);   // build lookup tables once the page has settled, not on the first turn
 
-// Every OLL (57) and PLL (21) case, with a representative state and a small SVG picture. Needs Engine + Analysis.
+// Every OLL (57) and PLL (21) case, each with an example state and a little SVG picture. Needs Engine and Analysis.
 const Cases = ((E,A) => {
   const LLE=['UF','UR','UB','UL'], LLC=['UFR','UBR','UBL','UFL'];
   const P=n=>{ const v=[0,0,0]; for(const f of n){ const d=E.FACEDIR[f]; for(let i=0;i<3;i++) if(d[i]) v[i]=d[i]; } return v; };
@@ -1112,7 +1112,7 @@ const Cases = ((E,A) => {
 })(typeof Engine!=='undefined'?Engine:require('./engine.js'), typeof Analysis!=='undefined'?Analysis:require('./analysis.js'));
 if (typeof module!=='undefined') module.exports=Cases;
 
-// Cube Academy algs (as used by the user). Brackets kept as written on their pages.
+// My Cube Academy algs. Brackets kept the way they're written on their pages.
 const CA_ALGS={
 f2l:[
 "U (R U' R')","U (R' F R F')","U' (L' U L)","U' (L F' L' F)","(R U R')","(L' U' L)",
@@ -1191,18 +1191,18 @@ function addAlg(text,def){
 
 
 // ---------- case progress: memorised (0-100%), then fluency and speed ----------
-// Memorised: the last N attempts (N = "Repeats"); a clean attempt with no hint on screen counts 1, with the hint 1/3,
-// with a stop over 1.5 s mid-alg 1/2, a messy one (well over your alg's move count) 0. At 100% the case moves on to
-// fluency (share of the alg spent turning) and speed (recognition time and TPS against the target in Settings).
+// Memorised looks at your last N attempts (N = "Repeats"). A clean one with no hint on screen counts as 1, with the hint 1/3,
+// with a stop over 1.5 s mid-alg 1/2, and a messy one (way over the alg's move count) 0. Once a case hits 100% it moves on to
+// fluency (how much of the alg you spend actually turning) and speed (recognition time and TPS vs the target in Settings).
 const SPEEDT={easy:{tps:4,rec:1500},std:{tps:6,rec:1000},fast:{tps:8,rec:600}};
 const reps=()=>Math.max(1,Math.min(5,+set('reps')||3));
 const caseOfKey=k=>k.includes('@')?k.split('@')[0]:k;
 const algKeyFor=ck=>data.algs[ck]?ck:(Object.keys(data.algs).find(x=>x.startsWith(ck+'@'))||null);
 const algLen=a=>{ try{ return Trainer.merge(Trainer.faceTurns(Engine.parse(a.alg))).length; }catch(e){ return null; } };
 const attScore=x=>!x.clean?0:x.help?1/3:x.gap>1500?0.5:1;
-// Stages (as in acubemy's smart training): show (first time) -> learn (moves shown, then Ready) -> drill (from memory,
-// "Repeats" clean in a row) -> check (spaced recall tests: 10 min, 1 h, 1 day, 3 days, 7 days, 21 days).
-// Memorisation %: show 0, learn 10, drill 20-60, check 60 + 10 per passed check (100% after four).
+// Stages, same idea as acubemy's smart training: show (first time) -> learn (moves shown, then Ready) -> drill (from memory,
+// "Repeats" clean in a row) -> check (spaced recall tests after 10 min, 1 h, 1 day, 3 days, 7 days, 21 days).
+// Memorisation %: show 0, learn 10, drill 20-60, check 60 plus 10 for each check you pass (so 100% after four).
 const INTV=[10*60e3,3600e3,86400e3,3*86400e3,7*86400e3,21*86400e3];
 function caseProgress(ck){ const c=data.cs&&data.cs[ck], a=c?c.a:[], stg=c&&c.stage||'new';
   const memo=stg==='check'?Math.min(100,60+10*(c.box||0)):stg==='drill'?20+Math.round(40*Math.min(1,(c.good||0)/reps())):stg==='learn'?10:0;
@@ -1246,21 +1246,21 @@ const fmtDur=ms=>ms<3600e3?Math.round(ms/60e3)+' minutes':ms<86400e3?Math.round(
 function smartResult(rows){ if(!smartAtt||!smartOn()) return; const r=rows.find(x=>x.key===smartAtt.ck)||rows.find(x=>x.key); if(!r) return;
   const c=(data.cs[r.key] ||= {a:[]}), last=c.a[c.a.length-1], clean=!!(last&&last.clean&&last.gap<=2500), m=smartAtt.mode, mem=smartAtt.memory&&!smartAtt.peek;
   if(!c.stage) c.stage='new';
-  if(smartAtt.peek&&m!=='show'&&m!=='learn'){ c.stage='learn'; c.good=0; smartMsg='You looked at the alg, so this one goes back to Learn.'; }
-  else if(m==='show'||m==='learn'){ if(mem&&clean){ c.stage='drill'; c.good=1; smartMsg=`Done from memory. Now Drill: 1 of ${reps()}.`; }
-    else { c.stage='learn'; c.good=0; smartMsg=mem?'Not quite. Practise it with the moves shown, then press Ready again.':'When you can do it without reading the moves, press Ready (or turn R four times) before you start.'; } }
-  else if(m==='drill'){ if(clean){ c.good=(c.good||0)+1; if(c.good>=reps()){ c.stage='check'; c.box=0; c.due=Date.now()+INTV[0]; smartMsg=`Drilled ${reps()}× in a row. It comes back for a recall check in ${fmtDur(INTV[0])}.`; } else smartMsg=`Clean: ${c.good} of ${reps()}.`; }
-    else { c.stage='learn'; c.good=0; smartMsg='That one slipped, so it goes back to Learn.'; } }
-  else if(m==='check'){ if(clean){ c.box=Math.min(INTV.length-1,(c.box||0)+1); c.due=Date.now()+INTV[c.box]; smartMsg=`Remembered. Next check in ${fmtDur(INTV[c.box])}.`; }
-    else { c.stage='learn'; c.good=0; c.box=0; smartMsg='Not remembered, so it goes back to Learn.'; } }
-  else { if(!clean){ c.due=Date.now(); smartMsg='A bit shaky: it will be checked again next.'; } else smartMsg='Clean.'; }
+  if(smartAtt.peek&&m!=='show'&&m!=='learn'){ c.stage='learn'; c.good=0; smartMsg='You had a peek at the alg, so this one goes back to Learn.'; }
+  else if(m==='show'||m==='learn'){ if(mem&&clean){ c.stage='drill'; c.good=1; smartMsg=`Nice, done from memory. On to Drill: 1 of ${reps()}.`; }
+    else { c.stage='learn'; c.good=0; smartMsg=mem?'Not quite. Have another go with the moves shown, then hit Ready again.':'When you can do it without reading the moves, hit Ready (or do R four times) before you start.'; } }
+  else if(m==='drill'){ if(clean){ c.good=(c.good||0)+1; if(c.good>=reps()){ c.stage='check'; c.box=0; c.due=Date.now()+INTV[0]; smartMsg=`${reps()}× in a row, nice. It'll come back for a recall check in ${fmtDur(INTV[0])}.`; } else smartMsg=`Clean, that's ${c.good} of ${reps()}.`; }
+    else { c.stage='learn'; c.good=0; smartMsg='That one slipped, so it goes back to Learn for now.'; } }
+  else if(m==='check'){ if(clean){ c.box=Math.min(INTV.length-1,(c.box||0)+1); c.due=Date.now()+INTV[c.box]; smartMsg=`Remembered it. Next check in ${fmtDur(INTV[c.box])}.`; }
+    else { c.stage='learn'; c.good=0; c.box=0; smartMsg='Didn\'t quite stick, so it goes back to Learn.'; } }
+  else { if(!clean){ c.due=Date.now(); smartMsg='A bit shaky, so it\'ll get checked again next.'; } else smartMsg='Clean.'; }
   smartMsg=caseTitle(r.key,data.algs[algKeyFor(r.key)])+': '+smartMsg; smartAtt.done=true; }
-// ---------- alg tracker: each move turns green as you do it; a wrong turn shows how to undo it ----------
-// It compares where the pieces are, so a U to line the case up first, holding the cube from another side
-// (any y), or a slice move reported as two face turns all still count as on track.
+// ---------- alg tracker: moves go green as you do them, and a wrong turn tells you how to undo it ----------
+// It checks where the pieces actually are, so doing a U first to line the case up, holding the cube from another side
+// (any y), or a slice move coming through as two face turns all still count as on track.
 let trk=null, undoT=null, vfix=null;
-// In Virtual cube drills your physical cube's colours don't matter, so you may hold it any way up.
-// Facet tries all 24 ways of holding it and keeps the one under which your turns follow the alg.
+// In Virtual cube drills your real cube's colours don't matter, so you might be holding it any way up.
+// So we try all 24 ways of holding it and stick with whichever one makes your turns follow the alg.
 const ROT_ID=()=>Engine.ROTS.findIndex(r=>r.join()===Engine.ROTS[0].join());
 function vrotPref(){ const v=(data.settings||{}).vrot; return Number.isInteger(v)&&v>=0&&v<24?v:0; }
 function vmap(m,i){ if(!i) return m; const f=FACEOF(Engine.app(Engine.ROTS[i],Engine.FACEDIR[m.face])); return Object.assign({},m,{face:f,label:lab(f,m.q)}); }
@@ -1296,9 +1296,9 @@ function trackHTML(){ const t=trk.best, k=trk.k; let cur=-1;
     return `<span class="${cls}">${esc(tk.label)}</span>`; }).join(' '); }
 function drawTrack(){ const a=$('smAlg'); if(a&&trk&&smartAtt&&(!smartAtt.memory||smartAtt.peek)) a.innerHTML=trackHTML();
   const u=$('smUndo'); if(!u) return; clearTimeout(undoT);
-  if(trk&&trk.off.length) undoT=setTimeout(()=>{ if(trk&&trk.off.length) u.innerHTML=`<span class="undo">Wrong turn. Undo: ${esc(trk.off.slice().reverse().map(m=>lab(m.face,-m.q)).join(' '))}</span>`; },300);
+  if(trk&&trk.off.length) undoT=setTimeout(()=>{ if(trk&&trk.off.length) u.innerHTML=`<span class="undo">Wrong turn. To undo: ${esc(trk.off.slice().reverse().map(m=>lab(m.face,-m.q)).join(' '))}</span>`; },300);
   else u.innerHTML=''; }
-// trackers for the alg hints in Solve: moves turn green as you do them
+// trackers for the alg hints in Solve, so moves go green as you do them
 function tkNew(alg,S0){ let toks; try{ toks=Engine.parse(alg); }catch(e){ return null; } if(!toks.length) return null;
   const tracks=[];
   for(let n=0;n<4;n++) for(const auf of ['','U','U2',"U'"]){ const pre=('y '.repeat(n)+auf).trim(); let seq;
@@ -1338,15 +1338,15 @@ function algTokens(alg,k){ let ms; try{ ms=Engine.parse(alg); }catch(e){ return 
 const TAGC={show:'#f59e0b',learn:'#3d8bff',drill:'#8b929c',check:'#a78bfa',practice:'#8b929c'}, TAGN={show:'Show',learn:'Learn',drill:'Drill',check:'Check',practice:'Drill'};
 function drawSmart(){ const el=$('smart'); if(!smartOn()){ el.hidden=true; return; } el.hidden=false;
   const att=smartAtt&&data.algs[smartAtt.ak]&&caseOfKey(smartAtt.ak)===smartAtt.ck?smartAtt:null, q=smartQueue(drill).slice(0,12);
-  let left='', mid='<div class="sub">Press New scramble to start: the next case comes up here.</div>';
+  let left='', mid='<div class="sub">Hit New scramble and your next case will come up here.</div>';
   if(att){ const a=data.algs[att.ak], p=caseProgress(att.ck), hide=att.mode==='check'&&!att.done;
     const at=((data.cs||{})[att.ck]||{}).a||[], best=at.length?Math.min(...at.map(x=>(x.rec||0)+x.exe)):null;
     left=`<div class="sm-case"><div class="sm-head"><span class="sm-tag" style="background:${TAGC[att.mode]}">${TAGN[att.mode]}</span><b>${hide?'Recall check':esc(caseTitle(att.ck,a))}</b></div>
-      ${hide?'<div class="sub">Which case is it? Recognise it on the cube.</div>':algPic(a)}
+      ${hide?'<div class="sub">Which case is it? Have a look at the cube.</div>':algPic(a)}
       <div class="sm-stats">${ring(p.memo)}<span>Memorisation<br><span class="sub">Best ${best?fmt(best):'–'}</span></span></div>${caseSpark(att.ck)}</div>`;
     const showAlg=!att.memory||att.peek;
-    mid=`<div><div class="sm-alg" id="smAlg">${showAlg?(trk&&trk.alg===a.alg?trackHTML():algTokens(a.alg,0)):`<span class="r" style="font-size:18px">${att.mode==='check'?'Recall check: nothing shown. Solve it from memory.':'From memory: no moves shown.'}</span>`}</div><div class="sm-undo" id="smUndo" aria-live="polite"></div>
-      <p class="sub" style="margin:4px 0 0">${att.mode==='show'?'First time with this case: follow the moves. Already know it? Press Ready and do it from memory.':att.mode==='learn'&&!att.memory?'When you think you remember the alg, press Ready and do it from memory.':''}</p>
+    mid=`<div><div class="sm-alg" id="smAlg">${showAlg?(trk&&trk.alg===a.alg?trackHTML():algTokens(a.alg,0)):`<span class="r" style="font-size:18px">${att.mode==='check'?'Recall check. No moves this time, do it from memory.':'From memory this time, no moves shown.'}</span>`}</div><div class="sm-undo" id="smUndo" aria-live="polite"></div>
+      <p class="sub" style="margin:4px 0 0">${att.mode==='show'?'First time seeing this one, so just follow the moves. Already know it? Hit Ready and do it from memory.':att.mode==='learn'&&!att.memory?'Once you think you\'ve got it, hit Ready and try it from memory.':''}</p>
       ${smartMsg?`<p class="sm-msg">${esc(smartMsg)}</p>`:''}
       <div class="sm-btns"><button class="btn sm" data-sm="skip">Skip<span class="k">L×4</span></button>${!att.memory?'<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>':att.peek?'':'<button class="btn sm" data-sm="peek">Show the alg</button>'}<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button></div></div>`; }
   el.innerHTML=`<div class="sm-grid">${left||'<div></div>'}${mid}<details class="sm-next"${att?'':' open'}><summary class="sub">Up next (${q.length})</summary><ol class="sm-q">${q.map(x=>`<li${att&&x.k===att.ck?' class="cur"':''}><span class="dotc" style="background:${TAGC[x.tag]}"></span><span class="n">${esc(caseTitle(x.k,data.algs[algKeyFor(x.k)]))}</span><span class="t" style="color:${TAGC[x.tag]}">${TAGN[x.tag]}</span></li>`).join('')}</ol></details></div>`; }
@@ -1354,9 +1354,9 @@ function smartAct(a){ if(!smartOn()) return;
   if(a==='ready'){ if(smartAtt&&!smartAtt.memory&&phase!=='solving'){ smartAtt.memory=true; drawSmart(); live(); } }
   else if(a==='peek'){ if(smartAtt){ smartAtt.peek=true; drawSmart(); } }
   else if(a==='skip'){ if(smartAtt) skipK=smartAtt.ck; if(drillCur) drillCur.done=99; startScramble(false); }
-  else if(a==='reset'){ try{ SDK&&SDK.markSolved&&SDK.markSolved(); }catch(e){} cube=Engine.solved(scheme()); resetSticky(); render(); live(); setStatus('Cube reset to solved.'); startScramble(false); } }
+  else if(a==='reset'){ try{ SDK&&SDK.markSolved&&SDK.markSolved(); }catch(e){} cube=Engine.solved(scheme()); resetSticky(); render(); live(); setStatus('Done, your cube is set to solved.'); startScramble(false); } }
 $('smart').addEventListener('click',e=>{ const b=e.target.closest('[data-sm]'); if(b) smartAct(b.dataset.sm); });
-// cube gestures: the same face four times the same way (it changes nothing): R = Ready, L = Skip, D = cube is solved
+// cube gestures: the same face four times the same way (doesn't change anything): R = Ready, L = Skip, D = my cube is solved
 let gbuf=[];
 function gestureOf(f,q){ const now=performance.now(); gbuf.push({f,q,t:now}); gbuf=gbuf.filter(x=>now-x.t<3000).slice(-4);
   if(gbuf.length===4&&gbuf.every(x=>x.f===f&&x.q===q)){ gbuf=[]; return f; } return null; }
@@ -1401,7 +1401,7 @@ function placeAll(){ if(disp) for(const c of disp) place(c); }
 function render(){ cancelAnimationFrame(araf); araf=0; aq=[]; disp=Engine.clone(cube); placeAll(); }
 const frot=(axis,a)=>{ const c=Math.cos(a), s=Math.sin(a); return axis===0?[1,0,0,0,c,-s,0,s,c]:axis===1?[c,0,s,0,1,0,-s,0,c]:[c,-s,0,s,c,0,0,0,1]; };
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-// animate one turn; if turns pile up (fast TPS) each one plays quicker so the picture keeps up
+// animate one turn. If turns start piling up (fast TPS) each one plays quicker so the picture keeps up
 function anim(m){ if(!disp) disp=Engine.clone(cube); aq.push(m); if(!araf) nextTurn(); }
 function nextTurn(){
   if(!aq.length){ araf=0; if(!Engine.sameState(disp,cube)) render(); return; }
@@ -1468,7 +1468,7 @@ function startCaseScramble(key){ const a=data.algs[key]; if(!a) return;
   const nm=a.stage==='f2l'?`${a.name} (${SLOTNAME[a.slot]})`:a.name;
   pendingSetup={T:Solver.fromMoves(moves), note:`Sets up ${a.stage.toUpperCase()}: ${nm}. ${drillNote()}`};
   setMode('drill'); drill=a.stage; $('dSel').value=a.stage; stats(); startScramble(false); window.scrollTo({top:0,behavior:'smooth'}); }
-// Random-state targets: every piece the trainer doesn't fix is placed uniformly at random,
+// Random-state targets: any piece the trainer doesn't need solved gets put somewhere completely random,
 // then the two-phase solver finds a short way to get there (about 20 moves).
 const FIXCROSS=[4,5,6,7];
 const toEng=c=>Engine.fromFacelets(Solver.toFacelets(c),false);
@@ -1493,7 +1493,7 @@ function genTarget(){
   if(k==='xcross'){ const T=xcrossTarget(+nMoves); return T?{T, note:`XCross (cross + front-right pair) in exactly ${nMoves} moves.`}:{}; }
   if(k==='f2l'){ for(let i=0;i<60;i++){ const c=R([],FIXCROSS); if(![[4,8],[5,9],[6,10],[7,11]].some(([a,b])=>Solver.solvedPiece(c,a,b))) return {T:c, note:'Cross is solved: time your F2L.'}; } return {}; }
   const st=k.slice(6), list=Object.entries(data.algs).filter(([,a])=>a.stage===st);
-  if(!list.length) return {err:`You have no ${st.toUpperCase()} algs yet. Add some under "My algs".`};
+  if(!list.length) return {err:`No ${st.toUpperCase()} algs yet. Add a few under Algs first.`};
   const pak=pickCase(st,list), pick=data.algs[pak]; beginAttempt(pak);
   const inv=Trainer.faceTurns(Engine.invert(Engine.parse(pick.alg)));
   const U=()=>Trainer.mv('U',[1,2,-1][Math.random()*3|0]);
@@ -1503,8 +1503,8 @@ function genTarget(){
   return {T:Solver.fromMoves(Trainer.merge(pre.concat(inv,[U()]))), note:`Drill: ${pick.name}. ${drillNote()} Timer stops when the ${st==='f2l'?'F2L is':st==='oll'?'OLL is':'cube is'} done.`};
 }
 let scrTok=0;
-// The scramble starts from wherever the cube is now, so trainers never need a solved cube in between.
-// ---- Virtual cube: the case is put on the on-screen cube and solved there; the real cube's state is ignored ----
+// Scrambles start from wherever the cube is right now, so you never need to solve it in between trainer rounds.
+// ---- Virtual cube: the case goes on the on-screen cube and you solve it there. The real cube's state doesn't matter ----
 const setupMode=()=>set('setup')==='scr'?'scr':'virt';
 let virt=false;
 function leaveVirtual(){ if(!virt) return; virt=false; const f=SDK&&SDK.getFacelets?SDK.getFacelets():null, p=f&&Engine.fromFacelets(f,wb); if(p){ cube=p; render(); } }
@@ -1513,18 +1513,18 @@ function caseMoves(a,st){ const inv=Trainer.faceTurns(Engine.invert(Engine.parse
     let out=[]; for(let i=0;i<n;i++) out=out.concat([U()],Trainer.faceTurns(Engine.parse(pool[Math.random()*pool.length|0]))); return out; };
   return Trainer.merge((st==='pll'?[U()]:ll(2)).concat(inv,[U()])); }
 function startVirtual(auto){ const st=drill, list=Object.entries(data.algs).filter(([,a])=>a.stage===st);
-  if(!list.length){ showScr(`<span class="msg">You have no ${st.toUpperCase()} algs yet. Add some under "My algs".</span>`); return; }
+  if(!list.length){ showScr(`<span class="msg">No ${st.toUpperCase()} algs yet. Add a few under Algs first.</span>`); return; }
   const ak=pendingCase&&data.algs[pendingCase]?pendingCase:pickCase(st,list); pendingCase=null; beginAttempt(ak);
   const a=data.algs[ak], c=Engine.solved(scheme()); for(const m of caseMoves(a,st)) Engine.apply(c,m);
   virt=true; cube=c; resetSticky(); render(); scramble=[]; curScr=''; scrTok++; offStack=[];
   const hidden=smartOn()&&smartAtt&&smartAtt.mode==='check', nm=a.stage==='f2l'?`${a.name} (${SLOTNAME[a.slot]})`:(caseName(caseOfKey(ak))||a.name);
   scrNote=''; const keep=auto?$('status').textContent.replace(/ Next (scramble|case) is ready.*$/,''):''; toReady();
-  showScr(`<span class="msg">Virtual cube: ${hidden?'a recall check':`<b>${esc(nm)}</b>`} is on the cube on screen. Solve it there by turning your cube; its real state doesn't matter. ${drillNote()} The timer starts on your first turn.</span>`);
+  showScr(`<span class="msg">Virtual cube: ${hidden?'a recall check':`<b>${esc(nm)}</b>`} is on the cube on screen. Solve it there by turning your cube. Doesn't matter what state your real cube is in. ${drillNote()} The timer starts on your first turn.</span>`);
   if(auto&&keep) setStatus(keep+' Next case is ready.'); }
-// "Set up myself": no notation needed. The page names the case; when that stage's case is on the cube and you pause, it's ready.
+// "Set up myself": no notation needed. It names the case, and once that case is on your cube and you pause, you're good to go.
 let setupT=null, setupTarget=null;
 function startSetup(auto){ const st=drill, list=Object.entries(data.algs).filter(([,a])=>a.stage===st);
-  if(!list.length){ showScr(`<span class="msg">You have no ${st.toUpperCase()} algs yet. Add some under "My algs".</span>`); return; }
+  if(!list.length){ showScr(`<span class="msg">No ${st.toUpperCase()} algs yet. Add a few under Algs first.</span>`); return; }
   let ak=pendingCase&&data.algs[pendingCase]?pendingCase:pickCase(st,list); pendingCase=null; beginAttempt(ak);
   const a=data.algs[ak]; setupTarget=caseOfKey(ak); phase='setup'; scramble=[]; curScr=''; scrNote=''; scrTok++; offStack=[];
   const nm=a.stage==='f2l'?`${a.name} (${SLOTNAME[a.slot]})`:(caseName(caseOfKey(ak))||a.name);
@@ -1542,11 +1542,11 @@ function checkSetup(){ if(phase!=='setup') return; const k=stageCaseKey(cube,dri
 function startScramble(auto){ resetSticky();
   if(mode==='drill'&&setupMode()==='virt'&&!pendingSetup) return startVirtual(auto);
   leaveVirtual();
-  if(!Solver.ready()){ showScr('<span class="msg">Preparing the scrambler (only the first time)…</span>'); setTimeout(()=>{ Solver.build(); startScramble(auto); },40); return; }
+  if(!Solver.ready()){ showScr('<span class="msg">Getting the scrambler ready (only takes a sec, and only the first time)…</span>'); setTimeout(()=>{ Solver.build(); startScramble(auto); },40); return; }
   const g=genTarget(); if(g.err){ showScr(`<span class="msg">${esc(g.err)}</span>`); return; }
   const C=Solver.fromFacelets(Engine.toHomeFacelets(cube))||Solver.ID();
   let moves=g.moves||(g.T?Solver.path(C,g.T,{good:20,ms:250}):null);
-  if(!moves||!moves.length){ showScr('<span class="msg">Couldn\'t make that scramble, try again.</span>'); return; }
+  if(!moves||!moves.length){ showScr('<span class="msg">Couldn\'t make that scramble. Give it another go.</span>'); return; }
   const tok=++scrTok, fromSolved=Solver.same(C,Solver.ID());
   scramble=moves.map(m=>({face:m.face,q:m.q,label:lab(m.face,m.q)})); scrIdx=0; offStack=[]; halfAt=-1; scrNote=g.note||'';
   curScr=fromSolved?scramble.map(toCubeLabel).join(' '):'';
@@ -1558,7 +1558,7 @@ function startScramble(auto){ resetSticky();
     if(m.q===2){ const a=Engine.clone(s); Engine.apply(a,{face:m.face,q:1}); const b=Engine.clone(s); Engine.apply(b,{face:m.face,q:-1}); scrHalf.push([a,b]); }
     else scrHalf.push(null);
     Engine.apply(s,m); scrStates.push(Engine.clone(s)); }
-  phase='scrambling'; if(!auto){ setStatus(mode==='drill'?`Apply the scramble holding the cube the way you solve: ${wb?'yellow':'white'} on top, green in front.`:'Apply the scramble with white on top and green in front, as usual for scrambles.'); setTimer(0,''); }
+  phase='scrambling'; if(!auto){ setStatus(mode==='drill'?`Do the scramble holding the cube how you solve: ${wb?'yellow':'white'} on top, green in front.`:'Do the scramble with white on top and green in front, like a normal scramble.'); setTimer(0,''); }
   else setStatus($('status').textContent.replace(/ Next scramble is ready.*$/,'')+' Next scramble is ready.');
   drawScr();
 }
@@ -1566,7 +1566,7 @@ let scrNote='';
 function drawScr(){
   const solveFrame=mode==='drill', lb=m=>solveFrame?m.label:toCubeLabel(m), rawLb=f=>solveFrame&&wb?FMAP[f]:f;
   let h=scramble.map((m,i)=>`<b class="${i<scrIdx?'done':i===halfAt?'half':i===scrIdx?'next':''}">${esc(lb(m))}</b>`).join('');
-  if(offStack.length) h+=`<span class="msg">${offStack.length>=5?'Scrambling your own way? Press "I\'ve scrambled" when you\'re done. ':''}Off track. Undo: <span class="undo">${esc(offStack.slice().reverse().slice(0,12).map(m=>rawLb(m.face)+(m.q===1?"'":'')).join(' '))}${offStack.length>12?` … (+${offStack.length-12} more)`:''}</span></span>`;
+  if(offStack.length) h+=`<span class="msg">${offStack.length>=5?'Scrambling your own way? Just tap "I\'ve scrambled" when you\'re done. ':''}Off track. To undo: <span class="undo">${esc(offStack.slice().reverse().slice(0,12).map(m=>rawLb(m.face)+(m.q===1?"'":'')).join(' '))}${offStack.length>12?` … (+${offStack.length-12} more)`:''}</span></span>`;
   else if(scrNote) h+=`<span class="msg">${esc(scrNote)}</span>`;
   showScr(h);
 }
@@ -1585,9 +1585,9 @@ function scrambleMove(rawFace,prime){
   updateSticky(); live(); drawScr();
 }
 let inspMs=null;
-function toReady(){ resetSticky(); helpLv=new Set(); clearTimeout(setupT); if(smartOn()&&smartAtt&&data.algs[smartAtt.ak]) trackStart(data.algs[smartAtt.ak].alg,cube); else trk=null; if(set('timer')==='off'){ phase='idle'; setTimer(0,''); showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}Untimed: the case and your algs follow the cube as you solve.${scrNote?' '+esc(scrNote):''}</span>`); setStatus('Live aid (timer off)'); bLevel=-1; live(); return; }
+function toReady(){ resetSticky(); helpLv=new Set(); clearTimeout(setupT); if(smartOn()&&smartAtt&&data.algs[smartAtt.ak]) trackStart(data.algs[smartAtt.ak].alg,cube); else trk=null; if(set('timer')==='off'){ phase='idle'; setTimer(0,''); showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}No timer, just the case and your algs following along as you solve.${scrNote?' '+esc(scrNote):''}</span>`); setStatus('Live aid (timer off)'); bLevel=-1; live(); return; }
   phase='ready'; inspStart=performance.now(); const on=set('insp')!=='off';
-  showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}${on?'Inspect now: the':'The'} timer starts on your first turn.${scrNote?' '+esc(scrNote):''}</span>`); setStatus(on?'Inspection':'Ready: start turning'); if(!on) setTimer(0,''); live(); tick(); }
+  showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}${on?'Inspection time. The':'The'} timer starts on your first turn.${scrNote?' '+esc(scrNote):''}</span>`); setStatus(on?'Inspection':'Ready: start turning'); if(!on) setTimer(0,''); live(); tick(); }
 
 // ---------- solving ----------
 function solveMove(m,raw){
@@ -1606,7 +1606,7 @@ function solveMove(m,raw){
   if(level(cube)>=TARGET[modeKey()]) finish(now-t0);
 }
 let pen='';
-function finish(t){ phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Inspection over 15s: '+pen:''));
+function finish(t){ phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Went over 15s of inspection, so that\'s a '+pen:''));
   const rec=buildRecon(); const d=new Date(); const pad=n=>String(n).padStart(2,'0');
   const solve={t:Math.round(t),pen,mode:modeKey(),d:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,scr:curScr,rows:rec.rows,gyro:solveGyro,rots:rec.rots,n:rec.n,
     sess:data.cur, mv:log.map(e=>e.m.label).join(' '), ts:log.map(e=>Math.round(e.t)), st:Engine.toFacelets(startState,wb), wb,
@@ -1665,8 +1665,8 @@ let helpLv=new Set();   // stages whose alg hint was on screen during this solve
 function hintVis(){ const el=$('hint'); if(hintMode==='off'||!hintHTML||phase==='setup'||smartOn()){ el.innerHTML=''; return; }
   const since=phase==='solving'?performance.now()-t0-stageT:phase==='ready'?performance.now()-inspStart:99999;
   const show=hintMode==='now'||since>+set('delay'); if(show&&(phase==='ready'||phase==='solving')) helpLv.add(bLevel); if(show&&!el.innerHTML){ el.innerHTML=hintHTML; htrShow(); } if(!show&&el.innerHTML) el.innerHTML=''; }
-// In live-aid (no timer running) remember the stage you reached, so an alg that briefly
-// breaks the cross or F2L mid-way (A-perm, E-perm, G-perms, some OLLs) doesn't send the readout back to the cross.
+// In live aid (no timer running) we remember the stage you got to, so an alg that briefly
+// breaks the cross or F2L halfway through (A-perm, E-perm, G-perms, some OLLs) doesn't send the readout back to the cross.
 let sticky={lv:-1,state:null,dip:0};
 const DIP_LIMIT=26;   // longer than any last-layer alg; after this many turns below your stage it starts over
 function resetSticky(){ sticky={lv:-1,state:null,dip:0}; }
@@ -1683,15 +1683,15 @@ function live(){
   $('chips').innerHTML=STAGES.map(([,n],i)=>`<span class="chip ${i>=tgt?'off':i<lv?'ok':i===lv?'on':''}">${n}</span>`).join('');
   const st=Analysis.stageOf(bState);
   let h='';
-  if(lv>=tgt&&(!loose||lv>=7)) h=(phase==='solving'||phase==='done')?`<h2>${esc(MODENAME[modeKey()])} done</h2>`:'<h2>Cube solved</h2><div class="pair"><p>Press New scramble to start.</p></div>';
+  if(lv>=tgt&&(!loose||lv>=7)) h=(phase==='solving'||phase==='done')?`<h2>${esc(MODENAME[modeKey()])} done</h2>`:'<h2>Cube solved</h2><div class="pair"><p>Hit New scramble to start.</p></div>';
   else if(st.stage==='cross') h=`<h2>Cross</h2><div class="pair"><p>${esc(st.detail)}</p></div>`;
-  else if(st.stage==='f2l') h=`<h2>${esc(st.label)}</h2>`+st.pairs.map(p=>`<div class="pair" style="display:flex;gap:10px;align-items:center">${Cases.svgPair(bState,p.slot)}<div>${sw(p.cols)} <strong>${esc(p.pair)}</strong> · ${esc(p.name)}<p>${esc(p.detail.join(' '))}</p></div></div>`).join('')+'<p class="note">Each picture shows the pair turned to the front.</p>';
+  else if(st.stage==='f2l') h=`<h2>${esc(st.label)}</h2>`+st.pairs.map(p=>`<div class="pair" style="display:flex;gap:10px;align-items:center">${Cases.svgPair(bState,p.slot)}<div>${sw(p.cols)} <strong>${esc(p.pair)}</strong> · ${esc(p.name)}<p>${esc(p.detail.join(' '))}</p></div></div>`).join('')+'<p class="note">The pictures show each pair turned to face the front.</p>';
   else if(st.stage==='oll'||st.stage==='pll'){ const kk=viewY(); let v=Engine.clone(bState); for(let i=0;i<(kk||0);i++) Engine.apply(v,{face:'y',q:1});
     h=`<h2>${esc(st.label)}: ${esc(st.stage==='oll'?(caseName(Analysis.ollKey(v).key)||st.name):st.name)}</h2><div class="pair" style="display:flex;gap:10px;align-items:center">${Cases.svg(v,st.stage==='oll')}<p>${esc((st.detail||[]).join(' '))}${gyroM?'':' Seen with green in front.'}<br><span class="sub">${esc((st.stage==='pll'?Cases.pllTip(v):Cases.ollTip(v)).replace('In this picture','On your cube').replace('in this picture','on your cube'))}</span></p></div>`; }
   else h='<h2>Solved</h2>';
-  if(loose&&sticky.dip>0&&lv<7) h+='<p class="note">Mid-alg: still showing the case you started from.</p>';
-  if(smartOn()&&smartAtt&&smartAtt.memory&&!smartAtt.peek&&(phase==='ready'||phase==='solving')) h='<h2>From memory</h2><p class="note">The case readout is hidden until you finish.</p>';
-  $('now').innerHTML=(set('now')==='off'&&phase==='solving')?'<h2>Solving…</h2><p class="note">Case readout is hidden during solves (Settings).</p>':h;
+  if(loose&&sticky.dip>0&&lv<7) h+='<p class="note">You\'re mid-alg, so this is still the case you started from.</p>';
+  if(smartOn()&&smartAtt&&smartAtt.memory&&!smartAtt.peek&&(phase==='ready'||phase==='solving')) h='<h2>From memory</h2><p class="note">No peeking. The case shows up again once you finish.</p>';
+  $('now').innerHTML=(set('now')==='off'&&phase==='solving')?'<h2>Solving…</h2><p class="note">Case readout is hidden while you solve (you can change this in Settings).</p>':h;
   if(lv!==bLevel||phase!=='solving'||lv===5||lv===6){ bLevel=lv; const nh=(lv<tgt||loose)?hintsFor(bState,lv):''; if(nh!==hintHTML){ hintHTML=nh; $('hint').innerHTML=''; htrStart(); } }
   hintVis();
   if(phase==='solving'||phase==='done'){ const s=Engine.clone(startState); let from=0, mx=level(s);
@@ -1753,11 +1753,11 @@ function showRecon(sv){
   const rows=sv.rows||[], maxPause=Math.max(0,...rows.filter(r=>r.L>1).map(r=>r.pause));
   $('rtitle').textContent=`Solve breakdown · ${MODENAME[sv.mode]||sv.mode}`;
   drawRK(sv); drawRActs();
-  $('rscr').innerHTML=sv.scr?`<code>${esc(sv.scr)}</code><button class="btn sm" id="rcopy">Copy</button><button class="btn sm pri" id="ruse">Use this scramble</button>`:'<span class="sub">No scramble recorded: you scrambled this one yourself.</span>';
+  $('rscr').innerHTML=sv.scr?`<code>${esc(sv.scr)}</code><button class="btn sm" id="rcopy">Copy</button><button class="btn sm pri" id="ruse">Use this scramble</button>`:'<span class="sub">No scramble saved for this one, you scrambled it yourself.</span>';
   const f2lRows=rows.filter(r=>r.L>=2&&r.L<=5&&r.name!=='Already solved'), f2lT=f2lRows.reduce((a,r)=>a+r.time,0), f2lN=f2lRows.reduce((a,r)=>a+r.n,0), firstF=rows.findIndex(r=>r.L===2);
   $('rsteps').innerHTML=rows.map((r,k)=>{ const exec=r.time-r.pause, tps=exec>0&&r.n?r.n/(exec/1000):0, pre=r.name==='Already solved';
     return (k===firstF&&f2lRows.length?`<div class="sgrp">F2L <span class="sub">[${(f2lT/1000).toFixed(2)}] · ${f2lN} turns · ${f2lRows.length} pair${f2lRows.length===1?'':'s'}</span></div>`:'')+`<div class="step${r.L>=2&&r.L<=5?' ind':''}" data-k="${k}"><div class="sh"><span class="dotc" style="background:${STCOL[r.L-1]}"></span>${esc(STAGES[r.L-1][1])} <span class="sub">[${(r.time/1000).toFixed(2)}]</span>${pre?'<span class="bd">already solved</span>':r.L>1&&r.name?`<span class="bd">${r.cols?sw(r.cols)+' ':''}${esc(r.name)}</span>`:''}</div>${r.mv?`<div class="mv">${fmtStr(r.mv)}</div>`:''}${pre?'':`<div class="sm">${r.n} turn${r.n===1?'':'s'}${r.rots?', '+r.rots+' rot':''}${r.L>1?` · <span class="${r.pause===maxPause&&r.pause>300?'pause-hi':''}">pause ${(r.pause/1000).toFixed(2)}s</span>`:''}${tps?` · ${tps.toFixed(1)} TPS`:''}</div>`}</div>`; }).join('');
-  $('rotnote').textContent=sv.gyro?'Gyro on: moves are shown as you did them, with your rotations (x, y, z).':'Without a gyro, rotations are invisible, so a pair solved at the back shows as B or L moves.';
+  $('rotnote').textContent=sv.gyro?'Gyro on: moves are shown as you did them, with your rotations (x, y, z).':'Without a gyro the app can\'t see rotations, so a pair solved at the back shows up as B or L moves.';
   const start=sv.mv!=null&&sv.st&&sv.ts?Engine.fromFacelets(sv.st,sv.wb!==false):null;
   $('rplay').hidden=!start;
   if(start){
@@ -1859,7 +1859,7 @@ function drawChart(list){ const sp=$('spark'), n=chartMode==='single'?1:+chartMo
     const dlt=now-m(b); return `<span><span class="dotc" style="background:${SERIES[g].c}"></span> ${SERIES[g].n} <b>${fmt(now)}</b> avg, <span class="${dlt<=0?'dn':'up'}">${dlt<=0?'−':'+'}${(Math.abs(dlt)/1000).toFixed(2)}s</span> vs the 12 before</span>`; }).filter(Boolean);
   $('trend').innerHTML=trend.length?trend.join(''):'';
   if(!S.length){ const what=chartStage==='total'?'Your times':`${SERIES[chartStage]?SERIES[chartStage].n:'Stage'} times`;
-    sp.innerHTML=`<p class="note">${n===1?`${what} will chart here after a couple of solves${chartStage!=='total'?' that include that stage':''}.`:`The ${chartMode} line needs ${n+1} solves in this session and mode.`}</p>`; return; }
+    sp.innerHTML=`<p class="note">${n===1?`${what} will show up here after a couple of solves${chartStage!=='total'?' that include that stage':''}.`:`The ${chartMode} line needs ${n+1} solves in this session and mode.`}</p>`; return; }
   const W=Math.max(240,sp.clientWidth||600), H=210, L=50, top=10, bot=H-22, all=S.flatMap(o=>o.pts.map(p=>p.v));
   let mn=Math.min(...all), mx=Math.max(...all); const pad=(mx-mn||1000)*0.08; mn=Math.max(0,mn-pad); mx+=pad; const r=mx-mn;
   const X=i=>L+(win.length>1?i/(win.length-1):0)*(W-L-10), Yv=v=>bot-(v-mn)/r*(bot-top);
@@ -1897,10 +1897,10 @@ function stats(){
   const order=['Cross','F2L','pair','OLL','PLL'].filter(k=>agg[k]);
   const maxP=Math.max(0,...['pair','OLL','PLL'].filter(k=>agg[k]).map(k=>agg[k].p/agg[k].n));
   $('stagestats').innerHTML=order.length?order.map(k=>{ const a=agg[k], p=a.p/a.n, hi=(k==='pair'||k==='OLL'||k==='PLL')&&p===maxP&&p>300;
-    return `<tr${k==='pair'?' class="sub"':''}><td>${LBL[k]}</td><td class="n">${(a.t/a.n/1000).toFixed(2)}s</td><td class="n ${hi?'pause-hi':''}">${k==='Cross'?'–':(p/1000).toFixed(2)+'s'}</td></tr>`; }).join(''):'<tr><td colspan="3" class="sub">No solves yet in this mode.</td></tr>';
+    return `<tr${k==='pair'?' class="sub"':''}><td>${LBL[k]}</td><td class="n">${(a.t/a.n/1000).toFixed(2)}s</td><td class="n ${hi?'pause-hi':''}">${k==='Cross'?'–':(p/1000).toFixed(2)+'s'}</td></tr>`; }).join(''):'<tr><td colspan="3" class="sub">No solves in this mode yet.</td></tr>';
   // history
   const idx=data.solves.map((s,i)=>[s,i]).filter(([s])=>s.mode===mk&&s.sess===data.cur).reverse().slice(0,50);
-  $('hist').innerHTML=idx.map(([s,i],j)=>`<tr data-i="${i}"><td>${list.length-j}</td><td class="sub">${esc(s.d)}</td><td class="n">${fmt(eff(s))}${s.pen==='+2'?'+':''}</td><td class="n"><button class="x" data-del="${i}" aria-label="Delete solve">×</button></td></tr>`).join('')||'<tr><td colspan="4" class="sub">Nothing yet.</td></tr>';
+  $('hist').innerHTML=idx.map(([s,i],j)=>`<tr data-i="${i}"><td>${list.length-j}</td><td class="sub">${esc(s.d)}</td><td class="n">${fmt(eff(s))}${s.pen==='+2'?'+':''}</td><td class="n"><button class="x" data-del="${i}" aria-label="Delete solve">×</button></td></tr>`).join('')||'<tr><td colspan="4" class="sub">Nothing here yet.</td></tr>';
 }
 const fmtN=v=>v==null?'–':fmt(v);
 $('hist').addEventListener('click',e=>{ const del=e.target.closest('[data-del]'); if(del){ const sv=data.solves[+del.dataset.del]; if(sv&&sv===rp.sv) closeRecon(); data.solves.splice(+del.dataset.del,1); stats(); backupOut(); return; }
@@ -1937,15 +1937,15 @@ function tipFor(stage,alg,slot,fallback){ const k=stage+'|'+(alg||'')+'|'+(slot|
 const tipLine=txt=>`<div class="tip">${esc(txt)}</div>`;
 const caseName=k=>{ const c=Cases.oll().find(x=>x.key===k)||Cases.pll().find(x=>x.key===k); return c?c.name:null; };
 function caseCard(c){ const a=data.algs[c.key], ed=editKey===c.key;
-  return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a?`<code>${esc(a.alg)}</code>${a.def?' <span class="sub">(Cube Academy)</span>':''}`:'<span class="none">No alg yet</span>'}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a?'Edit':'Add'}</button>${a?`<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case (a scramble, or set it up yourself: see Setup next to Case drill)">Drill</button>`:''}</span>`}
+  return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a?`<code>${esc(a.alg)}</code>${a.def?' <span class="sub">(Cube Academy)</span>':''}`:'<span class="none">No alg yet</span>'}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a?'Edit':'Add'}</button>${a?`<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case">Drill</button>`:''}</span>`}
   ${tipLine(tipFor(algTab,a&&a.alg,null,c.state))}${a?progHTML(c.key):''}
   ${ed?`<div class="ed"><input id="edIn" value="${esc(a?a.alg:'')}" placeholder="Your alg for this case" spellcheck="false" aria-label="Alg for ${esc(c.name)}"><button class="btn sm pri" data-save="${esc(c.key)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button>${a?`<button class="btn sm" data-clear="${esc(c.key)}">Remove</button>`:''}</div>${editErr?`<div class="err">${esc(editErr)}</div>`:''}`:''}</div>`; }
 function drawAlgs(){
   if(algTab==='f2l'){ const pre=RTIPS.f2l; const list=Object.entries(data.algs).filter(([,a])=>a.stage==='f2l').sort((x,y)=>(x[1].slot||'').localeCompare(y[1].slot||'')||x[1].name.localeCompare(y[1].name));
     $('algList').className=''; $('algList').innerHTML=pre+(list.length?'<div class="cases">'+list.map(([k,a])=>{ const ed=editKey===k;
-      return `<div class="cc">${algPic(a)}<p><b>${esc(SLOTNAME[a.slot]||'')} · ${esc(a.name)}</b><code>${esc(a.alg)}</code>${a.def?' <span class="sub">(Cube Academy)</span>':''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(k)}">Edit</button><button class="btn sm" data-setup="${esc(k)}" title="Drill this case (a scramble, or set it up yourself: see Setup next to Case drill)">Drill</button></span>`}
+      return `<div class="cc">${algPic(a)}<p><b>${esc(SLOTNAME[a.slot]||'')} · ${esc(a.name)}</b><code>${esc(a.alg)}</code>${a.def?' <span class="sub">(Cube Academy)</span>':''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(k)}">Edit</button><button class="btn sm" data-setup="${esc(k)}" title="Drill this case">Drill</button></span>`}
       ${tipLine(tipFor('f2l',a.alg,a.slot))}${progHTML(caseOfKey(k))}
-      ${ed?`<div class="ed"><input id="edIn" value="${esc(a.alg)}" spellcheck="false" aria-label="Alg"><button class="btn sm pri" data-save="${esc(k)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button><button class="btn sm" data-clear="${esc(k)}">Remove</button></div>${editErr?`<div class="err">${esc(editErr)}</div>`:''}`:''}</div>`; }).join('')+'</div>':'<p class="note">No F2L algs yet. Paste the ones you use in the box above: each is matched to its case automatically.</p>');
+      ${ed?`<div class="ed"><input id="edIn" value="${esc(a.alg)}" spellcheck="false" aria-label="Alg"><button class="btn sm pri" data-save="${esc(k)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button><button class="btn sm" data-clear="${esc(k)}">Remove</button></div>${editErr?`<div class="err">${esc(editErr)}</div>`:''}`:''}</div>`; }).join('')+'</div>':'<p class="note">No F2L algs yet. Paste the ones you use in the box above and each one gets matched to its case automatically.</p>');
     const inp=$('edIn'); if(inp){ inp.focus(); inp.addEventListener('keydown',e=>{ if(e.key==='Enter') saveEdit(editKey); if(e.key==='Escape'){ editKey=null; editErr=''; drawAlgs(); } }); }
     return; }
   const list=algTab==='oll'?Cases.oll():Cases.pll(); let h=RTIPS[algTab], g=null;
@@ -1982,7 +1982,7 @@ $('bCopy').onclick=async()=>{ const t=$('bOut'); try{ await navigator.clipboard.
 function loadData(obj){ if(!obj||typeof obj!=='object'||!obj.algs||!Array.isArray(obj.solves)) throw new Error('That doesn\'t look like a Facet backup.');
   data={v:1,algs:Object.assign({},data.algs,obj.algs),solves:obj.solves,settings:Object.assign({},data.settings,obj.settings||{}),sessions:obj.sessions,cur:obj.cur,cs:Object.assign({},data.cs,obj.cs||{})}; applySettings(); drawAlgs(); stats(); backupOut(); }
 $('bLoad').onclick=()=>{ const m=$('bMsg'); try{ loadData(JSON.parse($('bIn').value)); m.className='msgline ok'; m.textContent=`Loaded ${Object.keys(data.algs).length} algs and ${data.solves.length} solves.`; $('bIn').value=''; }catch(e){ m.className='msgline err'; m.textContent=e.message; } };
-// Start-up: the copy saved on this phone wins. On first run, take the plugin's casespotter-data.json (repo root) if there is one.
+// Start-up: whatever's saved on this phone wins. On the very first run, grab the plugin's casespotter-data.json (repo root) if there is one.
 function initData(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem(STORE)||'null'); }catch(e){}
   if(saved&&saved.algs&&Array.isArray(saved.solves)){ data={v:1,algs:saved.algs,solves:saved.solves,settings:saved.settings||{},sessions:saved.sessions,cur:saved.cur,cs:saved.cs||{}}; applySettings(); drawAlgs(); stats(); backupOut(); return; }
@@ -1996,7 +1996,7 @@ function setMode(m){ if(m!==mode||m!=='drill') leaveVirtual(); mode=m; for(const
   const opts=m==='cross'?['any',1,2,3,4,5,6,7]:[2,3,4,5,6,7];
   $('nSel').innerHTML=opts.map(o=>`<option value="${o}">${o==='any'?'Any (random)':o}</option>`).join('');
   if(!opts.map(String).includes(String(nMoves))) nMoves=m==='cross'?4:4; $('nSel').value=String(nMoves);
-  phase='idle'; scramble=[]; showScr('<span class="msg">Press New scramble to start.</span>'); setTimer(0,''); live(); stats(); }
+  phase='idle'; scramble=[]; showScr('<span class="msg">Hit New scramble to start.</span>'); setTimer(0,''); live(); stats(); }
 $('modeSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setMode(b.dataset.m); });
 $('nSel').onchange=()=>{ nMoves=$('nSel').value; };
 $('dSel').onchange=()=>{ drill=$('dSel').value; drillCur=null; stats(); live(); };
@@ -2065,7 +2065,7 @@ $('connBtn').onclick=async()=>{
     $('dev').textContent=/cancel|NotFoundError/i.test(e&&e.name||'')||/cancel/i.test(m)?'No cube connected':'Couldn\'t connect: '+m; }
   finally{ connecting=false; $('connBtn').disabled=false; $('macBox').hidden=true; if(!SDK.getDevice().connected) $('connBtn').textContent='Connect cube'; }
 };
-$('solvedBtn').onclick=async()=>{ try{ await SDK.markSolved(); cube=Engine.solved(scheme()); resetSticky(); render(); live(); setStatus('Marked as solved.'); }catch(e){ setStatus('Couldn\'t reset the cube: '+e.message); } };
+$('solvedBtn').onclick=async()=>{ try{ await SDK.markSolved(); cube=Engine.solved(scheme()); resetSticky(); render(); live(); setStatus('Done, your cube is set to solved.'); }catch(e){ setStatus('Couldn\'t reset the cube, sorry: '+e.message); } };
 $('forgetMac').onclick=()=>{ SDK.forgetMacs(); $('forgetMac').textContent='Forgotten'; setTimeout(()=>$('forgetMac').textContent='Forget saved MAC addresses',2000); };
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; $('installBtn').hidden=false; });
@@ -2080,7 +2080,7 @@ if(!SDK){ $('dev').textContent='The app shim did not load.'; }
 else {
   SDK.onDeviceChange(d=>{ $('dev').textContent=devText(d); $('cal').hidden=!(d.connected&&(d.hasGyro||gyroSeen));
     $('connBtn').textContent=d.connected?'Disconnect':'Connect cube'; $('connBtn').classList.toggle('pri',!d.connected); $('solvedBtn').hidden=!d.connected;
-    if(!d.connected&&phase==='solving'){ setStatus('Cube disconnected. Reconnect, then press Mark solved or "I\'ve scrambled" to carry on.'); }
+    if(!d.connected&&phase==='solving'){ setStatus('Cube disconnected. Reconnect it, then hit Reset cube or "I\'ve scrambled" to carry on.'); }
     wakeSync(); });
   SDK.onReady(r=>{ const d=r&&r.device; if(d) $('dev').textContent=devText(d); const f=SDK.getFacelets&&SDK.getFacelets(); if(f){ const p=Engine.fromFacelets(f,wb); if(p){ cube=p; render(); live(); } } });
   SDK.onMove(e=>onMove(e.face,!!e.prime));
@@ -2124,7 +2124,7 @@ const focusLab=mk('label',{},'<span>Focus mode while solving</span><select id="s
 setPanel.querySelector('.sets').append(focusLab);
 DEFSET.focus='on'; $('sFocus').value=set('focus');
 $('sFocus').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.focus=$('sFocus').value; backupOut(); });
-const solvedBtn=$('solvedBtn'); if(solvedBtn){ const dv=$('dev'); const row=mk('div',{class:'devrow'}); dv.parentNode.insertBefore(row,dv); row.append(dv,solvedBtn); solvedBtn.textContent='Reset cube'; solvedBtn.title='Solve your cube, then press this if Facet shows it scrambled'; }
+const solvedBtn=$('solvedBtn'); if(solvedBtn){ const dv=$('dev'); const row=mk('div',{class:'devrow'}); dv.parentNode.insertBefore(row,dv); row.append(dv,solvedBtn); solvedBtn.textContent='Reset cube'; solvedBtn.title='Solve your cube, then tap this if Facet still thinks it\'s scrambled'; }
 modes.querySelector('#modeSeg [data-m=drill]').hidden=true;
 // bottom tabs
 const TABS=[['solve','Solve'],['train','Train'],['stats','Stats'],['algs','Algs']];
@@ -2149,24 +2149,24 @@ function applyTheme(){ const t=(data.settings&&data.settings.theme)||(sysDark.ma
   const m=document.querySelector('meta[name=theme-color]'); if(m) m.content=t==='dark'?'#141219':'#F5F4F8'; }
 themeBtn.onclick=()=>{ data.settings=data.settings||{}; data.settings.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'; applyTheme(); backupOut(); };
 applyTheme(); sysDark.addEventListener('change',applyTheme);
-// keep tabs, theme and focus mode in step with what the trainer is doing
+// keep the tabs, theme and focus mode in sync with what the trainer's doing
 setInterval(()=>{ applyTheme(); document.body.classList.toggle('focus',set('focus')!=='off'&&phase==='solving'&&!(view==='train'&&smartOn()));
   document.body.classList.toggle('drillc',view==='train'&&smartOn()&&!!smartAtt); const sc=$('scr'); if(sc) sc.classList.toggle('virt',!!virt||setupMode&&setupMode()==='virt');
   if(view==='solve'&&mode==='drill') showView('train'); else if(view==='train'&&mode!=='drill') showView('solve'); },150);
 
-// ---------- Check-your-cube pop-up on first connect, and Reset cube ----------
+// ---------- Check your cube pop-up the first time you connect, plus the Reset cube button ----------
 {
 const cc=mk('div',{class:'ccheck',hidden:'',role:'dialog','aria-modal':'true','aria-labelledby':'ccT'},
  `<div class="box"><h2 id="ccT">Check your cube</h2>
-  <p>This is how Facet sees your cube right now. Turn a face and the picture should turn too. If the colours don't match your cube, solve it and press Reset cube.</p>
+  <p>This is how Facet sees your cube right now. Turn a face and the picture should turn with it. If the colours don't match, solve your cube and hit Reset cube.</p>
   <div class="slot" id="ccSlot"></div>
   <div class="orient" id="ccOr"></div>
   <div class="acts"><button class="btn" id="ccReset">Reset cube</button><button class="btn" id="ccCal" hidden>Calibrate gyro</button><button class="btn pri" id="ccOk">Looks right</button></div></div>`);
 document.body.append(cc);
 const stageEl=$('stage'); let home=null, orT=0;
 function orientText(){
-  if(!gyroM) return (SDK.getDevice&&SDK.getDevice().hasGyro)?'Waiting for the gyro…':'This cube has no gyro, so the picture keeps a fixed view: white on the bottom, green in front.';
-  return 'The picture shows the way Facet thinks you\'re holding the cube. Rotate it and the picture should follow. If it\'s off, hold white on top and green in front, then press Calibrate gyro.'; }
+  if(!gyroM) return (SDK.getDevice&&SDK.getDevice().hasGyro)?'Waiting for the gyro…':'This cube doesn\'t have a gyro, so the picture stays put with white on the bottom and green in front.';
+  return 'This is how Facet thinks you\'re holding the cube. Rotate it and the picture should follow. If it\'s off, hold it white on top and green in front, then hit Calibrate gyro.'; }
 function openCheck(){ if(!cc.hidden) return; home={p:stageEl.parentNode,n:stageEl.nextSibling}; $('ccSlot').append(stageEl); cc.hidden=false;
   $('ccCal').hidden=!(gyroSeen||(SDK.getDevice&&SDK.getDevice().hasGyro));
   const tick=()=>{ $('ccOr').textContent=orientText(); $('ccCal').hidden=!(gyroSeen||(SDK.getDevice&&SDK.getDevice().hasGyro)); };

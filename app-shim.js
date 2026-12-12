@@ -1,5 +1,5 @@
-// Standalone-app host: gives Case Spotter the same `acubemy` interface, backed by Web Bluetooth
-// via the open-source gan-web-bluetooth library (GAN Gen2/Gen3/Gen4 cubes).
+// This is what lets Facet run on its own. It gives the app the same `acubemy` interface the plugin uses,
+// but talks to the cube over Web Bluetooth using the open-source gan-web-bluetooth library (GAN Gen2/Gen3/Gen4 cubes).
 (function(){
   const LIB_URL='https://esm.sh/gan-web-bluetooth@3.0.2';
   const SOLVED='UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
