@@ -274,6 +274,23 @@ body.focus .smart{border:0;padding:0}
 .ccheck .acts .btn{flex:1 1 120px;min-height:46px}
 </style>
 <style>.hint .alg .tg-g{color:var(--grn)}.hint .alg .tg-h{color:var(--amb)}</style>
+
+<style>
+.sm-next summary{cursor:pointer;margin-bottom:4px}
+body.drillc .modes>*:not(#dWrap):not(#modeSeg):not(span),body.drillc #scr.virt,body.drillc #chips,body.drillc #now,body.drillc #hint,body.drillc #mvs,body.drillc #cubenote,body.drillc #status,body.drillc details.opts{display:none!important}
+body.drillc .modes>span{margin-left:0!important}
+body.drillc .smart .sm-case>svg,body.drillc .smart .sm-case .pic,body.drillc .smart .sm-stats,body.drillc .smart .spark,body.drillc .smart .sm-case>*:not(.sm-head){display:none}
+body.drillc .smart{padding:12px 14px;margin-bottom:8px}
+body.drillc .smart .sm-grid{display:block}
+body.drillc .smart .sm-head{margin-bottom:6px}
+body.drillc .smart .sm-alg{font-size:clamp(24px,7.5vw,34px);line-height:1.35}
+body.drillc .smart .sm-btns{margin-top:8px}
+body.drillc .grid{display:flex;flex-direction:column}
+body.drillc .grid>section.card:first-child{order:2;padding:6px 14px;text-align:center}
+body.drillc .timer{font-size:28px!important;margin:0!important}
+body.drillc .grid>section.card:last-child{order:1}
+body.drillc #stage{height:min(78vw,380px)}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1241,7 +1258,20 @@ function smartResult(rows){ if(!smartAtt||!smartOn()) return; const r=rows.find(
 // ---------- alg tracker: each move turns green as you do it; a wrong turn shows how to undo it ----------
 // It compares where the pieces are, so a U to line the case up first, holding the cube from another side
 // (any y), or a slice move reported as two face turns all still count as on track.
-let trk=null, undoT=null;
+let trk=null, undoT=null, vfix=null;
+// In Virtual cube drills your physical cube's colours don't matter, so you may hold it any way up.
+// Facet tries all 24 ways of holding it and keeps the one under which your turns follow the alg.
+const ROT_ID=()=>Engine.ROTS.findIndex(r=>r.join()===Engine.ROTS[0].join());
+function vrotPref(){ const v=(data.settings||{}).vrot; return Number.isInteger(v)&&v>=0&&v<24?v:0; }
+function vmap(m,i){ if(!i) return m; const f=FACEOF(Engine.app(Engine.ROTS[i],Engine.FACEDIR[m.face])); return Object.assign({},m,{face:f,label:lab(f,m.q)}); }
+function trkProg(st){ let b=-1; for(const t of trk.tracks) for(let j=t.st.length-1;j>b;j--) if(Engine.sameState(st,t.st[j])){ b=j; break; } return b; }
+function vfixMove(m){ vfix.raw.push(m); let best=vfix.best, bp=-1, sts=[];
+  for(let i=0;i<24;i++){ const st=Engine.clone(vfix.S0); for(const r of vfix.raw) Engine.apply(st,vmap(r,i)); sts.push(st);
+    const p=trkProg(st); if(p>bp){ bp=p; best=i; } else if(p===bp&&i===vfix.best) best=i; }
+  if(bp<1) best=vfix.best;
+  const changed=best!==vfix.best; vfix.best=best;
+  if(bp>=2){ data.settings=data.settings||{}; data.settings.vrot=best; }
+  return {m:vmap(m,best),changed,state:sts[best]}; }
 function trackStart(alg,S0){ trk=null; let toks; try{ toks=Engine.parse(alg); }catch(e){ return; } if(!toks.length) return;
   const tracks=[];
   for(let n=0;n<4;n++) for(const auf of ['','U','U2',"U'"]){ const pre=('y '.repeat(n)+auf).trim(); let seq;
@@ -1250,7 +1280,7 @@ function trackStart(alg,S0){ trk=null; let toks; try{ toks=Engine.parse(alg); }c
     for(const m of seq){ if(m.q===2){ const a=Engine.clone(c); Engine.apply(a,{face:m.face,q:1}); const b=Engine.clone(c); Engine.apply(b,{face:m.face,q:-1}); half.push([a,b]); } else half.push(null); Engine.apply(c,m); st.push(Engine.clone(c)); }
     const ends=toks.map((_,i)=>Trainer.faceTurns(Engine.parse((pre+' '+toks.slice(0,i+1).map(t=>t.label).join(' ')).trim())).length);
     tracks.push({n,auf,st,half,ends,pre:pre?Trainer.faceTurns(Engine.parse(pre)).length:0}); }
-  trk={alg,toks,tracks,best:tracks[0],k:0,half:false,off:[]}; drawTrack(); }
+  trk={alg,toks,tracks,best:tracks[0],k:0,half:false,off:[]}; vfix=virt?{S0:Engine.clone(S0),raw:[],best:vrotPref()}:null; drawTrack(); }
 function trackMove(m){ if(!trk) return; let bt=null, bk=-1;
   for(const t of trk.tracks) for(let j=t.st.length-1;j>=0;j--) if(Engine.sameState(cube,t.st[j])){ if(j>bk||(j===bk&&t===trk.best)){ bk=j; bt=t; } break; }
   if(bt){ if(bk>0||trk.k===0) trk.best=bt; trk.k=bk; trk.half=false; trk.off=[]; }
@@ -1294,7 +1324,8 @@ function htrStart(){ htr=[]; if(!hintHTML) return; const re=/data-alg="([^"]*)"/
   while((m=re.exec(hintHTML))) htr.push(tkNew(un(m[1]),cube)); }
 function htrShow(){ const els=document.querySelectorAll('#hint .halg'); els.forEach((el,i)=>{ const T=htr[i]; if(T) el.innerHTML=tkHTML(T); }); }
 function htrMove(){ if(smartOn()) return; for(const T of htr) if(T) tkStep(T); htrShow(); }
-function caseTitle(ck,a){ if(!a) return ck; return a.stage==='f2l'?`${SLOTNAME[a.slot]||''} · ${a.name}`:(caseName(ck)||a.name); }
+function f2lNum(ck){ const ks=[...new Set(Object.keys(data.algs).filter(k=>data.algs[k].stage==='f2l').map(caseOfKey))]; const i=ks.indexOf(ck); return i<0?'':i+1; }
+function caseTitle(ck,a){ if(!a) return ck; return a.stage==='f2l'?`F2L ${f2lNum(ck)} · ${a.name}`:(caseName(ck)||a.name); }
 const ring=v=>`<svg width="54" height="54" viewBox="0 0 54 54" role="img" aria-label="Memorisation ${v}%"><circle cx="27" cy="27" r="22" fill="none" style="stroke:var(--line)" stroke-width="5"/><circle cx="27" cy="27" r="22" fill="none" stroke="${v>=100?'#19c37d':'#f59e0b'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(v/100*138.2).toFixed(1)} 138.2" transform="rotate(-90 27 27)"/><text x="27" y="32" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--ink)">${v}</text></svg>`;
 function caseSpark(ck){ const a=(((data.cs||{})[ck]||{}).a||[]).slice(-15).map(x=>(x.rec||0)+x.exe); if(a.length<2) return '';
   const W=190,H=40,mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1, xy=a.map((v,i)=>[i/(a.length-1)*W,H-4-(v-mn)/r*(H-8)]), d=smoothPath(xy,2,H-2);
@@ -1318,7 +1349,7 @@ function drawSmart(){ const el=$('smart'); if(!smartOn()){ el.hidden=true; retur
       <p class="sub" style="margin:4px 0 0">${att.mode==='show'?'First time with this case: follow the moves. Already know it? Press Ready and do it from memory.':att.mode==='learn'&&!att.memory?'When you think you remember the alg, press Ready and do it from memory.':''}</p>
       ${smartMsg?`<p class="sm-msg">${esc(smartMsg)}</p>`:''}
       <div class="sm-btns"><button class="btn sm" data-sm="skip">Skip<span class="k">L×4</span></button>${!att.memory?'<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>':att.peek?'':'<button class="btn sm" data-sm="peek">Show the alg</button>'}<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button></div></div>`; }
-  el.innerHTML=`<div class="sm-grid">${left||'<div></div>'}${mid}<div><div class="sub" style="margin-bottom:4px">Up next</div><ol class="sm-q">${q.map(x=>`<li${att&&x.k===att.ck?' class="cur"':''}><span class="dotc" style="background:${TAGC[x.tag]}"></span><span class="n">${esc(caseTitle(x.k,data.algs[algKeyFor(x.k)]))}</span><span class="t" style="color:${TAGC[x.tag]}">${TAGN[x.tag]}</span></li>`).join('')}</ol></div></div>`; }
+  el.innerHTML=`<div class="sm-grid">${left||'<div></div>'}${mid}<details class="sm-next"${att?'':' open'}><summary class="sub">Up next (${q.length})</summary><ol class="sm-q">${q.map(x=>`<li${att&&x.k===att.ck?' class="cur"':''}><span class="dotc" style="background:${TAGC[x.tag]}"></span><span class="n">${esc(caseTitle(x.k,data.algs[algKeyFor(x.k)]))}</span><span class="t" style="color:${TAGC[x.tag]}">${TAGN[x.tag]}</span></li>`).join('')}</ol></details></div>`; }
 function smartAct(a){ if(!smartOn()) return;
   if(a==='ready'){ if(smartAtt&&!smartAtt.memory&&phase!=='solving'){ smartAtt.memory=true; drawSmart(); live(); } }
   else if(a==='peek'){ if(smartAtt){ smartAtt.peek=true; drawSmart(); } }
@@ -1563,7 +1594,11 @@ function solveMove(m,raw){
   const now=performance.now();
   if(phase==='ready'){ phase='solving'; t0=now; log=[]; startState=Engine.clone(cube); solveGyro=!!gyroM; lastO=gyroM?snap(gyroM,null):null; stageT=0;
     inspMs=now-inspStart; const insp=(now-inspStart)/1000; pen=set('insp')==='off'?'':insp>17?'DNF':insp>15?'+2':''; }
-  const view=raw?viewMove(raw[0],raw[1]):null; Engine.apply(cube,m); log.push({m,view,t:now-t0}); anim(m);
+  const view=raw?viewMove(raw[0],raw[1]):null;
+  if(virt&&vfix&&trk&&smartOn()){ const r=vfixMove(m); m=r.m;
+    if(r.changed){ cube=r.state; log.forEach((e,i)=>{ e.m=vmap(vfix.raw[i],vfix.best); e.view=null; }); log.push({m,view:null,t:now-t0}); render(); }
+    else { Engine.apply(cube,m); log.push({m,view:null,t:now-t0}); anim(m); } }
+  else { Engine.apply(cube,m); log.push({m,view,t:now-t0}); anim(m); }
   if(smartOn()&&log.length===4&&log.every(e=>e.m.face===m.face&&e.m.q===m.q)&&Engine.sameState(cube,startState)&&GEST[m.face]){
     phase='ready'; log=[]; inspStart=performance.now(); setTimer(0,''); gbuf=[]; smartAct(GEST[m.face]); if(smartAtt&&data.algs[smartAtt.ak]) trackStart(data.algs[smartAtt.ak].alg,cube); return; }
   if(smartOn()&&trk) trackMove(m);
@@ -1990,7 +2025,7 @@ $('setBtn').onclick=()=>{ const p=$('setPanel'); p.hidden=!p.hidden; $('setBtn')
 
 // ---------- events ----------
 function onMove(face,prime){
-  if(smartOn()&&phase!=='ready'&&phase!=='solving'){ const dm=toFrame(face,prime), g=gestureOf(dm.face,dm.q); if(g&&GEST[g]) setTimeout(()=>smartAct(GEST[g]),0); }
+  if(smartOn()&&phase!=='ready'&&phase!=='solving'){ const dm=virt?vmap(toFrame(face,prime),vrotPref()):toFrame(face,prime), g=gestureOf(dm.face,dm.q); if(g&&GEST[g]) setTimeout(()=>smartAct(GEST[g]),0); }
   if(phase==='scrambling') return scrambleMove(face,prime);
   const m=toFrame(face,prime);
   if(phase==='ready'||phase==='solving') return solveMove(m,[face,prime]);
@@ -2115,7 +2150,8 @@ function applyTheme(){ const t=(data.settings&&data.settings.theme)||(sysDark.ma
 themeBtn.onclick=()=>{ data.settings=data.settings||{}; data.settings.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'; applyTheme(); backupOut(); };
 applyTheme(); sysDark.addEventListener('change',applyTheme);
 // keep tabs, theme and focus mode in step with what the trainer is doing
-setInterval(()=>{ applyTheme(); document.body.classList.toggle('focus',set('focus')!=='off'&&phase==='solving');
+setInterval(()=>{ applyTheme(); document.body.classList.toggle('focus',set('focus')!=='off'&&phase==='solving'&&!(view==='train'&&smartOn()));
+  document.body.classList.toggle('drillc',view==='train'&&smartOn()&&!!smartAtt); const sc=$('scr'); if(sc) sc.classList.toggle('virt',!!virt||setupMode&&setupMode()==='virt');
   if(view==='solve'&&mode==='drill') showView('train'); else if(view==='train'&&mode!=='drill') showView('solve'); },150);
 
 // ---------- Check-your-cube pop-up on first connect, and Reset cube ----------

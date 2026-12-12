@@ -1,5 +1,11 @@
 # Facet patch notes
 
+## 1.15 (12 Dec 2026)
+- Virtual cube drills work however you hold your cube. Your cube's real colours don't matter there, so Facet now works out from your first couple of turns which way up you're holding it, and follows that. Before, holding it the "wrong" way up turned R into L and U into D, so every move came up as a wrong turn.
+- Facet remembers how you held it last time and starts from that. The R×4 / L×4 / D×4 gestures follow it too.
+- Compact drill screen: during a case you only see the case name, the moves and a bigger cube, with a small timer. The scramble box, case readout, stage chips and settings row are hidden until the case is done.
+- "Up next" is folded away during a case (tap it to open), and F2L cases are numbered (F2L 1, F2L 2, …) instead of many cases sharing the same name.
+
 ## 1.14 (12 Dec 2026)
 - Fixed an issue with 2-look OLL and PLL where the case recognition and alg hint wouldn't update after the first alg. It'll now recognise the new case as soon as you've done it.
 - Added the move tracker from training to Solve. Moves turn green as you do them and it'll account for any U turns needed to line up the case. If you deviate from the alg it goes back to plain text.
