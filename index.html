@@ -339,6 +339,7 @@ select option:disabled{color:#888}
 .pd .tg-g{color:var(--grn)}.pd .tg-h{color:var(--amb)}
 </style>
 <style>.kept{color:var(--amb,#E0A84A)}</style>
+<style>.pd .pdn{color:var(--grn);font-weight:600}</style>
 </head>
 <body>
 <div class="wrap">
@@ -2023,7 +2024,10 @@ function pdOpen(k){ const r=rp.sv.rows[k], ak=r&&algKeyFor(r.key), a=ak&&data.al
   pd={k,alg:a.alg,n:0,T:tkNew(a.alg,cube)}; redrawSteps(); pdDraw(); }
 function pdClose(){ if(!pd) return; pd=null; redrawSteps(); if(phase==='scrambling') startScramble(false); }
 function pdDraw(){ const el=document.getElementById('pdBox'); if(!el||!pd) return;
-  el.innerHTML=`<div class="mv pdalg">${pd.T?tkHTML(pd.T):esc(pd.alg)}</div><div class="sm">${pd.n?`Done ${pd.n}× · `:''}Do it on your cube, any angle. Just practice, nothing's saved.</div>`; }
+  el.innerHTML=`<div class="mv pdalg">${pd.T?tkHTML(pd.T):esc(pd.alg)}</div><div class="sm">${pd.n?`<b class="pdn">${esc(doneMsg(pd.n))}</b>`:"Do it on your cube, any angle. Just practice, nothing's saved."}</div>`; }
+// the little count after each go. Add your own milestones here
+const DONE_EGGS={10:'done x10!!!',15:'done x15 O.o',20:'done x20 CALM DOWN',25:"done x25 ok you've definitely got this one",30:'done x30 the cube is begging for mercy',40:'done x40 touch grass?',50:'done x50 LEGEND. go do a full solve'};
+function doneMsg(n){ return DONE_EGGS[n]||(n===1?'done!':`done x${n}!`); }
 function pdMove(m){ if(!pd||!pd.T) return; tkStep(pd.T); const last=pd.T.best.st.length-1;
   if(!pd.T.off&&pd.T.k>=last){ pd.n++; pdDraw(); try{ celebrate(document.getElementById('pdBox')); }catch(e){}
     setTimeout(()=>{ if(pd){ pd.T=tkNew(pd.alg,cube); pdDraw(); } },650); }
