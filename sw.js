@@ -1,6 +1,6 @@
 // Case Spotter service worker: makes the app open and run offline.
 // Bump VERSION whenever you change app files, so phones pick up the new copy.
-const VERSION = 'cs-v14';
+const VERSION = 'cs-v15';
 const SHELL = ['./', 'index.html', 'app-shim.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'maskable-512.png'];
 const CDN = ['https://esm.sh/'];   // the Bluetooth library and its dependencies (versioned, so cache-first is safe)

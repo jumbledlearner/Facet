@@ -256,6 +256,23 @@ body.focus .timer{font-size:clamp(86px,27vw,176px)}
 body.focus .smart{border:0;padding:0}
 @media (prefers-reduced-motion:reduce){body{transition:none}}
 </style>
+
+<style>
+.devrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;order:5;width:100%}
+.devrow .dev{width:auto!important;order:0!important}
+.devrow #solvedBtn[hidden]{display:none}
+.devrow #solvedBtn{min-height:36px;padding:0 14px;font-size:14px;border-radius:999px}
+.ccheck{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,8,14,.62)}
+.ccheck[hidden]{display:none}
+.ccheck .box{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:22px;width:min(440px,100%);max-height:92vh;overflow:auto;padding:20px 18px 16px}
+.ccheck h2{margin:0 0 6px;font-size:21px;font-weight:600}
+.ccheck p{margin:0 0 10px;color:var(--soft);font-size:15px;line-height:1.45}
+.ccheck .slot{height:min(300px,56vw);display:flex;align-items:center;justify-content:center;margin:6px 0 10px}
+.ccheck .slot .stage3d{width:100%;height:100%}
+.ccheck .orient{font-size:14px;color:var(--soft);text-align:center;margin-bottom:12px;min-height:1.4em}
+.ccheck .acts{display:flex;gap:10px;flex-wrap:wrap}
+.ccheck .acts .btn{flex:1 1 120px;min-height:46px}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -315,7 +332,7 @@ body.focus .smart{border:0;padding:0}
   <div class="grid">
     <section class="card">
       <div class="timer" id="timer">0.00</div>
-      <div class="status" id="status">blah, blah, blah</div>
+      <div class="status" id="status">Ready when you are.</div>
       <div class="chips" id="chips"></div>
       <div class="now" id="now"></div>
       <div id="hint"></div>
@@ -1934,7 +1951,7 @@ function drawTimerSeg(){ for(const b of $('timerSeg').children) b.setAttribute('
 $('timerSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; data.settings=data.settings||{}; data.settings.timer=b.dataset.t; drawTimerSeg(); backupOut();
   if(b.dataset.t==='off'&&(phase==='ready'||phase==='solving')){ phase='idle'; setTimer(0,''); setStatus('Live aid (timer off)'); live(); }
   else if(b.dataset.t==='off'&&phase==='idle') setStatus('Live aid (timer off)');
-  else if(b.dataset.t==='on'&&phase==='idle') setStatus('blah, blah, blah'); });
+  else if(b.dataset.t==='on'&&phase==='idle') setStatus('Ready when you are.'); });
 
 // ---------- settings ----------
 const SETIDS={order:'sOrder',reps:'sReps',speed:'sSpeed',auto:'sAuto',anim:'sAnim',tshow:'sTshow',look:'sLook',insp:'sInsp',delay:'sDelay',now:'sNow',pics:'sPics',cube:'sCube',len:'sLen',wake:'sWake'};
@@ -1962,7 +1979,7 @@ function onState(f){ if(virt) return;
   resyncT=setTimeout(()=>{ const p=Engine.fromFacelets(SDK.getFacelets(),wb); if(p&&!virt&&!Engine.sameState(p,cube)&&phase!=='scrambling'){ for(const c of cube) c.R=p[c.id].R; render(); if(phase!=='solving') live(); } },200);
 }
 function setCross(white){ wb=white; $('cw').setAttribute('aria-pressed',String(white)); $('cy').setAttribute('aria-pressed',String(!white));
-  const f=SDK&&SDK.getFacelets?SDK.getFacelets():SOLVED; cube=Engine.fromFacelets(f,wb)||Engine.solved(scheme()); phase='idle'; build(); showGyro(); live(); setStatus('blah, blah, blah'); }
+  const f=SDK&&SDK.getFacelets?SDK.getFacelets():SOLVED; cube=Engine.fromFacelets(f,wb)||Engine.solved(scheme()); phase='idle'; build(); showGyro(); live(); setStatus('Ready when you are.'); }
 $('cw').onclick=()=>setCross(true); $('cy').onclick=()=>setCross(false);
 $('newscr').onclick=()=>startScramble(false);
 $('mine').onclick=()=>{ leaveVirtual(); scrTok++; scramble=[]; curScr=''; scrNote=''; const f=SDK&&SDK.getFacelets?SDK.getFacelets():null; if(f){ const p=Engine.fromFacelets(f,wb); if(p) cube=p; } render(); toReady(); };
@@ -2045,7 +2062,7 @@ const focusLab=mk('label',{},'<span>Focus mode while solving</span><select id="s
 setPanel.querySelector('.sets').append(focusLab);
 DEFSET.focus='on'; $('sFocus').value=set('focus');
 $('sFocus').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.focus=$('sFocus').value; backupOut(); });
-const solvedBtn=$('solvedBtn'); if(solvedBtn) opts.querySelector('.row').append(solvedBtn);
+const solvedBtn=$('solvedBtn'); if(solvedBtn){ const dv=$('dev'); const row=mk('div',{class:'devrow'}); dv.parentNode.insertBefore(row,dv); row.append(dv,solvedBtn); solvedBtn.textContent='Reset cube'; solvedBtn.title='Solve your cube, then press this if Facet shows it scrambled'; }
 modes.querySelector('#modeSeg [data-m=drill]').hidden=true;
 // bottom tabs
 const TABS=[['solve','Solve'],['train','Train'],['stats','Stats'],['algs','Algs']];
@@ -2073,6 +2090,42 @@ applyTheme(); sysDark.addEventListener('change',applyTheme);
 // keep tabs, theme and focus mode in step with what the trainer is doing
 setInterval(()=>{ applyTheme(); document.body.classList.toggle('focus',set('focus')!=='off'&&phase==='solving');
   if(view==='solve'&&mode==='drill') showView('train'); else if(view==='train'&&mode!=='drill') showView('solve'); },150);
+
+// ---------- Check-your-cube pop-up on first connect, and Reset cube ----------
+{
+const cc=mk('div',{class:'ccheck',hidden:'',role:'dialog','aria-modal':'true','aria-labelledby':'ccT'},
+ `<div class="box"><h2 id="ccT">Check your cube</h2>
+  <p>This is how Facet sees your cube right now. Turn a face and the picture should turn too. If the colours don't match your cube, solve it and press Reset cube.</p>
+  <div class="slot" id="ccSlot"></div>
+  <div class="orient" id="ccOr"></div>
+  <div class="acts"><button class="btn" id="ccReset">Reset cube</button><button class="btn" id="ccCal" hidden>Calibrate gyro</button><button class="btn pri" id="ccOk">Looks right</button></div></div>`);
+document.body.append(cc);
+const stageEl=$('stage'); let home=null, orT=0;
+function orientText(){
+  if(!gyroM) return (SDK.getDevice&&SDK.getDevice().hasGyro)?'Waiting for the gyro…':'This cube has no gyro, so the picture keeps a fixed view: white on the bottom, green in front.';
+  return 'The picture shows the way Facet thinks you\'re holding the cube. Rotate it and the picture should follow. If it\'s off, hold white on top and green in front, then press Calibrate gyro.'; }
+function openCheck(){ if(!cc.hidden) return; home={p:stageEl.parentNode,n:stageEl.nextSibling}; $('ccSlot').append(stageEl); cc.hidden=false;
+  $('ccCal').hidden=!(gyroSeen||(SDK.getDevice&&SDK.getDevice().hasGyro));
+  const tick=()=>{ $('ccOr').textContent=orientText(); $('ccCal').hidden=!(gyroSeen||(SDK.getDevice&&SDK.getDevice().hasGyro)); };
+  tick(); clearInterval(orT); orT=setInterval(tick,400); try{render();}catch(e){} $('ccOk').focus(); }
+function closeCheck(){ if(cc.hidden) return; cc.hidden=true; clearInterval(orT); if(home) home.p.insertBefore(stageEl,home.n); try{render();}catch(e){}
+  const d=SDK.getDevice&&SDK.getDevice(); const id=d&&(d.mac||d.deviceName); if(id){ try{ const k='facet.checked'; const m=JSON.parse(localStorage.getItem(k)||'{}'); m[id]=1; localStorage.setItem(k,JSON.stringify(m)); }catch(e){} } }
+$('ccOk').onclick=closeCheck;
+cc.addEventListener('click',e=>{ if(e.target===cc) closeCheck(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeCheck(); });
+$('ccReset').onclick=()=>$('solvedBtn').click();
+$('ccCal').onclick=()=>$('cal').click();
+window.facetCheckCube=openCheck;
+if(SDK&&SDK.onDeviceChange){ let was=false; SDK.onDeviceChange(d=>{ const now=!!d.connected;
+  if(now&&!was) setTimeout(()=>{ const c=SDK.getDevice(); if(!c.connected) return; let seen=false;
+      try{ const m=JSON.parse(localStorage.getItem('facet.checked')||'{}'); seen=!!(m[c.mac]||m[c.deviceName]); }catch(e){}
+      if(!seen) openCheck(); },700);
+  if(!now) closeCheck(); was=now; }); }
+// a way back to the pop-up from Settings
+const ckLab=mk('label',{},'<span>Cube check</span><button class="btn" type="button" id="ccOpen">Check cube orientation</button>');
+setPanel.querySelector('.sets').append(ckLab); $('ccOpen').onclick=()=>{ if(SDK.getDevice().connected){ showView&&showView('solve'); openCheck(); } else setStatus('Connect your cube first.'); };
+}
+
 showView(mode==='drill'?'train':'solve');
 }
 

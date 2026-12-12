@@ -2,6 +2,11 @@
 
 Facet is the phone app version of Case Spotter, a smart-cube timer and trainer. Newest changes first.
 
+## 1.13 (12 Dec 2026)
+- Check your cube: the first time you connect a cube, a pop-up shows the cube as Facet sees it. Turn a face and the picture turns with it; on a cube with a gyro it also follows how you're holding it, with a Calibrate gyro button.
+- Reset cube is in that pop-up, and it now sits right next to the cube's name and battery at the top whenever a cube is connected (it used to be hidden under "Timer, hints and cube").
+- You can bring the pop-up back any time from Settings: Check cube orientation.
+
 ## 1.12.1 (11 Dec 2026)
 - Updates auto sync to phonee app now loads the newest version whenever you're online, and checks for updates each time you come back to it. Offline it still opens the last saved copy.
 
