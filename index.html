@@ -330,6 +330,14 @@ select option:disabled{color:#888}
 </style>
 <style>#stMode{font:inherit;font-weight:600;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px 6px;margin-left:2px}</style>
 <style>.histh{margin:0 0 6px;font-size:15px;font-weight:600}.histh .sub{font-weight:400}#hist tr[data-i]{cursor:pointer}</style>
+<style>
+#rsteps .step{cursor:pointer;border-radius:10px;transition:background .15s}
+#rsteps .step.sel{background:color-mix(in srgb,var(--acc) 12%,transparent);outline:1px solid color-mix(in srgb,var(--acc) 45%,transparent)}
+.pdbtn{margin-left:8px;min-height:28px!important;padding:0 10px!important;font-size:12px!important}
+.pd{margin:8px 0 4px;padding:10px 12px;border-radius:10px;background:var(--panel2)}
+.pd .pdalg{font-size:18px;letter-spacing:.02em}
+.pd .tg-g{color:var(--grn)}.pd .tg-h{color:var(--amb)}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1354,9 +1362,9 @@ function applyLooks(){ const st=data.settings||{};
 // Want to change it? Tweak PARTY below (colours, how many bits, how far they fly, how long it lasts),
 // or swap out the whole celebrate() function for your own thing. It gets called once per clean case.
 const PARTY={ colours:['#5DB08A','#9A88D4','#F2C14E','#6CB4EE'], count:12, spread:105, duration:850, glow:'#5DB08A' };
-function celebrate(){
+function celebrate(on){
   if((data.settings||{}).party==='off') return;
-  const stage=$('stage'); if(!stage) return; const r=stage.getBoundingClientRect(); if(!r.width) return;
+  const stage=on||$('stage'); if(!stage) return; const r=stage.getBoundingClientRect(); if(!r.width) return;
   // the glow: the cube lights up green for a moment
   stage.animate([{filter:'drop-shadow(0 0 0 transparent)'},{filter:`drop-shadow(0 0 22px ${PARTY.glow})`,offset:0.3},{filter:'drop-shadow(0 0 0 transparent)'}],{duration:900,easing:'ease-out'});
   if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // reduced motion: just the glow, no flying bits
@@ -1772,7 +1780,7 @@ function solveMove(m,raw){
   if(level(cube)>=TARGET[modeKey()]) finish(now-t0);
 }
 let pen='';
-function finish(t){ phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Went over 15s of inspection, so that\'s a '+pen+'.':''));
+function finish(t){ pd=null; phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Went over 15s of inspection, so that\'s a '+pen+'.':''));
   const rec=buildRecon(); const d=new Date(); const pad=n=>String(n).padStart(2,'0');
   const solve={t:Math.round(t),pen,mode:modeKey(),d:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,scr:curScr,rows:rec.rows,gyro:solveGyro,rots:rec.rots,n:rec.n,
     sess:data.cur, mv:log.map(e=>e.m.label).join(' '), ts:log.map(e=>Math.round(e.t)), st:Engine.toFacelets(startState,wb), wb, or:solveGyro?log.map(e=>e.o==null?-1:e.o):null, gy:solveGyro&&gyLog.length?gyLog.slice():null,
@@ -1958,6 +1966,7 @@ function drawRK(sv){ const f=flowOf(sv);
 function drawRActs(){ const sv=rp.sv;
   $('racts').innerHTML=`<button class="btn sm ${sv.pen==='+2'?'on':''}" data-r="+2" aria-pressed="${sv.pen==='+2'}">+2</button><button class="btn sm ${sv.pen==='DNF'?'on':''}" data-r="DNF" aria-pressed="${sv.pen==='DNF'}">DNF</button><button class="btn sm" data-r="del" style="color:var(--red)">${rp.del?'Tap again to delete':'Delete'}</button><button class="btn sm" data-r="close" style="margin-left:auto">Close</button>`; }
 function closeRecon(){ rpStop(); rp.sv=null; rp.states=null; $('recon').hidden=true; }
+var pd=null;   // the quick post-solve drill, when one is open
 function showRecon(sv){
   rpStop(); Object.assign(rp,{sv,states:null,moves:[],i:0,T:0,total:0,del:false});
   const rows=sv.rows||[], maxPause=Math.max(0,...rows.filter(r=>r.L>1).map(r=>r.pause));
@@ -1966,7 +1975,7 @@ function showRecon(sv){
   $('rscr').innerHTML=sv.scr?`<code>${esc(sv.scr)}</code><button class="btn sm" id="rcopy">Copy</button><button class="btn sm pri" id="ruse">Use this scramble</button>`:'<span class="sub">No scramble saved for this one, you scrambled it yourself.</span>';
   const f2lRows=rows.filter(r=>r.L>=2&&r.L<=5&&r.name!=='Already solved'), f2lT=f2lRows.reduce((a,r)=>a+r.time,0), f2lN=f2lRows.reduce((a,r)=>a+r.n,0), firstF=rows.findIndex(r=>r.L===2);
   $('rsteps').innerHTML=rows.map((r,k)=>{ const exec=r.time-r.pause, tps=exec>0&&r.n?r.n/(exec/1000):0, pre=r.name==='Already solved';
-    return (k===firstF&&f2lRows.length?`<div class="sgrp">F2L <span class="sub">[${(f2lT/1000).toFixed(2)}] · ${f2lN} turns · ${f2lRows.length} pair${f2lRows.length===1?'':'s'}</span></div>`:'')+`<div class="step${r.L>=2&&r.L<=5?' ind':''}" data-k="${k}"><div class="sh"><span class="dotc" style="background:${STCOL[r.L-1]}"></span>${esc(STAGES[r.L-1][1])} <span class="sub">[${(r.time/1000).toFixed(2)}]</span>${pre?'<span class="bd">already solved</span>':r.L>1&&r.name?`<span class="bd">${r.cols?sw(r.cols)+' ':''}${esc(r.name)}</span>`:''}</div>${r.mv?`<div class="mv">${fmtStr(r.mv)}</div>`:''}${pre?'':`<div class="sm">${r.n} turn${r.n===1?'':'s'}${r.rots?', '+r.rots+' rot':''}${r.L>1?` · <span class="${r.pause===maxPause&&r.pause>300?'pause-hi':''}">pause ${(r.pause/1000).toFixed(2)}s</span>`:''}${tps?` · ${tps.toFixed(1)} TPS`:''}</div>`}</div>`; }).join('');
+    return (k===firstF&&f2lRows.length?`<div class="sgrp">F2L <span class="sub">[${(f2lT/1000).toFixed(2)}] · ${f2lN} turns · ${f2lRows.length} pair${f2lRows.length===1?'':'s'}</span></div>`:'')+`<div class="step${r.L>=2&&r.L<=5?' ind':''}" data-k="${k}"><div class="sh"><span class="dotc" style="background:${STCOL[r.L-1]}"></span>${esc(STAGES[r.L-1][1])} <span class="sub">[${(r.time/1000).toFixed(2)}]</span>${pre?'<span class="bd">already solved</span>':r.L>1&&r.name?`<span class="bd">${r.cols?sw(r.cols)+' ':''}${esc(r.name)}</span>`:''}${!pre&&r.key&&algKeyFor(r.key)?`<button class="btn sm pdbtn" data-pd="${k}">${pd&&pd.k===k?'Hide alg':'Show alg'}</button>`:''}</div>${pd&&pd.k===k?'<div class="pd" id="pdBox"></div>':''}${r.mv?`<div class="mv">${fmtStr(r.mv)}</div>`:''}${pre?'':`<div class="sm">${r.n} turn${r.n===1?'':'s'}${r.rots?', '+r.rots+' rot':''}${r.L>1?` · <span class="${r.pause===maxPause&&r.pause>300?'pause-hi':''}">pause ${(r.pause/1000).toFixed(2)}s</span>`:''}${tps?` · ${tps.toFixed(1)} TPS`:''}</div>`}</div>`; }).join('');
   $('rotnote').textContent=sv.gyro?'Gyro on: moves are shown as you did them, with your rotations (x, y, z).':'Without a gyro the app can\'t see rotations, so a pair solved at the back shows up as B or L moves.';
   const start=sv.mv!=null&&sv.st&&sv.ts?Engine.fromFacelets(sv.st,sv.wb!==false):null;
   $('rplay').hidden=!start;
@@ -2005,7 +2014,23 @@ $('rctl').addEventListener('click',e=>{ const b=e.target.closest('[data-p]'); if
   if(a==='play') return rpPlay(); rpStop();
   if(a==='start') rpSeek(0); else if(a==='end') rpSeek(rp.moves.length); else if(a==='prev') rpSeek(rp.i-1); else if(a==='next') rpSeek(rp.i+1); });
 $('rspeed').onchange=e=>{ rp.speed=+e.target.value; };
+// ---------- quick drill from a solve: Show alg on a case, do it on your cube as many times as you like ----------
+// Nothing here is saved. Moves go green as you do them; when the alg's done it celebrates and starts again.
+function pdOpen(k){ const r=rp.sv.rows[k], ak=r&&algKeyFor(r.key), a=ak&&data.algs[ak]; if(!a) return;
+  pd={k,alg:a.alg,n:0,T:tkNew(a.alg,cube)}; redrawSteps(); pdDraw(); }
+function pdClose(){ if(!pd) return; pd=null; redrawSteps(); if(phase==='scrambling') startScramble(false); }
+function pdDraw(){ const el=document.getElementById('pdBox'); if(!el||!pd) return;
+  el.innerHTML=`<div class="mv pdalg">${pd.T?tkHTML(pd.T):esc(pd.alg)}</div><div class="sm">${pd.n?`Done ${pd.n}× · `:''}Do it on your cube, any angle. Just practice, nothing's saved.</div>`; }
+function pdMove(m){ if(!pd||!pd.T) return; tkStep(pd.T); const last=pd.T.best.st.length-1;
+  if(!pd.T.off&&pd.T.k>=last){ pd.n++; pdDraw(); try{ celebrate(document.getElementById('pdBox')); }catch(e){}
+    setTimeout(()=>{ if(pd){ pd.T=tkNew(pd.alg,cube); pdDraw(); } },650); }
+  else pdDraw(); }
+function redrawSteps(){ const sel=document.querySelector('#rsteps .step.sel'), k=sel?+sel.dataset.k:null; try{ showRecon(rp.sv,true); }catch(e){}
+  if(k!=null){ const el=document.querySelector(`#rsteps .step[data-k="${k}"]`); if(el) el.classList.add('sel'); } }
+$('rsteps').addEventListener('click',e=>{ const b=e.target.closest('[data-pd]'); if(b){ e.stopPropagation(); const k=+b.dataset.pd; if(pd&&pd.k===k) pdClose(); else pdOpen(k);
+    const el=document.querySelector(`#rsteps .step[data-k="${k}"]`); if(el){ document.querySelectorAll('#rsteps .step.sel').forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); } return; } });
 $('rsteps').addEventListener('click',e=>{ const st=e.target.closest('.step'); if(!st||!rp.states) return; const r=rp.sv.rows[+st.dataset.k];
+  document.querySelectorAll('#rsteps .step.sel').forEach(x=>x.classList.remove('sel')); st.classList.add('sel');
   if(r&&r.i0!=null&&r.i0>=0){ rpStop(); rpSeek(r.i0); } });
 $('racts').addEventListener('click',e=>{ const b=e.target.closest('[data-r]'); if(!b||!rp.sv) return; const a=b.dataset.r, sv=rp.sv;
   if(a==='+2'||a==='DNF'){ sv.pen=sv.pen===a?'':a; rp.del=false; drawRK(sv); drawRActs(); stats(); backupOut(); }
@@ -2250,6 +2275,7 @@ $('setBtn').onclick=()=>{ const p=$('setPanel'); p.hidden=!p.hidden; $('setBtn')
 // ---------- events ----------
 function onMove(face,prime){ lastMoveAt=performance.now();
   if(smartOn()&&phase!=='ready'&&phase!=='solving'){ const dm=virt?vmap(toFrame(face,prime),vrotPref()):toFrame(face,prime), g=gestureOf(dm.face,dm.q); if(g&&GEST[g]) setTimeout(()=>smartAct(GEST[g]),0); }
+  if(pd&&phase!=='ready'&&phase!=='solving'){ const pm=toFrame(face,prime); Engine.apply(cube,pm); anim(pm); pdMove(pm); return; }
   if(phase==='scrambling') return scrambleMove(face,prime);
   const m=toFrame(face,prime);
   if(phase==='ready'||phase==='solving') return solveMove(m,[face,prime]);
