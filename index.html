@@ -1744,7 +1744,7 @@ function scrambleMove(rawFace,prime){
     else offStack.push({face:rawFace,q:prime?-1:1}); }
   anim(m);
   if(scrIdx===scramble.length){ toReady(); return; }
-  updateSticky(); live(); drawScr();
+  updateSticky(); live(); try{ htrMove(); }catch(e){} drawScr();
 }
 let inspMs=null;
 function toReady(){ if(scramble.length&&mode!=='drill'&&gyroSeen&&(data.settings||{}).autocal!=='off'){ try{ SDK.calibrateGyro(); }catch(e){} }
@@ -1770,7 +1770,7 @@ function solveMove(m,raw){
   if(level(cube)>=TARGET[modeKey()]) finish(now-t0);
 }
 let pen='';
-function finish(t){ phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Went over 15s of inspection, so that\'s a '+pen:''));
+function finish(t){ phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Went over 15s of inspection, so that\'s a '+pen+'.':''));
   const rec=buildRecon(); const d=new Date(); const pad=n=>String(n).padStart(2,'0');
   const solve={t:Math.round(t),pen,mode:modeKey(),d:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,scr:curScr,rows:rec.rows,gyro:solveGyro,rots:rec.rots,n:rec.n,
     sess:data.cur, mv:log.map(e=>e.m.label).join(' '), ts:log.map(e=>Math.round(e.t)), st:Engine.toFacelets(startState,wb), wb, or:solveGyro?log.map(e=>e.o==null?-1:e.o):null, gy:solveGyro&&gyLog.length?gyLog.slice():null,

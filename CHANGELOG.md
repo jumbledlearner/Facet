@@ -16,7 +16,7 @@
 - The 3D cube now faces you straight on, so green is clearly the front. Before, it was angled with the corner pointing at you, so green and red looked equally "in front". The old corner view and front on views showing a bit of the right or left side are in Settings under Cube view.
 - Inspection is now off by default, so the timer starts on your first turn. You can turn the 15 seconds back on in Settings.
 - Fixed an issue with 2-look OLL and PLL where the case recognition and alg hint wouldn't update after the first alg. It'll now recognise the new case as soon as you've done it.
-- Added the move tracker from training to Solve. Moves turn green as you do them and it'll account for any U turns needed to line up the case. If you deviate from the alg it goes back to plain text.
+- Added the move tracker from training to Solve. Moves turn green as you do them and it'll account for any U turns needed to line up the case. If you deviate from the alg it goes back to plain text. Works between solves too, while the next scramble's waiting.
 - Fixed virtual cube drills when holding your cube a different way up. It'll now work out how you're holding it from your first couple of turns, so R no longer shows up as L and every move as a wrong turn.
 - It remembers how you held it last time, and the R×4 / L×4 / D×4 gestures follow it too.
 - Made the drill screen much more compact. During a case you only see the case name, the moves, a bigger cube and a small timer.
