@@ -1245,7 +1245,8 @@ function smartQueue(st){ const now=Date.now();
   return [...due,...active,...fresh.slice(0,slots),...practice,...fresh.slice(slots)]; }
 function beginAttempt(ak){ const ck=caseOfKey(ak), c=(data.cs||{})[ck], stg=c&&c.stage||'new';
   const m=stg==='new'?'show':stg==='check'&&(c.due||0)>Date.now()?'practice':stg;
-  smartAtt={ck,ak,mode:m,memory:!(m==='show'||m==='learn'),peek:false}; smartProg=0; drawSmart(); }
+  smartAtt={ck,ak,mode:m,memory:forceMem||!(m==='show'||m==='learn'),peek:false}; forceMem=false; smartProg=0; drawSmart(); }
+let forceMem=false;   // set when you hit Ready or Restart mid-go, so the fresh go starts from memory
 const fmtDur=ms=>ms<3600e3?Math.round(ms/60e3)+' minutes':ms<86400e3?Math.round(ms/3600e3)+' hour'+(ms<7200e3?'':'s'):Math.round(ms/86400e3)+' day'+(ms<2*86400e3?'':'s');
 // ---------- celebration ----------
 // A little burst of confetti from the cube when you nail a case.
@@ -1331,6 +1332,8 @@ function trackHTML(){ const t=trk.best, k=trk.k; let cur=-1;
 function drawTrack(){ const a=$('smAlg'); if(a&&trk&&smartAtt&&(!smartAtt.memory||smartAtt.peek)) a.innerHTML=trackHTML();
   const u=$('smUndo'); if(!u) return; clearTimeout(undoT);
   if(trk&&trk.off.length) undoT=setTimeout(()=>{ if(trk&&trk.off.length) u.innerHTML=`<span class="undo">Wrong turn. To undo: ${esc(trk.off.slice().reverse().map(m=>lab(m.face,-m.q)).join(' '))}</span>`; },300);
+  else if(trk&&virt&&phase==='solving'&&trk.k>=trk.best.st.length-1&&level(cube)<TARGET[modeKey()]) undoT=setTimeout(()=>{ const tgt=TARGET[modeKey()], auf=[1,2,-1].some(q=>{ const c=Engine.clone(cube); Engine.apply(c,{face:'U',q}); return level(c)>=tgt; });
+      u.innerHTML=auf?'<span class="sub">Nearly there, just turn the top to line it up.</span>':`<span class="undo">That's all the moves, but it's not solved yet. It probably needed a U turn first. Tap Restart case to have another go.</span>`; },500);
   else u.innerHTML=''; }
 // trackers for the alg hints in Solve, so moves go green as you do them
 function tkNew(alg,S0){ let toks; try{ toks=Engine.parse(alg); }catch(e){ return null; } if(!toks.length) return null;
@@ -1383,10 +1386,11 @@ function drawSmart(){ const el=$('smart'); if(!smartOn()){ el.hidden=true; retur
       <p class="sub" style="margin:4px 0 0">${att.mode==='show'?'First time seeing this one, so just follow the moves. Already know it? Hit Ready and do it from memory.':att.mode==='learn'&&!att.memory?'Once you think you\'ve got it, hit Ready and try it from memory.':''}</p>
       <p class="sub sm-rep" style="margin:4px 0 0">${set('hold')==='on'?'Staying on this one until you tap Next case.':`Go ${Math.min((drillCur?drillCur.done:0)+1,reps())} of ${reps()} on this case.`}</p>
       ${smartMsg?`<p class="sm-msg">${esc(smartMsg)}</p>`:''}
-      <div class="sm-btns"><button class="btn sm" data-sm="skip">Next case<span class="k">L×4</span></button><button class="btn sm" data-sm="hold" aria-pressed="${set('hold')==='on'}">${set('hold')==='on'?'Staying on this case':'Stay on this case'}</button>${!att.memory?'<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>':att.peek?'':'<button class="btn sm" data-sm="peek">Show the alg</button>'}<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button></div></div>`; }
+      <div class="sm-btns"><button class="btn sm" data-sm="skip">Next case<span class="k">L×4</span></button><button class="btn sm" data-sm="hold" aria-pressed="${set('hold')==='on'}">${set('hold')==='on'?'Staying on this case':'Stay on this case'}</button>${!att.memory?'<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>':att.peek?'':'<button class="btn sm" data-sm="peek">Show the alg</button>'}${virt?'<button class="btn sm" data-sm="restart">Restart case<span class="k">D×4</span></button>':'<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button>'}</div></div>`; }
   el.innerHTML=`<div class="sm-grid">${left||'<div></div>'}${mid}<details class="sm-next"${att?'':' open'}><summary class="sub">Up next (${q.length})</summary><ol class="sm-q">${q.map(x=>`<li${att&&x.k===att.ck?' class="cur"':''}><span class="dotc" style="background:${TAGC[x.tag]}"></span><span class="n">${esc(caseTitle(x.k,data.algs[algKeyFor(x.k)]))}</span><span class="t" style="color:${TAGC[x.tag]}">${TAGN[x.tag]}</span></li>`).join('')}</ol></details></div>`; }
-function smartAct(a){ if(!smartOn()) return;
-  if(a==='ready'){ if(smartAtt&&!smartAtt.memory&&phase!=='solving'){ smartAtt.memory=true; drawSmart(); live(); } }
+function smartAct(a){ if(!smartOn()) return; if(a==='reset'&&virt) a='restart';
+  if(a==='ready'){ if(smartAtt&&!smartAtt.memory){ if(phase==='solving'&&virt){ forceMem=true; pendingCase=smartAtt.ak; startScramble(false); } else if(phase!=='solving'){ smartAtt.memory=true; drawSmart(); live(); } } }
+  else if(a==='restart'){ if(smartAtt){ forceMem=smartAtt.memory&&!smartAtt.peek; pendingCase=smartAtt.ak; startScramble(false); } }
   else if(a==='peek'){ if(smartAtt){ smartAtt.peek=true; drawSmart(); } }
   else if(a==='skip'){ if(smartAtt) skipK=smartAtt.ck; if(drillCur) drillCur.done=99; startScramble(false); }
   else if(a==='hold'){ data.settings=data.settings||{}; data.settings.hold=set('hold')==='on'?'off':'on'; if(set('hold')==='off'&&drillCur) drillCur.done=Math.max(drillCur.done,0); try{ drawSetupSeg(); }catch(e){} drawSmart(); backupOut(); }
@@ -1544,10 +1548,15 @@ let scrTok=0;
 const setupMode=()=>set('setup')==='scr'?'scr':'virt';
 let virt=false;
 function leaveVirtual(){ if(!virt) return; virt=false; const f=SDK&&SDK.getFacelets?SDK.getFacelets():null, p=f&&Engine.fromFacelets(f,wb); if(p){ cube=p; render(); } }
-function caseMoves(a,st){ const inv=Trainer.faceTurns(Engine.invert(Engine.parse(a.alg))), U=()=>Trainer.mv('U',[1,2,-1][Math.random()*3|0]);
+// Should the virtual case come up turned by a random U, or exactly like its picture?
+// Default: like the picture while you're learning it (Show / Learn), turned at random once you know it (Drill / Check),
+// so you get used to spotting it from any side.
+function randomAuf(){ const v=(data.settings||{}).vauf||'learned'; if(v==='always') return true; if(v==='never') return false;
+  return !!(smartOn()&&smartAtt&&!['show','learn'].includes(smartAtt.mode)); }
+function caseMoves(a,st){ const inv=Trainer.faceTurns(Engine.invert(Engine.parse(a.alg))), U=()=>Trainer.mv('U',[1,2,-1][Math.random()*3|0]), turn=randomAuf();
   const ll=n=>{ const pool=st==='oll'?Object.values(Analysis.NAMED).filter(([,x])=>/-perm$/.test(x)).map(([q])=>q):["R U R' U R U2 R'","R U2 R' U' R U' R'","R U R' U' R' F R2 U' R' U' R U R' F'","R U R' F' R U R' U' R' F R2 U' R'"];
     let out=[]; for(let i=0;i<n;i++) out=out.concat([U()],Trainer.faceTurns(Engine.parse(pool[Math.random()*pool.length|0]))); return out; };
-  return Trainer.merge((st==='pll'?[U()]:ll(2)).concat(inv,[U()])); }
+  return Trainer.merge((st==='pll'?(turn?[U()]:[]):ll(2)).concat(inv,turn?[U()]:[])); }
 function startVirtual(auto){ const st=drill, list=Object.entries(data.algs).filter(([,a])=>a.stage===st);
   if(!list.length){ showScr(`<span class="msg">No ${st.toUpperCase()} algs yet. Add a few under Algs first.</span>`); return; }
   const ak=pendingCase&&data.algs[pendingCase]?pendingCase:pickCase(st,list); pendingCase=null; beginAttempt(ak);
@@ -2220,6 +2229,10 @@ if(SDK&&SDK.onDeviceChange){ let was=false; SDK.onDeviceChange(d=>{ const now=!!
       try{ const m=JSON.parse(localStorage.getItem('facet.checked')||'{}'); seen=!!(m[c.mac]||m[c.deviceName]); }catch(e){}
       if(!seen) openCheck(); },700);
   if(!now) closeCheck(); was=now; }); }
+// random U turn on virtual cases
+const aufLab=mk('label',{},'<span>Virtual cube cases</span><select id="sVauf"><option value="learned">Like the picture while learning, any angle once learned</option><option value="never">Always like the picture</option><option value="always">Always at a random angle</option></select>');
+setPanel.querySelector('.sets').append(aufLab); $('sVauf').value=(data.settings||{}).vauf||'learned';
+$('sVauf').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.vauf=$('sVauf').value; backupOut(); });
 // confetti on/off
 const partyLab=mk('label',{},'<span>Confetti when you nail a case</span><select id="sParty"><option value="on">On</option><option value="off">Off</option></select>');
 setPanel.querySelector('.sets').append(partyLab); $('sParty').value=(data.settings||{}).party==='off'?'off':'on';

@@ -1,6 +1,12 @@
 # Facet patch notes
 
 
+## 1.17 (12 Dec 2026)
+- Virtual cube cases now show up exactly like their picture while you're learning them, so no surprise U turn needed. Once you've learned a case it shows up at a random angle so you get used to spotting it from any side. You can change this in Settings.
+- Ready now works mid-go too. It restarts the case so you can do it from memory, with a Show the alg button if you get stuck.
+- Added a Restart case button for Virtual cube drills (D×4 does the same).
+- If you finish all the moves but the case isn't solved, it'll now tell you why instead of just sitting there.
+
 ## 1.16 (12 Dec 2026)
 - Fixed virtual cube drills sometimes showing every move green but leaving the case unsolved (like doing a U-perm from the wrong side). It also stops second-guessing how you're holding the cube once you're a few moves in.
 - Added a little celebration when you get a case right. The cube glows green with a small sprinkle of confetti. Can be turned off in Settings.
