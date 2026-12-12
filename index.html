@@ -329,6 +329,7 @@ body[data-accent=green]{--acc:#6CC08A;--blue:#3E8E5C}
 select option:disabled{color:#888}
 </style>
 <style>#stMode{font:inherit;font-weight:600;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px 6px;margin-left:2px}</style>
+<style>.histh{margin:0 0 6px;font-size:15px;font-weight:600}.histh .sub{font-weight:400}#hist tr[data-i]{cursor:pointer}</style>
 </head>
 <body>
 <div class="wrap">
@@ -436,7 +437,7 @@ select option:disabled{color:#888}
     <div class="legend" id="trend"></div>
     <div class="two">
       <div><table><thead><tr><th>Stage (last 12 solves)</th><th class="n">Avg time</th><th class="n" title="Recognition and lookahead: the gap before the first turn of each stage (for F2L in total, all four gaps added up)">Avg pause</th></tr></thead><tbody id="stagestats"></tbody></table></div>
-      <div><table class="hist"><thead><tr><th>#</th><th>When</th><th class="n">Time</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
+      <div><h4 class="histh">Your solves <span class="sub">· tap one to watch its replay</span></h4><table class="hist"><thead><tr><th>#</th><th>When</th><th class="n">Time</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
     </div>
     <p class="note">Stats are for whichever session and mode you're in. Tap a solve, or a dot on the chart, to see its breakdown and replay.</p>
   </section>
@@ -1748,7 +1749,7 @@ function scrambleMove(rawFace,prime){
   updateSticky(); live(); try{ htrMove(); }catch(e){} drawScr();
 }
 let inspMs=null;
-function toReady(){ if(scramble.length&&mode!=='drill'&&gyroSeen&&(data.settings||{}).autocal!=='off'){ try{ SDK.calibrateGyro(); }catch(e){} }
+function toReady(){ if(scramble.length&&mode!=='drill'&&gyroSeen&&(data.settings||{}).autocal==='on'){ try{ SDK.calibrateGyro(); }catch(e){} }
   resetSticky(); helpLv=new Set(); clearTimeout(setupT); if(smartOn()&&smartAtt&&data.algs[smartAtt.ak]) trackStart(data.algs[smartAtt.ak].alg,cube); else trk=null; if(set('timer')==='off'){ phase='idle'; setTimer(0,''); showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}No timer, just the case and your algs following along as you solve.${scrNote?' '+esc(scrNote):''}</span>`); setStatus('Live aid (timer off)'); bLevel=-1; live(); return; }
   phase='ready'; inspStart=performance.now(); const on=set('insp')!=='off';
   showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}${on?'Inspection time. The':'The'} timer starts on your first turn.${scrNote?' '+esc(scrNote):''}</span>`); setStatus(on?'Inspection':'Ready: start turning'); if(!on) setTimer(0,''); live(); tick(); }
@@ -2427,8 +2428,8 @@ const vwLab=mk('label',{},'<span>Cube view</span><select id="sView"><option valu
 setPanel.querySelector('.sets').append(vwLab); $('sView').value=(data.settings||{}).view||'flat';
 $('sView').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.view=$('sView').value; showGyro(); try{ $('rcube').style.transform=viewBase(); }catch(e){} backupOut(); });
 // auto gyro calibration
-const acLab=mk('label',{},'<span>Recalibrate the gyro after each scramble</span><select id="sAutocal"><option value="on">On</option><option value="off">Off</option></select>');
-setPanel.querySelector('.sets').append(acLab); $('sAutocal').value=(data.settings||{}).autocal==='off'?'off':'on';
+const acLab=mk('label',{},'<span>Recalibrate the gyro after each scramble</span><select id="sAutocal"><option value="off">Off</option><option value="on">On</option></select>');
+setPanel.querySelector('.sets').append(acLab); $('sAutocal').value=(data.settings||{}).autocal==='on'?'on':'off';
 $('sAutocal').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.autocal=$('sAutocal').value; backupOut(); });
 // confetti on/off
 const partyLab=mk('label',{},'<span>Confetti when you nail a case</span><select id="sParty"><option value="on">On</option><option value="off">Off</option></select>');

@@ -12,7 +12,8 @@
 - Moved the Reset cube button next to the cube name and battery so you don't have to go looking for it.
 - You can check your cube orientation again at any point from Settings.
 - Fixed solves sometimes not finishing (timer kept going even though the cube was solved). A late reading of the cube's state could sneak in mid-solve and throw the app's copy of the cube out of step.
-- The gyro now recalibrates itself after every scramble, since you're holding white on top and green in front at that point. Should stop it drifting so red ends up looking like the front. Can be turned off in Settings.
+- The gyro remembers its calibration for each cube now, so you only need to calibrate once instead of after every reconnect. There's also an option in Settings to recalibrate after every scramble (off by default).
+- Your solves list in Stats is easier to spot, with a heading, and tapping one opens its replay.
 - Replays now show the cube turning smoothly the way you were holding it, if your cube has a gyro, and each turn animates as it plays instead of jumping.
 - The 3D cube now faces you straight on, so green is clearly the front. Before, it was angled with the corner pointing at you, so green and red looked equally "in front". The old corner view and front on views showing a bit of the right or left side are in Settings under Cube view.
 - Inspection is now off by default, so the timer starts on your first turn. You can turn the 15 seconds back on in Settings.

@@ -37,6 +37,7 @@
       document.getElementById('macCancel').onclick=()=>{ box.hidden=true; res(null); };
     });
   }
+  function loadCal(id){ try{ const v=JSON.parse(localStorage.getItem('cs.cal.'+id)||'null'); return v&&typeof v.w==='number'?v:null; }catch(e){ return null; } }
   function forgetMacs(){ try{ Object.keys(localStorage).filter(k=>k.startsWith('cs.mac.')).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
 
   function dropConn(){ try{ sub&&sub.unsubscribe(); }catch(e){} sub=null; conn=null; clearTimeout(reqT); }
@@ -45,7 +46,7 @@
     const lib=await loadLib();
     if(conn) disconnect();
     const c=await lib.connectGanCube(askMac);
-    conn=c; quat=null; cal=null;
+    conn=c; quat=null; cal=loadCal(c.deviceMAC||c.deviceName);   // remember the last calibration for this cube
     setDevice({connected:true, hasGyro:false, battery:undefined, deviceName:(c.deviceName||'GAN cube'), mac:c.deviceMAC||''});
     sub=c.events$.subscribe(ev=>{
       if(conn!==c) return;
@@ -67,7 +68,7 @@
     version:'app', SOLVED_FACELETS:SOLVED, FACES:'URFDLB',
     onReady:on('ready'), onMove:on('move'), onGyro:on('gyro'), onStateChange:on('state'), onDeviceChange:on('dev'),
     getDevice:()=>device, getFacelets:()=>facelets, getQuaternion:()=>quat&&rel(quat), isSolved:()=>facelets===SOLVED,
-    calibrateGyro:()=>{ if(quat) cal=quat; },
+    calibrateGyro:()=>{ if(quat){ cal=quat; try{ localStorage.setItem('cs.cal.'+(device.mac||device.deviceName),JSON.stringify(cal)); }catch(e){} } },
     // app-only extras
     connect, disconnect, preload:()=>loadLib().then(()=>true,()=>false), forgetMacs,
     markSolved:async()=>{ if(conn){ await conn.sendCubeCommand({type:'REQUEST_RESET'}); await conn.sendCubeCommand({type:'REQUEST_FACELETS'}); } },
