@@ -1149,7 +1149,7 @@ const Cases = ((E,A) => {
 })(typeof Engine!=='undefined'?Engine:require('./engine.js'), typeof Analysis!=='undefined'?Analysis:require('./analysis.js'));
 if (typeof module!=='undefined') module.exports=Cases;
 
-// My Cube Academy algs. Brackets kept the way they're written on their pages.
+// The built-in algs: standard ones the cubing community shares. Brackets kept as written.
 const CA_ALGS={
 f2l:[
 "U (R U' R')","U (R' F R F')","U' (L' U L)","U' (L F' L' F)","(R U R')","(L' U' L)",
@@ -2111,13 +2111,13 @@ function tipFor(stage,alg,slot,fallback){ const k=stage+'|'+(alg||'')+'|'+(slot|
 const tipLine=txt=>`<div class="tip">${esc(txt)}</div>`;
 const caseName=k=>{ const c=Cases.oll().find(x=>x.key===k)||Cases.pll().find(x=>x.key===k); return c?c.name:null; };
 function caseCard(c){ const a=data.algs[c.key], ed=editKey===c.key;
-  return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a?`<code>${esc(a.alg)}</code>${a.def?' <span class="sub">(Cube Academy)</span>':a.spotted?' <span class="sub">(spotted in your solves)</span>':''}`:'<span class="none">No alg yet</span>'}${a&&a.alts&&a.alts.length?`<span class="alts">${a.alts.map((x,i)=>`<span class="alt"><code>${esc(x)}</code><button class="btn sm" data-alt="${esc(c.key)}" data-i="${i}">Use this</button></span>`).join('')}</span>`:''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a?'Edit':'Add'}</button>${a?`<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case">Drill</button>`:''}</span>`}
+  return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a?`<code>${esc(a.alg)}</code>${a.def?' <span class="sub">(standard alg)</span>':a.spotted?' <span class="sub">(spotted in your solves)</span>':''}`:'<span class="none">No alg yet</span>'}${a&&a.alts&&a.alts.length?`<span class="alts">${a.alts.map((x,i)=>`<span class="alt"><code>${esc(x)}</code><button class="btn sm" data-alt="${esc(c.key)}" data-i="${i}">Use this</button></span>`).join('')}</span>`:''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a?'Edit':'Add'}</button>${a?`<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case">Drill</button>`:''}</span>`}
   ${tipLine(tipFor(algTab,a&&a.alg,null,c.state))}${a?progHTML(c.key):''}
   ${ed?`<div class="ed"><input id="edIn" value="${esc(a?a.alg:'')}" placeholder="Your alg for this case" spellcheck="false" aria-label="Alg for ${esc(c.name)}"><button class="btn sm pri" data-save="${esc(c.key)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button>${a?`<button class="btn sm" data-clear="${esc(c.key)}">Remove</button>`:''}</div>${editErr?`<div class="err">${esc(editErr)}</div>`:''}`:''}</div>`; }
 function drawAlgs(){
   if(algTab==='f2l'){ const pre=RTIPS.f2l; const list=Object.entries(data.algs).filter(([,a])=>a.stage==='f2l').sort((x,y)=>(x[1].slot||'').localeCompare(y[1].slot||'')||x[1].name.localeCompare(y[1].name));
     $('algList').className=''; $('algList').innerHTML=pre+(list.length?'<div class="cases">'+list.map(([k,a])=>{ const ed=editKey===k;
-      return `<div class="cc">${algPic(a)}<p><b>${esc(SLOTNAME[a.slot]||'')} · ${esc(a.name)}</b><code>${esc(a.alg)}</code>${a.def?' <span class="sub">(Cube Academy)</span>':''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(k)}">Edit</button><button class="btn sm" data-setup="${esc(k)}" title="Drill this case">Drill</button></span>`}
+      return `<div class="cc">${algPic(a)}<p><b>${esc(SLOTNAME[a.slot]||'')} · ${esc(a.name)}</b><code>${esc(a.alg)}</code>${a.def?' <span class="sub">(standard alg)</span>':''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(k)}">Edit</button><button class="btn sm" data-setup="${esc(k)}" title="Drill this case">Drill</button></span>`}
       ${tipLine(tipFor('f2l',a.alg,a.slot))}${progHTML(caseOfKey(k))}
       ${ed?`<div class="ed"><input id="edIn" value="${esc(a.alg)}" spellcheck="false" aria-label="Alg"><button class="btn sm pri" data-save="${esc(k)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button><button class="btn sm" data-clear="${esc(k)}">Remove</button></div>${editErr?`<div class="err">${esc(editErr)}</div>`:''}`:''}</div>`; }).join('')+'</div>':'<p class="note">No F2L algs yet. Paste the ones you use in the box above and each one gets matched to its case automatically.</p>');
     const inp=$('edIn'); if(inp){ inp.focus(); inp.addEventListener('keydown',e=>{ if(e.key==='Enter') saveEdit(editKey); if(e.key==='Escape'){ editKey=null; editErr=''; drawAlgs(); } }); }
