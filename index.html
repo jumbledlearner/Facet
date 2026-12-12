@@ -277,9 +277,13 @@ body.focus .smart{border:0;padding:0}
 
 <style>
 .sm-next summary{cursor:pointer;margin-bottom:4px}
+.sm-btns [data-sm=hold][aria-pressed=true]{background:color-mix(in srgb,var(--acc) 22%,var(--panel2));border-color:var(--acc)}
 body.drillc .modes>*:not(#dWrap):not(#modeSeg):not(span),body.drillc #scr.virt,body.drillc #chips,body.drillc #now,body.drillc #hint,body.drillc #mvs,body.drillc #cubenote,body.drillc #status,body.drillc details.opts{display:none!important}
 body.drillc .modes>span{margin-left:0!important}
-body.drillc .smart .sm-case>svg,body.drillc .smart .sm-case .pic,body.drillc .smart .sm-stats,body.drillc .smart .spark,body.drillc .smart .sm-case>*:not(.sm-head){display:none}
+body.drillc .smart .sm-stats,body.drillc .smart .spark,body.drillc .smart .sm-case>.sub{display:none}
+body.drillc .smart .sm-case{flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:12px}
+body.drillc .smart .sm-case>svg,body.drillc .smart .sm-case>.pic{width:58px!important;height:auto!important;flex:none}
+body.drillc .smart .sm-case>.pic svg{width:58px;height:auto}
 body.drillc .smart{padding:12px 14px;margin-bottom:8px}
 body.drillc .smart .sm-grid{display:block}
 body.drillc .smart .sm-head{margin-bottom:6px}
@@ -1243,8 +1247,36 @@ function beginAttempt(ak){ const ck=caseOfKey(ak), c=(data.cs||{})[ck], stg=c&&c
   const m=stg==='new'?'show':stg==='check'&&(c.due||0)>Date.now()?'practice':stg;
   smartAtt={ck,ak,mode:m,memory:!(m==='show'||m==='learn'),peek:false}; smartProg=0; drawSmart(); }
 const fmtDur=ms=>ms<3600e3?Math.round(ms/60e3)+' minutes':ms<86400e3?Math.round(ms/3600e3)+' hour'+(ms<7200e3?'':'s'):Math.round(ms/86400e3)+' day'+(ms<2*86400e3?'':'s');
+// ---------- celebration ----------
+// A little burst of confetti from the cube when you nail a case.
+// Want to change it? Tweak PARTY below (colours, how many bits, how far they fly, how long it lasts),
+// or swap out the whole celebrate() function for your own thing. It gets called once per clean case.
+const PARTY={ colours:['#5DB08A','#9A88D4','#F2C14E','#6CB4EE'], count:12, spread:105, duration:850, glow:'#5DB08A' };
+function celebrate(){
+  if((data.settings||{}).party==='off') return;
+  const stage=$('stage'); if(!stage) return; const r=stage.getBoundingClientRect(); if(!r.width) return;
+  // the glow: the cube lights up green for a moment
+  stage.animate([{filter:'drop-shadow(0 0 0 transparent)'},{filter:`drop-shadow(0 0 22px ${PARTY.glow})`,offset:0.3},{filter:'drop-shadow(0 0 0 transparent)'}],{duration:900,easing:'ease-out'});
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // reduced motion: just the glow, no flying bits
+  const layer=document.createElement('div'); layer.className='party';
+  layer.style.cssText=`position:fixed;left:${r.left+r.width/2}px;top:${r.top+r.height*0.45}px;width:0;height:0;pointer-events:none;z-index:50`;
+  document.body.append(layer);
+  for(let i=0;i<PARTY.count;i++){
+    const bit=document.createElement('i'), a=Math.random()*Math.PI*2, d=PARTY.spread*(0.45+Math.random()*0.55);
+    const dx=Math.cos(a)*d, dy=Math.sin(a)*d*0.7-40, w=5+Math.random()*5;
+    bit.style.cssText=`position:absolute;left:0;top:0;width:${w}px;height:${w*0.6}px;border-radius:2px;background:${PARTY.colours[i%PARTY.colours.length]}`;
+    layer.append(bit);
+    bit.animate([
+      {transform:'translate(-50%,-50%) rotate(0deg)',opacity:1},
+      {transform:`translate(${dx}px,${dy}px) rotate(${Math.random()*360}deg)`,opacity:1,offset:0.55},
+      {transform:`translate(${dx*1.1}px,${dy+70}px) rotate(${Math.random()*720}deg)`,opacity:0}
+    ],{duration:PARTY.duration*(0.8+Math.random()*0.4),easing:'cubic-bezier(.15,.7,.35,1)',fill:'forwards'});
+  }
+  setTimeout(()=>layer.remove(),PARTY.duration*1.4);
+}
 function smartResult(rows){ if(!smartAtt||!smartOn()) return; const r=rows.find(x=>x.key===smartAtt.ck)||rows.find(x=>x.key); if(!r) return;
   const c=(data.cs[r.key] ||= {a:[]}), last=c.a[c.a.length-1], clean=!!(last&&last.clean&&last.gap<=2500), m=smartAtt.mode, mem=smartAtt.memory&&!smartAtt.peek;
+  if(clean&&!smartAtt.peek) celebrate();
   if(!c.stage) c.stage='new';
   if(smartAtt.peek&&m!=='show'&&m!=='learn'){ c.stage='learn'; c.good=0; smartMsg='You had a peek at the alg, so this one goes back to Learn.'; }
   else if(m==='show'||m==='learn'){ if(mem&&clean){ c.stage='drill'; c.good=1; smartMsg=`Nice, done from memory. On to Drill: 1 of ${reps()}.`; }
@@ -1265,16 +1297,18 @@ const ROT_ID=()=>Engine.ROTS.findIndex(r=>r.join()===Engine.ROTS[0].join());
 function vrotPref(){ const v=(data.settings||{}).vrot; return Number.isInteger(v)&&v>=0&&v<24?v:0; }
 function vmap(m,i){ if(!i) return m; const f=FACEOF(Engine.app(Engine.ROTS[i],Engine.FACEDIR[m.face])); return Object.assign({},m,{face:f,label:lab(f,m.q)}); }
 function trkProg(st){ let b=-1; for(const t of trk.tracks) for(let j=t.st.length-1;j>b;j--) if(Engine.sameState(st,t.st[j])){ b=j; break; } return b; }
-function vfixMove(m){ vfix.raw.push(m); let best=vfix.best, bp=-1, sts=[];
+function vfixMove(m){ vfix.raw.push(m); if(vfix.lock) return {m:vmap(m,vfix.best),changed:false};
+  let best=vfix.best, bp=-1, sts=[];
   for(let i=0;i<24;i++){ const st=Engine.clone(vfix.S0); for(const r of vfix.raw) Engine.apply(st,vmap(r,i)); sts.push(st);
     const p=trkProg(st); if(p>bp){ bp=p; best=i; } else if(p===bp&&i===vfix.best) best=i; }
   if(bp<1) best=vfix.best;
   const changed=best!==vfix.best; vfix.best=best;
+  if(bp>=3) vfix.lock=true;   // three moves in under one way of holding it: that's how you're holding it, stop guessing
   if(bp>=2){ data.settings=data.settings||{}; data.settings.vrot=best; }
   return {m:vmap(m,best),changed,state:sts[best]}; }
 function trackStart(alg,S0){ trk=null; let toks; try{ toks=Engine.parse(alg); }catch(e){ return; } if(!toks.length) return;
   const tracks=[];
-  for(let n=0;n<4;n++) for(const auf of ['','U','U2',"U'"]){ const pre=('y '.repeat(n)+auf).trim(); let seq;
+  for(let n=0;n<(virt?1:4);n++) for(const auf of ['','U','U2',"U'"]){ const pre=('y '.repeat(n)+auf).trim(); let seq;
     try{ seq=Trainer.faceTurns(Engine.parse((pre+' '+alg).trim())); }catch(e){ continue; }
     const st=[Engine.clone(S0)], half=[], c=Engine.clone(S0);
     for(const m of seq){ if(m.q===2){ const a=Engine.clone(c); Engine.apply(a,{face:m.face,q:1}); const b=Engine.clone(c); Engine.apply(b,{face:m.face,q:-1}); half.push([a,b]); } else half.push(null); Engine.apply(c,m); st.push(Engine.clone(c)); }
@@ -1347,13 +1381,15 @@ function drawSmart(){ const el=$('smart'); if(!smartOn()){ el.hidden=true; retur
     const showAlg=!att.memory||att.peek;
     mid=`<div><div class="sm-alg" id="smAlg">${showAlg?(trk&&trk.alg===a.alg?trackHTML():algTokens(a.alg,0)):`<span class="r" style="font-size:18px">${att.mode==='check'?'Recall check. No moves this time, do it from memory.':'From memory this time, no moves shown.'}</span>`}</div><div class="sm-undo" id="smUndo" aria-live="polite"></div>
       <p class="sub" style="margin:4px 0 0">${att.mode==='show'?'First time seeing this one, so just follow the moves. Already know it? Hit Ready and do it from memory.':att.mode==='learn'&&!att.memory?'Once you think you\'ve got it, hit Ready and try it from memory.':''}</p>
+      <p class="sub sm-rep" style="margin:4px 0 0">${set('hold')==='on'?'Staying on this one until you tap Next case.':`Go ${Math.min((drillCur?drillCur.done:0)+1,reps())} of ${reps()} on this case.`}</p>
       ${smartMsg?`<p class="sm-msg">${esc(smartMsg)}</p>`:''}
-      <div class="sm-btns"><button class="btn sm" data-sm="skip">Skip<span class="k">L×4</span></button>${!att.memory?'<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>':att.peek?'':'<button class="btn sm" data-sm="peek">Show the alg</button>'}<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button></div></div>`; }
+      <div class="sm-btns"><button class="btn sm" data-sm="skip">Next case<span class="k">L×4</span></button><button class="btn sm" data-sm="hold" aria-pressed="${set('hold')==='on'}">${set('hold')==='on'?'Staying on this case':'Stay on this case'}</button>${!att.memory?'<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>':att.peek?'':'<button class="btn sm" data-sm="peek">Show the alg</button>'}<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button></div></div>`; }
   el.innerHTML=`<div class="sm-grid">${left||'<div></div>'}${mid}<details class="sm-next"${att?'':' open'}><summary class="sub">Up next (${q.length})</summary><ol class="sm-q">${q.map(x=>`<li${att&&x.k===att.ck?' class="cur"':''}><span class="dotc" style="background:${TAGC[x.tag]}"></span><span class="n">${esc(caseTitle(x.k,data.algs[algKeyFor(x.k)]))}</span><span class="t" style="color:${TAGC[x.tag]}">${TAGN[x.tag]}</span></li>`).join('')}</ol></details></div>`; }
 function smartAct(a){ if(!smartOn()) return;
   if(a==='ready'){ if(smartAtt&&!smartAtt.memory&&phase!=='solving'){ smartAtt.memory=true; drawSmart(); live(); } }
   else if(a==='peek'){ if(smartAtt){ smartAtt.peek=true; drawSmart(); } }
   else if(a==='skip'){ if(smartAtt) skipK=smartAtt.ck; if(drillCur) drillCur.done=99; startScramble(false); }
+  else if(a==='hold'){ data.settings=data.settings||{}; data.settings.hold=set('hold')==='on'?'off':'on'; if(set('hold')==='off'&&drillCur) drillCur.done=Math.max(drillCur.done,0); try{ drawSetupSeg(); }catch(e){} drawSmart(); backupOut(); }
   else if(a==='reset'){ try{ SDK&&SDK.markSolved&&SDK.markSolved(); }catch(e){} cube=Engine.solved(scheme()); resetSticky(); render(); live(); setStatus('Done, your cube is set to solved.'); startScramble(false); } }
 $('smart').addEventListener('click',e=>{ const b=e.target.closest('[data-sm]'); if(b) smartAct(b.dataset.sm); });
 // cube gestures: the same face four times the same way (doesn't change anything): R = Ready, L = Skip, D = my cube is solved
@@ -1365,7 +1401,7 @@ function pickCase(st,list){
   if(set('order')==='smart'){
     if(drillCur&&drillCur.st===st&&data.algs[drillCur.ak]){ const c=(data.cs||{})[caseOfKey(drillCur.ak)];
       if(set('hold')==='on'&&drillCur.done<99) return drillCur.ak;
-      if(c&&['show','learn','drill'].includes(c.stage)&&drillCur.done<99) return drillCur.ak; }
+      if(c&&['show','learn','drill'].includes(c.stage)&&drillCur.done<reps()) return drillCur.ak; }
     let q=smartQueue(st).filter(x=>x.k!==skipK&&algKeyFor(x.k)); skipK=null;
     if(q.length>1&&drillCur) { const f=q.filter(x=>x.k!==caseOfKey(drillCur.ak)); if(f.length) q=f; }
     if(!q.length) q=smartQueue(st);
@@ -1615,7 +1651,7 @@ function finish(t){ phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Went 
   recordCases(rec.rows, modeKey().startsWith('drill-')?inspMs:null); smartResult(rec.rows);
   if(modeKey().startsWith('drill-')){ const k=(rec.rows.find(r=>r.key)||{}).key; if(k){ if(!drillCur||caseOfKey(drillCur.ak)!==k){ const ak=algKeyFor(k); drillCur=ak?{st:drill,ak,done:0}:null; } if(drillCur) drillCur.done++; } }
   showRecon(solve); stats(); if(!editKey) drawAlgs(); drawSmart(); backupOut();
-  if(set('auto')==='on') setTimeout(()=>{ if(phase==='done') startScramble(true); },350); }
+  if(set('auto')==='on') setTimeout(()=>{ if(phase==='done') startScramble(true); },virt&&smartOn()?900:350); }
 function setTimer(ms,cls){ $('timer').textContent=fmt(ms); $('timer').className='timer '+cls; }
 const fmt=ms=>{ if(ms===Infinity) return 'DNF'; const s=ms/1000; return s>=60?Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0'):s.toFixed(2); };
 function setStatus(t){ $('status').textContent=t; }
@@ -2184,6 +2220,10 @@ if(SDK&&SDK.onDeviceChange){ let was=false; SDK.onDeviceChange(d=>{ const now=!!
       try{ const m=JSON.parse(localStorage.getItem('facet.checked')||'{}'); seen=!!(m[c.mac]||m[c.deviceName]); }catch(e){}
       if(!seen) openCheck(); },700);
   if(!now) closeCheck(); was=now; }); }
+// confetti on/off
+const partyLab=mk('label',{},'<span>Confetti when you nail a case</span><select id="sParty"><option value="on">On</option><option value="off">Off</option></select>');
+setPanel.querySelector('.sets').append(partyLab); $('sParty').value=(data.settings||{}).party==='off'?'off':'on';
+$('sParty').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.party=$('sParty').value; backupOut(); });
 // a way back to the pop-up from Settings
 const ckLab=mk('label',{},'<span>Cube check</span><button class="btn" type="button" id="ccOpen">Check cube orientation</button>');
 setPanel.querySelector('.sets').append(ckLab); $('ccOpen').onclick=()=>{ if(SDK.getDevice().connected){ showView&&showView('solve'); openCheck(); } else setStatus('Connect your cube first.'); };

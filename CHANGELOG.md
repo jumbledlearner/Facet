@@ -1,6 +1,13 @@
 # Facet patch notes
 
 
+## 1.16 (12 Dec 2026)
+- Fixed virtual cube drills sometimes showing every move green but leaving the case unsolved (like doing a U-perm from the wrong side). It also stops second-guessing how you're holding the cube once you're a few moves in.
+- Added a little celebration when you get a case right. The cube glows green with a small sprinkle of confetti. Can be turned off in Settings.
+- Each case now repeats for however many goes you've set in Repeats, then moves on to the next one by itself.
+- Added Stay on this case and Next case buttons to the drill card, plus which go you're on.
+- The case picture now shows small next to the case name while drilling.
+
 ## 1.15 (12 Dec 2026)
 - Fixed virtual cube drills when holding your cube a different way up. It'll now work out how you're holding it from your first couple of turns, so R no longer shows up as L and every move as a wrong turn.
 - It remembers how you held it last time, and the R×4 / L×4 / D×4 gestures follow it too.
