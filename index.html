@@ -338,6 +338,7 @@ select option:disabled{color:#888}
 .pd .pdalg{font-size:18px;letter-spacing:.02em}
 .pd .tg-g{color:var(--grn)}.pd .tg-h{color:var(--amb)}
 </style>
+<style>.kept{color:var(--amb,#E0A84A)}</style>
 </head>
 <body>
 <div class="wrap">
@@ -1786,6 +1787,8 @@ function finish(t){ pd=null; phase='done'; setTimer(t,''); setStatus('Done!'+(pe
     sess:data.cur, mv:log.map(e=>e.m.label).join(' '), ts:log.map(e=>Math.round(e.t)), st:Engine.toFacelets(startState,wb), wb, or:solveGyro?log.map(e=>e.o==null?-1:e.o):null, gy:solveGyro&&gyLog.length?gyLog.slice():null,
     cube:(SDK&&SDK.getDevice&&SDK.getDevice()&&SDK.getDevice().deviceName)||''};
   data.solves.push(solve);
+  // replays take space, so only the newest 300 keep theirs, plus any you've chosen to keep
+  for(let i=0;i<data.solves.length-300;i++){ const o=data.solves[i]; if(!o.keep&&o.mv!=null){ delete o.mv; delete o.ts; delete o.st; delete o.or; delete o.gy; } }
   recordCases(rec.rows, modeKey().startsWith('drill-')?inspMs:null); smartResult(rec.rows);
   let spotted=[]; try{ spotted=spotAlgs(rec.rows); }catch(e){ console.warn('spotAlgs',e); }
   try{ if(!modeKey().startsWith('drill-')&&pen!=='DNF') addXP(solveXP(t)); }catch(e){ console.warn('xp',e); }
@@ -1964,7 +1967,7 @@ function drawRK(sv){ const f=flowOf(sv);
     ['Flow',f==null?'–':Math.round(f*100)+'%'],['Date',shortDate(sv.d)],['Cube',sv.cube||'–']];
   $('rkpis').innerHTML=k.map(([l,v])=>`<div><span>${l}${l==='Flow'?' <abbr title="Share of the solve spent turning rather than stopped. Gaps over 0.3 s between turns count as stops.">ⓘ</abbr>':''}</span><b title="${esc(l==='Date'?sv.d:v)}">${esc(v)}</b></div>`).join(''); }
 function drawRActs(){ const sv=rp.sv;
-  $('racts').innerHTML=`<button class="btn sm ${sv.pen==='+2'?'on':''}" data-r="+2" aria-pressed="${sv.pen==='+2'}">+2</button><button class="btn sm ${sv.pen==='DNF'?'on':''}" data-r="DNF" aria-pressed="${sv.pen==='DNF'}">DNF</button><button class="btn sm" data-r="del" style="color:var(--red)">${rp.del?'Tap again to delete':'Delete'}</button><button class="btn sm" data-r="close" style="margin-left:auto">Close</button>`; }
+  $('racts').innerHTML=`<button class="btn sm ${sv.pen==='+2'?'on':''}" data-r="+2" aria-pressed="${sv.pen==='+2'}">+2</button><button class="btn sm ${sv.pen==='DNF'?'on':''}" data-r="DNF" aria-pressed="${sv.pen==='DNF'}">DNF</button><button class="btn sm ${sv.keep?'on':''}" data-r="keep" aria-pressed="${!!sv.keep}">${sv.keep?'★ Kept':'☆ Keep replay'}</button><button class="btn sm" data-r="del" style="color:var(--red)">${rp.del?'Tap again to delete':'Delete'}</button><button class="btn sm" data-r="close" style="margin-left:auto">Close</button>`; }
 function closeRecon(){ rpStop(); rp.sv=null; rp.states=null; $('recon').hidden=true; }
 var pd=null;   // the quick post-solve drill, when one is open
 function showRecon(sv){
@@ -2035,6 +2038,7 @@ $('rsteps').addEventListener('click',e=>{ const st=e.target.closest('.step'); if
 $('racts').addEventListener('click',e=>{ const b=e.target.closest('[data-r]'); if(!b||!rp.sv) return; const a=b.dataset.r, sv=rp.sv;
   if(a==='+2'||a==='DNF'){ sv.pen=sv.pen===a?'':a; rp.del=false; drawRK(sv); drawRActs(); stats(); backupOut(); }
   else if(a==='del'){ if(!rp.del){ rp.del=true; drawRActs(); return; } const i=data.solves.indexOf(sv); if(i>=0) data.solves.splice(i,1); closeRecon(); stats(); backupOut(); }
+  else if(a==='keep'){ sv.keep=!sv.keep; drawRActs(); stats(); backupOut(); }
   else if(a==='close') closeRecon(); });
 $('rscr').addEventListener('click',async e=>{ const sv=rp.sv; if(!sv) return;
   if(e.target.id==='rcopy'){ const b=e.target; try{ await navigator.clipboard.writeText(sv.scr); b.textContent='Copied'; }catch(_){ b.textContent='Copy blocked'; } setTimeout(()=>{ b.textContent='Copy'; },1500); }
@@ -2146,8 +2150,10 @@ function stats(){
   $('stagestats').innerHTML=order.length?order.map(k=>{ const a=agg[k], p=a.p/a.n, hi=(k==='pair'||k==='OLL'||k==='PLL')&&p===maxP&&p>300;
     return `<tr${k==='pair'?' class="sub"':''}><td>${LBL[k]}</td><td class="n">${(a.t/a.n/1000).toFixed(2)}s</td><td class="n ${hi?'pause-hi':''}">${k==='Cross'?'–':(p/1000).toFixed(2)+'s'}</td></tr>`; }).join(''):'<tr><td colspan="3" class="sub">No solves in this mode yet.</td></tr>';
   // history
-  const idx=data.solves.map((s,i)=>[s,i]).filter(([s])=>s.mode===mk&&s.sess===data.cur).reverse().slice(0,50);
-  $('hist').innerHTML=idx.map(([s,i],j)=>`<tr data-i="${i}"><td>${list.length-j}</td><td class="sub">${esc(s.d)}</td><td class="n">${fmt(eff(s))}${s.pen==='+2'?'+':''}</td><td class="n"><button class="x" data-del="${i}" aria-label="Delete solve">×</button></td></tr>`).join('')||'<tr><td colspan="4" class="sub">Nothing here yet.</td></tr>';
+  // the last 50, plus any older ones you chose to keep
+  const all=data.solves.map((s,i)=>[s,i,0]).filter(([s])=>s.mode===mk&&s.sess===data.cur); all.forEach((x,n)=>x[2]=n+1);
+  const idx=all.slice(-50).reverse().concat(all.slice(0,-50).filter(([s])=>s.keep).reverse());
+  $('hist').innerHTML=idx.map(([s,i,n])=>`<tr data-i="${i}"><td>${n}</td><td class="sub">${s.keep?'<span class="kept" title="Kept">★</span> ':''}${esc(s.d)}</td><td class="n">${fmt(eff(s))}${s.pen==='+2'?'+':''}</td><td class="n"><button class="x" data-del="${i}" aria-label="Delete solve">×</button></td></tr>`).join('')||'<tr><td colspan="4" class="sub">Nothing here yet.</td></tr>';
 }
 const fmtN=v=>v==null?'–':fmt(v);
 $('hist').addEventListener('click',e=>{ const del=e.target.closest('[data-del]'); if(del){ const sv=data.solves[+del.dataset.del]; if(sv&&sv===rp.sv) closeRecon(); data.solves.splice(+del.dataset.del,1); stats(); backupOut(); return; }
