@@ -1,52 +1,34 @@
 # Facet patch notes
 
 
-## 1.22 (12 Dec 2026)
-- The 3D cube now faces you front on, so green is clearly the front with just a bit of the right side showing. Before, it was angled with the corner pointing at you, so green and red looked equally "in front". The old view, a straight on one, and left side versions of both are in Settings under Cube view.
-
-## 1.21 (12 Dec 2026)
-- "Ready when you are." has been replaced with a random line every time. Good luck.
-
-## 1.20 (12 Dec 2026)
+## 1.13 (12 Dec 2026)
 - Added levels! You get XP for every solve (a bit extra if it beats your recent average), clean training goes, passing recall checks, and practising on a streak of days. Your level and XP bar are at the top of Stats.
 - Levelling up unlocks new stuff: cube looks (Carbon, Neon, Flat, Glass), sticker colours (Bright, Pastel, Neon, Muted), celebrations (Stars, Ring, Big burst) and app colours (Teal, Amber, Rose, Blue, Green). Pick them in Settings once they're unlocked.
-
-## 1.19 (12 Dec 2026)
+- Facet now notices which OLL and PLL algs you actually use in your solves. If you use a different one to the saved alg twice in a row, it becomes your alg for that case (M slices included, and it doesn't matter which side you do it from).
+- The old alg isn't lost. It shows under the case in Algs with a Use this button so you can switch back any time.
+- "Ready when you are." has been replaced with a random line every time. Good luck.
+- Added a cube orientation check when connecting a cube for the first time. You can turn the cube and check that what you're seeing on screen matches your actual cube. If your cube has a gyro you can calibrate that here too.
+- Moved the Reset cube button next to the cube name and battery so you don't have to go looking for it.
+- You can check your cube orientation again at any point from Settings.
 - Fixed solves sometimes not finishing (timer kept going even though the cube was solved). A late reading of the cube's state could sneak in mid-solve and throw the app's copy of the cube out of step.
 - The gyro now recalibrates itself after every scramble, since you're holding white on top and green in front at that point. Should stop it drifting so red ends up looking like the front. Can be turned off in Settings.
 - Replays now show the cube turning the way you were holding it, if your cube has a gyro.
-
-## 1.18 (12 Dec 2026)
-- Facet now notices which OLL and PLL algs you actually use in your solves. If you use a different one to the saved alg twice in a row, it becomes your alg for that case (M slices included, and it doesn't matter which side you do it from).
-- The old alg isn't lost. It shows under the case in Algs with a Use this button so you can switch back any time.
-
-## 1.17 (12 Dec 2026)
-- Virtual cube cases now show up exactly like their picture while you're learning them, so no surprise U turn needed. Once you've learned a case it shows up at a random angle so you get used to spotting it from any side. You can change this in Settings.
-- Ready now works mid-go too. It restarts the case so you can do it from memory, with a Show the alg button if you get stuck.
-- Added a Restart case button for Virtual cube drills (D×4 does the same).
-- If you finish all the moves but the case isn't solved, it'll now tell you why instead of just sitting there.
-
-## 1.16 (12 Dec 2026)
+- The 3D cube now faces you front on, so green is clearly the front with just a bit of the right side showing. Before, it was angled with the corner pointing at you, so green and red looked equally "in front". The old view, a straight on one, and left side versions of both are in Settings under Cube view.
+- Fixed an issue with 2-look OLL and PLL where the case recognition and alg hint wouldn't update after the first alg. It'll now recognise the new case as soon as you've done it.
+- Added the move tracker from training to Solve. Moves turn green as you do them and it'll account for any U turns needed to line up the case. If you deviate from the alg it goes back to plain text.
+- Fixed virtual cube drills when holding your cube a different way up. It'll now work out how you're holding it from your first couple of turns, so R no longer shows up as L and every move as a wrong turn.
+- It remembers how you held it last time, and the R×4 / L×4 / D×4 gestures follow it too.
+- Made the drill screen much more compact. During a case you only see the case name, the moves, a bigger cube and a small timer.
+- Up next is folded away during a case, and F2L cases are now numbered so they don't all share the same name.
 - Fixed virtual cube drills sometimes showing every move green but leaving the case unsolved (like doing a U-perm from the wrong side). It also stops second-guessing how you're holding the cube once you're a few moves in.
 - Added a little celebration when you get a case right. The cube glows green with a small sprinkle of confetti. Can be turned off in Settings.
 - Each case now repeats for however many goes you've set in Repeats, then moves on to the next one by itself.
 - Added Stay on this case and Next case buttons to the drill card, plus which go you're on.
 - The case picture now shows small next to the case name while drilling.
-
-## 1.15 (12 Dec 2026)
-- Fixed virtual cube drills when holding your cube a different way up. It'll now work out how you're holding it from your first couple of turns, so R no longer shows up as L and every move as a wrong turn.
-- It remembers how you held it last time, and the R×4 / L×4 / D×4 gestures follow it too.
-- Made the drill screen much more compact. During a case you only see the case name, the moves, a bigger cube and a small timer.
-- Up next is folded away during a case, and F2L cases are now numbered so they don't all share the same name.
-
-## 1.14 (12 Dec 2026)
-- Fixed an issue with 2-look OLL and PLL where the case recognition and alg hint wouldn't update after the first alg. It'll now recognise the new case as soon as you've done it.
-- Added the move tracker from training to Solve. Moves turn green as you do them and it'll account for any U turns needed to line up the case. If you deviate from the alg it goes back to plain text.
-
-## 1.13 (12 Dec 2026)
-- Added a cube orientation check when connecting a cube for the first time. You can turn the cube and check that what you're seeing on screen matches your actual cube. If your cube has a gyro you can calibrate that here too.
-- Moved the Reset cube button next to the cube name and battery so you don't have to go looking for it.
-- You can check your cube orientation again at any point from Settings.
+- Virtual cube cases now show up exactly like their picture while you're learning them, so no surprise U turn needed. Once you've learned a case it shows up at a random angle so you get used to spotting it from any side. You can change this in Settings.
+- Ready now works mid-go too. It restarts the case so you can do it from memory, with a Show the alg button if you get stuck.
+- Added a Restart case button for Virtual cube drills (D×4 does the same).
+- If you finish all the moves but the case isn't solved, it'll now tell you why instead of just sitting there.
 
 ## 1.12.1 (11 Dec 2026)
 - Updates now sync automatically to the phone app whenever you're online. It'll also check for updates when you reopen it. Still works offline.
