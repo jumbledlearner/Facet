@@ -328,6 +328,7 @@ body[data-accent=green]{--acc:#6CC08A;--blue:#3E8E5C}
 .xpcard .meta{font-size:13px;color:var(--soft)}
 select option:disabled{color:#888}
 </style>
+<style>#stMode{font:inherit;font-weight:600;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px 6px;margin-left:2px}</style>
 </head>
 <body>
 <div class="wrap">
@@ -1519,13 +1520,13 @@ function pickCase(st,list){
   let ak; if(set('order')==='rand') ak=cand[Math.random()*cand.length|0][0];
   else { const sc=cand.map(([k])=>{ const p=caseProgress(caseOfKey(k)); return {k,v:progVal(p)+Math.random()*0.03,t:p.last}; }); sc.sort((a,b)=>a.v-b.v||a.t-b.t); ak=sc[0].k; }
   drillCur={st,ak,done:0}; return ak; }
-function drawCaseProg(){ const el=$('caseprog'), mk=modeKey(); if(!mk.startsWith('drill-')){ el.innerHTML=''; return; } const st=mk.slice(6);
+function drawCaseProg(){ const el=$('caseprog'), mk=(typeof statMode!=='undefined'&&statMode)||modeKey(); if(!mk.startsWith('drill-')){ el.innerHTML=''; return; } const st=mk.slice(6);
   const keys=[...new Set(Object.entries(data.algs).filter(([,a])=>a.stage===st).map(([k])=>caseOfKey(k)))];
   const P=keys.map(k=>({k,p:caseProgress(k)})), cnt=l=>P.filter(x=>x.p.level===l).length;
   const weak=P.filter(x=>x.p.level!=='master').sort((a,b)=>progVal(a.p)-progVal(b.p)).slice(0,4);
   el.innerHTML=`<div class="cpsum"><span><b>${cnt('master')}</b> mastered</span><span><b>${cnt('fluency')}</b> memorised, building fluency and speed</span><span><b>${cnt('learn')}</b> learning</span><span><b>${cnt('new')}</b> not drilled</span><span>of ${keys.length} ${st.toUpperCase()} cases</span></div>
     <p class="note" style="margin:0 0 6px">Smart order takes each case through Show, Learn (moves shown, then Ready), Drill (${reps()} clean from memory) and Check (recall tests after 10 min, 1 h, 1 day and 3 days). It's 100% memorised after four checks, then fluency and speed are scored.</p>`+
-    (weak.length?`<div class="sub">Least known</div><div class="cases" style="margin-bottom:10px">${weak.map(x=>{ const ak=algKeyFor(x.k), a=data.algs[ak]; return `<div class="cc">${algPic(a)}<p><b>${esc(a.stage==='f2l'?a.name:(caseName(x.k)||a.name))}</b></p><span class="btns"><button class="btn sm" data-setup="${esc(ak)}">Drill</button></span>${progHTML(x.k)}</div>`; }).join('')}</div>`:''); }
+    (weak.length?`<div class="sub">Least known</div><div class="cases" style="margin-bottom:10px">${weak.map(x=>{ const ak=algKeyFor(x.k), a=data.algs[ak]; return `<div class="cc">${algPic(a)}<p><b>${esc(caseTitle(x.k,a))}</b></p><span class="btns"><button class="btn sm" data-setup="${esc(ak)}">Drill</button></span>${progHTML(x.k)}</div>`; }).join('')}</div>`:''); }
 
 // ---------- 3D cube ----------
 const stage=$('stage'), cubeEl=$('cube'); let S=40, els=[];
@@ -2091,10 +2092,15 @@ function drawChart(list){ const sp=$('spark'), n=chartMode==='single'?1:+chartMo
 $('stageSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; chartStage=b.dataset.g; for(const x of $('stageSeg').children) x.setAttribute('aria-pressed',String(x===b)); stats(); });
 $('spark').addEventListener('click',e=>{ const c=e.target.closest('[data-si]'); if(c&&data.solves[+c.dataset.si]) openRecon(data.solves[+c.dataset.si]); });
 $('chartSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; chartMode=b.dataset.c; for(const x of $('chartSeg').children) x.setAttribute('aria-pressed',String(x===b)); stats(); });
+let statMode=null;   // null = follow whatever mode you're in
 function stats(){
   ensureSessions(); data.cs ||= {}; if(sessUI==='') drawSess(); drawCaseProg(); drawSmart();
-  const mk=modeKey(), list=data.solves.filter(s=>s.mode===mk&&s.sess===data.cur);
-  $('stTitle').textContent=`Statistics · ${MODENAME[mk]}`;
+  const mk=statMode||modeKey(), list=data.solves.filter(s=>s.mode===mk&&s.sess===data.cur);
+  $('stTitle').textContent='Statistics · ';
+  { const counts={}; for(const x of data.solves) if(x.sess===data.cur) counts[x.mode]=(counts[x.mode]||0)+1;   // pick which mode's stats to look at
+    const sel=document.createElement('select'); sel.id='stMode'; sel.setAttribute('aria-label','Which mode to show');
+    sel.innerHTML=Object.keys(MODENAME).map(k=>`<option value="${k}"${k===mk?' selected':''}>${esc(MODENAME[k])}${counts[k]?` (${counts[k]})`:''}</option>`).join('');
+    sel.addEventListener('change',()=>{ statMode=sel.value; stats(); }); $('stTitle').append(sel); }
   const ts=list.map(eff), ok=ts.filter(t=>t!==Infinity);
   const kp=[['Solves',list.length],['Best',ok.length?fmt(Math.min(...ok)):'–'],['Mean',ok.length?fmt(ok.reduce((a,b)=>a+b,0)/ok.length):'–'],
     ['ao5',fmtN(aoN(list,5))],['ao12',fmtN(aoN(list,12))],['ao50',fmtN(aoN(list,50))],['ao100',fmtN(aoN(list,100))],['Best ao5',fmtN(bestAo(list,5))],['Best ao12',fmtN(bestAo(list,12))],['Best ao100',fmtN(bestAo(list,100))]];
@@ -2207,7 +2213,8 @@ function initData(){
 }
 
 // ---------- modes ----------
-function setMode(m){ if(m!==mode||m!=='drill') leaveVirtual(); mode=m; for(const b of $('modeSeg').children) b.setAttribute('aria-pressed',String(b.dataset.m===m));
+function setMode(m,...rest){ statMode=null; return setModeX(m,...rest); }
+function setModeX(m){ if(m!==mode||m!=='drill') leaveVirtual(); mode=m; for(const b of $('modeSeg').children) b.setAttribute('aria-pressed',String(b.dataset.m===m));
   $('nWrap').hidden=!(m==='cross'||m==='xcross'); $('dWrap').hidden=m!=='drill'; for(const id of ['dOptWrap','dOrdWrap','dRepWrap','holdBtn']) $(id).hidden=m!=='drill';
   const opts=m==='cross'?['any',1,2,3,4,5,6,7]:[2,3,4,5,6,7];
   $('nSel').innerHTML=opts.map(o=>`<option value="${o}">${o==='any'?'Any (random)':o}</option>`).join('');
