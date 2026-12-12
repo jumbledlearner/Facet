@@ -1,6 +1,9 @@
 # Facet patch notes
 
 
+## 1.21 (12 Dec 2026)
+- "Ready when you are." has been replaced with a random line every time. Good luck.
+
 ## 1.20 (12 Dec 2026)
 - Added levels! You get XP for every solve (a bit extra if it beats your recent average), clean training goes, passing recall checks, and practising on a streak of days. Your level and XP bar are at the top of Stats.
 - Levelling up unlocks new stuff: cube looks (Carbon, Neon, Flat, Glass), sticker colours (Bright, Pastel, Neon, Muted), celebrations (Stars, Ring, Big burst) and app colours (Teal, Amber, Rose, Blue, Green). Pick them in Settings once they're unlocked.

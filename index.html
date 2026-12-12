@@ -387,7 +387,7 @@ select option:disabled{color:#888}
   <div class="grid">
     <section class="card">
       <div class="timer" id="timer">0.00</div>
-      <div class="status" id="status">Ready when you are.</div>
+      <div class="status" id="status"></div>
       <div class="chips" id="chips"></div>
       <div class="now" id="now"></div>
       <div id="hint"></div>
@@ -1281,6 +1281,30 @@ function beginAttempt(ak){ const ck=caseOfKey(ak), c=(data.cs||{})[ck], stg=c&&c
   smartAtt={ck,ak,mode:m,memory:forceMem||!(m==='show'||m==='learn'),peek:false}; forceMem=false; smartProg=0; drawSmart(); }
 let forceMem=false;   // set when you hit Ready or Restart mid-go, so the fresh go starts from memory
 const fmtDur=ms=>ms<3600e3?Math.round(ms/60e3)+' minutes':ms<86400e3?Math.round(ms/3600e3)+' hour'+(ms<7200e3?'':'s'):Math.round(ms/86400e3)+' day'+(ms<2*86400e3?'':'s');
+// ---------- the little line under the timer ----------
+// One of these shows at random whenever Facet's waiting for you. Add your own: just put a new line in the list,
+// in quotes, with a comma at the end.
+const QUIPS=[
+  "TURN THE FKN THING, DO THE TWIST",
+  "Time to rearrange plastic with malicious intent.",
+  "Somewhere, a stopwatch is preparing to judge you.",
+  "Trust the process. Distrust the G perms.",
+  "May your cross be short and your kills be many.",
+  "One does not simply recognise an N perm. (SRS though, you can just do a J perm, a U2 and another J perm if you want to wing it.)",
+  "May your PLL be a Y perm and your enemies get G perms.",
+  "The cube has six faces. All of them are in a constant state of existential terror.",
+  "Please rotate the evidence.",
+  "You're about to spend 45 seconds solving a problem you created.",
+  "What has plastic done to deserve this?",
+  "This scramble has been approved by the Ministry of Cruelty free Unnecessary Suffering.",
+  "Please refrain from screaming at the last layer.",
+  "$60 of magnets and plastic. Was it really worth it? (Absolutely.)",
+  "The manufacturer recommended two drops.",
+  "What in god's name is this?",
+  "Do you spend more time lubing it than solving it?",
+];
+let lastQuip=-1;
+function quip(){ let i; do{ i=Math.floor(Math.random()*QUIPS.length); }while(QUIPS.length>1&&i===lastQuip); lastQuip=i; return QUIPS[i]; }   // never the same one twice in a row
 // ---------- experience and unlocks ----------
 // You earn XP for solves, clean training goes and practising on a streak of days. Levels unlock cube looks,
 // sticker colours, celebrations and app colours. Everything starts locked apart from the originals.
@@ -2188,7 +2212,7 @@ function drawTimerSeg(){ for(const b of $('timerSeg').children) b.setAttribute('
 $('timerSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; data.settings=data.settings||{}; data.settings.timer=b.dataset.t; drawTimerSeg(); backupOut();
   if(b.dataset.t==='off'&&(phase==='ready'||phase==='solving')){ phase='idle'; setTimer(0,''); setStatus('Live aid (timer off)'); live(); }
   else if(b.dataset.t==='off'&&phase==='idle') setStatus('Live aid (timer off)');
-  else if(b.dataset.t==='on'&&phase==='idle') setStatus('Ready when you are.'); });
+  else if(b.dataset.t==='on'&&phase==='idle') setStatus(quip()); });
 
 // ---------- settings ----------
 const SETIDS={order:'sOrder',reps:'sReps',speed:'sSpeed',auto:'sAuto',anim:'sAnim',tshow:'sTshow',look:'sLook',insp:'sInsp',delay:'sDelay',now:'sNow',pics:'sPics',cube:'sCube',len:'sLen',wake:'sWake'};
@@ -2217,13 +2241,13 @@ function onState(f){ if(virt) return; if(phase==='solving'||performance.now()-la
   resyncT=setTimeout(()=>{ if(phase==='solving'||performance.now()-lastMoveAt<700) return; const p=Engine.fromFacelets(SDK.getFacelets(),wb); if(p&&!virt&&!Engine.sameState(p,cube)&&phase!=='scrambling'){ for(const c of cube) c.R=p[c.id].R; render(); if(phase!=='solving') live(); } },200);
 }
 function setCross(white){ wb=white; $('cw').setAttribute('aria-pressed',String(white)); $('cy').setAttribute('aria-pressed',String(!white));
-  const f=SDK&&SDK.getFacelets?SDK.getFacelets():SOLVED; cube=Engine.fromFacelets(f,wb)||Engine.solved(scheme()); phase='idle'; build(); showGyro(); live(); setStatus('Ready when you are.'); }
+  const f=SDK&&SDK.getFacelets?SDK.getFacelets():SOLVED; cube=Engine.fromFacelets(f,wb)||Engine.solved(scheme()); phase='idle'; build(); showGyro(); live(); setStatus(quip()); }
 $('cw').onclick=()=>setCross(true); $('cy').onclick=()=>setCross(false);
 $('newscr').onclick=()=>startScramble(false);
 $('mine').onclick=()=>{ leaveVirtual(); scrTok++; scramble=[]; curScr=''; scrNote=''; const f=SDK&&SDK.getFacelets?SDK.getFacelets():null; if(f){ const p=Engine.fromFacelets(f,wb); if(p) cube=p; } render(); toReady(); };
 
 for(const a of DEFAULT_ALGS) addAlg(a,true);
-build(); applySettings(); setMode('full'); drawAlgs(); initData(); backupOut();
+build(); applySettings(); setMode('full'); drawAlgs(); initData(); backupOut(); if(!$('status').textContent) setStatus(quip());
 
 // ---------- app: connect, wake lock, install, offline ----------
 var wakeLock=null, connecting=false;
