@@ -296,6 +296,7 @@ body.drillc .timer{font-size:28px!important;margin:0!important}
 body.drillc .grid>section.card:last-child{order:1}
 body.drillc #stage{height:min(78vw,380px)}
 </style>
+<style>#rcube{transition:transform .25s ease}</style>
 </head>
 <body>
 <div class="wrap">
@@ -1631,7 +1632,8 @@ function scrambleMove(rawFace,prime){
   updateSticky(); live(); drawScr();
 }
 let inspMs=null;
-function toReady(){ resetSticky(); helpLv=new Set(); clearTimeout(setupT); if(smartOn()&&smartAtt&&data.algs[smartAtt.ak]) trackStart(data.algs[smartAtt.ak].alg,cube); else trk=null; if(set('timer')==='off'){ phase='idle'; setTimer(0,''); showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}No timer, just the case and your algs following along as you solve.${scrNote?' '+esc(scrNote):''}</span>`); setStatus('Live aid (timer off)'); bLevel=-1; live(); return; }
+function toReady(){ if(scramble.length&&mode!=='drill'&&gyroSeen&&(data.settings||{}).autocal!=='off'){ try{ SDK.calibrateGyro(); }catch(e){} }
+  resetSticky(); helpLv=new Set(); clearTimeout(setupT); if(smartOn()&&smartAtt&&data.algs[smartAtt.ak]) trackStart(data.algs[smartAtt.ak].alg,cube); else trk=null; if(set('timer')==='off'){ phase='idle'; setTimer(0,''); showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}No timer, just the case and your algs following along as you solve.${scrNote?' '+esc(scrNote):''}</span>`); setStatus('Live aid (timer off)'); bLevel=-1; live(); return; }
   phase='ready'; inspStart=performance.now(); const on=set('insp')!=='off';
   showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}${on?'Inspection time. The':'The'} timer starts on your first turn.${scrNote?' '+esc(scrNote):''}</span>`); setStatus(on?'Inspection':'Ready: start turning'); if(!on) setTimer(0,''); live(); tick(); }
 
@@ -1645,17 +1647,18 @@ function solveMove(m,raw){
     if(r.changed){ cube=r.state; log.forEach((e,i)=>{ e.m=vmap(vfix.raw[i],vfix.best); e.view=null; }); log.push({m,view:null,t:now-t0}); render(); }
     else { Engine.apply(cube,m); log.push({m,view:null,t:now-t0}); anim(m); } }
   else { Engine.apply(cube,m); log.push({m,view,t:now-t0}); anim(m); }
+  if(gyroM&&log.length){ const O=lastO||snap(gyroM,null); log[log.length-1].o=Engine.ROTS.findIndex(r=>r.join()===O.join()); }
   if(smartOn()&&log.length===4&&log.every(e=>e.m.face===m.face&&e.m.q===m.q)&&Engine.sameState(cube,startState)&&GEST[m.face]){
     phase='ready'; log=[]; inspStart=performance.now(); setTimer(0,''); gbuf=[]; smartAct(GEST[m.face]); if(smartAtt&&data.algs[smartAtt.ak]) trackStart(data.algs[smartAtt.ak].alg,cube); return; }
   if(smartOn()&&trk) trackMove(m);
-  live(); htrMove();
+  try{ live(); htrMove(); }catch(e){ console.warn('live',e); }
   if(level(cube)>=TARGET[modeKey()]) finish(now-t0);
 }
 let pen='';
 function finish(t){ phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Went over 15s of inspection, so that\'s a '+pen:''));
   const rec=buildRecon(); const d=new Date(); const pad=n=>String(n).padStart(2,'0');
   const solve={t:Math.round(t),pen,mode:modeKey(),d:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,scr:curScr,rows:rec.rows,gyro:solveGyro,rots:rec.rots,n:rec.n,
-    sess:data.cur, mv:log.map(e=>e.m.label).join(' '), ts:log.map(e=>Math.round(e.t)), st:Engine.toFacelets(startState,wb), wb,
+    sess:data.cur, mv:log.map(e=>e.m.label).join(' '), ts:log.map(e=>Math.round(e.t)), st:Engine.toFacelets(startState,wb), wb, or:solveGyro?log.map(e=>e.o==null?-1:e.o):null,
     cube:(SDK&&SDK.getDevice&&SDK.getDevice()&&SDK.getDevice().deviceName)||''};
   data.solves.push(solve);
   recordCases(rec.rows, modeKey().startsWith('drill-')?inspMs:null); smartResult(rec.rows);
@@ -1860,7 +1863,10 @@ function showRecon(sv){
     rpSeek(rp.moves.length); }
   $('recon').hidden=false;
 }
-function rpShow(i){ rp.i=i; rView.set(rp.states[i]); $('rbar').value=String(rp.T);
+function rpShow(i){ rp.i=i; rView.set(rp.states[i]);
+  { const or=rp.sv&&rp.sv.or, base='rotateX(-28deg) rotateY(-38deg)'; let o=-1;   // turn the replay cube the way you were holding it
+    if(or&&or.length){ for(let j=Math.min(i,or.length)-1;j>=0;j--) if(or[j]>=0){ o=or[j]; break; } if(o<0) o=or.find(x=>x>=0)??-1; }
+    const R=o>=0?Engine.ROTS[o]:null; $('rcube').style.transform=R?base+' '+toCss(rp.sv.wb?Engine.mul(R,Z2):R):base; } $('rbar').value=String(rp.T);
   $('rtime').textContent=`${fmt(rp.T)} / ${fmt(rp.total)} · move ${i}/${rp.moves.length}`;
   const idx=Math.max(0,i-1); let k=-1; (rp.sv.rows||[]).forEach((r,j)=>{ if(r.i0!=null&&r.i0>=0&&idx>=r.i0&&idx<=r.i1) k=j; });
   document.querySelectorAll('#rsteps .step').forEach((el,j)=>el.classList.toggle('cur',j===k));
@@ -2114,7 +2120,7 @@ for(const [k,id] of Object.entries(SETIDS)) $(id).addEventListener('change',()=>
 $('setBtn').onclick=()=>{ const p=$('setPanel'); p.hidden=!p.hidden; $('setBtn').setAttribute('aria-expanded',String(!p.hidden)); };
 
 // ---------- events ----------
-function onMove(face,prime){
+function onMove(face,prime){ lastMoveAt=performance.now();
   if(smartOn()&&phase!=='ready'&&phase!=='solving'){ const dm=virt?vmap(toFrame(face,prime),vrotPref()):toFrame(face,prime), g=gestureOf(dm.face,dm.q); if(g&&GEST[g]) setTimeout(()=>smartAct(GEST[g]),0); }
   if(phase==='scrambling') return scrambleMove(face,prime);
   const m=toFrame(face,prime);
@@ -2124,11 +2130,12 @@ function onMove(face,prime){
   Engine.apply(cube,m); anim(m); updateSticky(); live(); htrMove(); if(trk&&smartOn()) trackMove(m);
 }
 let resyncT=null;
-function onState(f){ if(virt) return;
+let lastMoveAt=0;
+function onState(f){ if(virt) return; if(phase==='solving'||performance.now()-lastMoveAt<700) return;
   const parsed=Engine.fromFacelets(f,wb); if(!parsed) return;
   if(Engine.sameState(parsed,cube)) return;
   clearTimeout(resyncT);
-  resyncT=setTimeout(()=>{ const p=Engine.fromFacelets(SDK.getFacelets(),wb); if(p&&!virt&&!Engine.sameState(p,cube)&&phase!=='scrambling'){ for(const c of cube) c.R=p[c.id].R; render(); if(phase!=='solving') live(); } },200);
+  resyncT=setTimeout(()=>{ if(phase==='solving'||performance.now()-lastMoveAt<700) return; const p=Engine.fromFacelets(SDK.getFacelets(),wb); if(p&&!virt&&!Engine.sameState(p,cube)&&phase!=='scrambling'){ for(const c of cube) c.R=p[c.id].R; render(); if(phase!=='solving') live(); } },200);
 }
 function setCross(white){ wb=white; $('cw').setAttribute('aria-pressed',String(white)); $('cy').setAttribute('aria-pressed',String(!white));
   const f=SDK&&SDK.getFacelets?SDK.getFacelets():SOLVED; cube=Engine.fromFacelets(f,wb)||Engine.solved(scheme()); phase='idle'; build(); showGyro(); live(); setStatus('Ready when you are.'); }
@@ -2278,6 +2285,10 @@ if(SDK&&SDK.onDeviceChange){ let was=false; SDK.onDeviceChange(d=>{ const now=!!
 const aufLab=mk('label',{},'<span>Virtual cube cases</span><select id="sVauf"><option value="learned">Like the picture while learning, any angle once learned</option><option value="never">Always like the picture</option><option value="always">Always at a random angle</option></select>');
 setPanel.querySelector('.sets').append(aufLab); $('sVauf').value=(data.settings||{}).vauf||'learned';
 $('sVauf').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.vauf=$('sVauf').value; backupOut(); });
+// auto gyro calibration
+const acLab=mk('label',{},'<span>Recalibrate the gyro after each scramble</span><select id="sAutocal"><option value="on">On</option><option value="off">Off</option></select>');
+setPanel.querySelector('.sets').append(acLab); $('sAutocal').value=(data.settings||{}).autocal==='off'?'off':'on';
+$('sAutocal').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.autocal=$('sAutocal').value; backupOut(); });
 // confetti on/off
 const partyLab=mk('label',{},'<span>Confetti when you nail a case</span><select id="sParty"><option value="on">On</option><option value="off">Off</option></select>');
 setPanel.querySelector('.sets').append(partyLab); $('sParty').value=(data.settings||{}).party==='off'?'off':'on';

@@ -1,6 +1,11 @@
 # Facet patch notes
 
 
+## 1.19 (12 Dec 2026)
+- Fixed solves sometimes not finishing (timer kept going even though the cube was solved). A late reading of the cube's state could sneak in mid-solve and throw the app's copy of the cube out of step.
+- The gyro now recalibrates itself after every scramble, since you're holding white on top and green in front at that point. Should stop it drifting so red ends up looking like the front. Can be turned off in Settings.
+- Replays now show the cube turning the way you were holding it, if your cube has a gyro.
+
 ## 1.18 (12 Dec 2026)
 - Facet now notices which OLL and PLL algs you actually use in your solves. If you use a different one to the saved alg twice in a row, it becomes your alg for that case (M slices included, and it doesn't matter which side you do it from).
 - The old alg isn't lost. It shows under the case in Algs with a Use this button so you can switch back any time.
