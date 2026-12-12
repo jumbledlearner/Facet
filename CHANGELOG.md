@@ -1,6 +1,10 @@
 # Facet patch notes
 
 
+## 1.18 (12 Dec 2026)
+- Facet now notices which OLL and PLL algs you actually use in your solves. If you use a different one to the saved alg twice in a row, it becomes your alg for that case (M slices included, and it doesn't matter which side you do it from).
+- The old alg isn't lost. It shows under the case in Algs with a Use this button so you can switch back any time.
+
 ## 1.17 (12 Dec 2026)
 - Virtual cube cases now show up exactly like their picture while you're learning them, so no surprise U turn needed. Once you've learned a case it shows up at a random angle so you get used to spotting it from any side. You can change this in Settings.
 - Ready now works mid-go too. It restarts the case so you can do it from memory, with a Show the alg button if you get stuck.

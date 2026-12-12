@@ -277,6 +277,7 @@ body.focus .smart{border:0;padding:0}
 
 <style>
 .sm-next summary{cursor:pointer;margin-bottom:4px}
+.alts{display:flex;flex-direction:column;gap:4px;margin-top:6px}.alts .alt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;opacity:.8}.alts .alt code{font-size:13px}
 .sm-btns [data-sm=hold][aria-pressed=true]{background:color-mix(in srgb,var(--acc) 22%,var(--panel2));border-color:var(--acc)}
 body.drillc .modes>*:not(#dWrap):not(#modeSeg):not(span),body.drillc #scr.virt,body.drillc #chips,body.drillc #now,body.drillc #hint,body.drillc #mvs,body.drillc #cubenote,body.drillc #status,body.drillc details.opts{display:none!important}
 body.drillc .modes>span{margin-left:0!important}
@@ -1658,9 +1659,52 @@ function finish(t){ phase='done'; setTimer(t,''); setStatus('Done!'+(pen?' Went 
     cube:(SDK&&SDK.getDevice&&SDK.getDevice()&&SDK.getDevice().deviceName)||''};
   data.solves.push(solve);
   recordCases(rec.rows, modeKey().startsWith('drill-')?inspMs:null); smartResult(rec.rows);
+  let spotted=[]; try{ spotted=spotAlgs(rec.rows); }catch(e){ console.warn('spotAlgs',e); }
   if(modeKey().startsWith('drill-')){ const k=(rec.rows.find(r=>r.key)||{}).key; if(k){ if(!drillCur||caseOfKey(drillCur.ak)!==k){ const ak=algKeyFor(k); drillCur=ak?{st:drill,ak,done:0}:null; } if(drillCur) drillCur.done++; } }
   showRecon(solve); stats(); if(!editKey) drawAlgs(); drawSmart(); backupOut();
+  if(spotted.length) setTimeout(()=>setStatus(`Spotted you using a different alg, so it's your alg now. ${spotted.join(' · ')}. You can switch back in Algs.`),400);
   if(set('auto')==='on') setTimeout(()=>{ if(phase==='done') startScramble(true); },virt&&smartOn()?900:350); }
+// ---------- spotting the algs you actually use ----------
+// After each solve we look at how you did OLL and PLL. If you use a different alg to the one saved for that case
+// twice in a row (done cleanly), it becomes your alg for that case. The old one is kept in Algs so you can switch back.
+const yRot=Engine.rot(1,-1);
+function yTurn(ms,n){ let M=Engine.I.slice(); for(let i=0;i<n;i++) M=Engine.mul(yRot,M);
+  return ms.map(m=>{ const f=FACEOF(Engine.app(M,Engine.FACEDIR[m.face])); return Trainer.mv(f,m.q); }); }
+function stripAuf(ms){ let a=0,b=ms.length; while(a<b&&ms[a].face==='U') a++; while(b>a&&ms[b-1].face==='U') b--; return ms.slice(a,b); }
+const ftKey=ms=>ms.map(m=>m.face+m.q).join(' ');
+// same alg? compare the plain face turns, from any side and ignoring U turns before/after
+function sameAlg(x,y){ const A=stripAuf(Trainer.merge(x)), B=stripAuf(Trainer.merge(y)); if(A.length!==B.length) return false;
+  const k=ftKey(B); for(let n=0;n<4;n++) if(ftKey(Trainer.merge(yTurn(A,n)))===k) return true; return false; }
+// turn recorded face turns back into normal notation, spotting slice moves (M, E, S) the cube reports as two face turns
+const NOTE_TOKS=(()=>{ const o=[]; for(const f of ['R','U','F','L','D','B','M','E','S']) for(const q of ['',"'",'2']) o.push(f+q); return o; })();
+function stateOf(ms){ const c=Engine.solved(); for(const m of ms) Engine.apply(c,m); return c; }
+function toNotation(rec){ const toks=[]; let used=0, guard=0;
+  while(used<rec.length&&guard++<60){ let best=null;
+    for(const t of NOTE_TOKS){ let ft; try{ ft=Trainer.merge(Trainer.faceTurns(Engine.parse(toks.concat(t).join(' ')))); }catch(e){ continue; }
+      const c=ft.length; if(c<=used||c>rec.length) continue;
+      if(Engine.sameState(stateOf(ft),stateOf(rec.slice(0,c)))&&(!best||c>best.c||(c===best.c&&t.length<best.t.length))) best={t,c}; }
+    if(!best) return null; toks.push(best.t); used=best.c; }
+  return used===rec.length?toks.join(' '):null; }
+function prettyFrom(ms){ let bestS=null, bestScore=-1;   // pick the side that's mostly R and U, like an alg sheet
+  for(let n=0;n<4;n++){ const t=Trainer.merge(yTurn(ms,n)), sc=t.filter(m=>m.face==='R'||m.face==='U').length*2+t.filter(m=>m.face==='F').length;
+    if(sc>bestScore){ const nt=toNotation(t); if(nt){ bestScore=sc; bestS=nt; } } }
+  return bestS; }
+function spotAlgs(rows){ const out=[]; data.algUse=data.algUse||{};
+  for(const r of rows){ if(!r.key||(r.L!==6&&r.L!==7)||r.i0==null) continue;
+    const ak=algKeyFor(r.key), a=ak&&data.algs[ak]; if(!a) continue;
+    const raw=stripAuf(Trainer.merge(log.slice(r.i0,r.i1+1).map(e=>e.m).filter(m=>!'xyz'.includes(m.face))));
+    if(raw.length<5) continue;
+    let mine; try{ mine=Trainer.merge(Trainer.faceTurns(Engine.parse(a.alg))); }catch(e){ continue; }
+    const u=data.algUse[ak]||(data.algUse[ak]={});
+    if(sameAlg(raw,mine)){ u.cand=null; u.n=0; continue; }
+    if(raw.length>Math.max(mine.length+4,mine.length*1.3)) continue;     // messy, probably not a real alg
+    const nice=prettyFrom(raw); if(!nice) continue;
+    let ok=false; try{ const c=Analysis.caseOfAlg(Engine.parse(nice)), c0=Analysis.caseOfAlg(Engine.parse(a.alg)); ok=!!(c&&c0&&c.key===c0.key); }catch(e){}
+    if(!ok) continue;
+    if(u.cand&&sameAlg(Trainer.merge(Trainer.faceTurns(Engine.parse(u.cand))),raw)) u.n=(u.n||0)+1; else { u.cand=nice; u.n=1; }
+    if(u.n>=2){ a.alts=(a.alts||[]).filter(x=>x!==nice); if(!a.alts.includes(a.alg)) a.alts.unshift(a.alg);
+      a.alg=nice; a.def=false; a.spotted=true; u.cand=null; u.n=0; out.push(`${caseName(caseOfKey(ak))||a.name}: ${nice}`); } }
+  return out; }
 function setTimer(ms,cls){ $('timer').textContent=fmt(ms); $('timer').className='timer '+cls; }
 const fmt=ms=>{ if(ms===Infinity) return 'DNF'; const s=ms/1000; return s>=60?Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0'):s.toFixed(2); };
 function setStatus(t){ $('status').textContent=t; }
@@ -1982,7 +2026,7 @@ function tipFor(stage,alg,slot,fallback){ const k=stage+'|'+(alg||'')+'|'+(slot|
 const tipLine=txt=>`<div class="tip">${esc(txt)}</div>`;
 const caseName=k=>{ const c=Cases.oll().find(x=>x.key===k)||Cases.pll().find(x=>x.key===k); return c?c.name:null; };
 function caseCard(c){ const a=data.algs[c.key], ed=editKey===c.key;
-  return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a?`<code>${esc(a.alg)}</code>${a.def?' <span class="sub">(Cube Academy)</span>':''}`:'<span class="none">No alg yet</span>'}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a?'Edit':'Add'}</button>${a?`<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case">Drill</button>`:''}</span>`}
+  return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a?`<code>${esc(a.alg)}</code>${a.def?' <span class="sub">(Cube Academy)</span>':a.spotted?' <span class="sub">(spotted in your solves)</span>':''}`:'<span class="none">No alg yet</span>'}${a&&a.alts&&a.alts.length?`<span class="alts">${a.alts.map((x,i)=>`<span class="alt"><code>${esc(x)}</code><button class="btn sm" data-alt="${esc(c.key)}" data-i="${i}">Use this</button></span>`).join('')}</span>`:''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a?'Edit':'Add'}</button>${a?`<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case">Drill</button>`:''}</span>`}
   ${tipLine(tipFor(algTab,a&&a.alg,null,c.state))}${a?progHTML(c.key):''}
   ${ed?`<div class="ed"><input id="edIn" value="${esc(a?a.alg:'')}" placeholder="Your alg for this case" spellcheck="false" aria-label="Alg for ${esc(c.name)}"><button class="btn sm pri" data-save="${esc(c.key)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button>${a?`<button class="btn sm" data-clear="${esc(c.key)}">Remove</button>`:''}</div>${editErr?`<div class="err">${esc(editErr)}</div>`:''}`:''}</div>`; }
 function drawAlgs(){
@@ -2005,6 +2049,7 @@ function saveEdit(key){ const v=$('edIn').value.trim(); let ms;
   if(k!==key){ editErr='That alg solves '+(c.stage==='f2l'?'a different F2L case ('+c.name+', '+SLOTNAME[c.slot]+')':(caseName(c.key)||c.name))+', not this one. Check it was copied right.'; drawAlgs(); return; }
   data.algs[key]={alg:ms.map(m=>m.label).join(' '),stage:c.stage,name:c.stage==='f2l'?c.name:(caseName(key)||c.name),a:c.a,slot:c.slot,def:false}; editKey=null; editErr=''; drawAlgs(); backupOut(); }
 $('algList').addEventListener('click',e=>{ const t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.alt){ const a=data.algs[t.dataset.alt], i=+t.dataset.i; if(a&&a.alts&&a.alts[i]){ const old=a.alg; a.alg=a.alts[i]; a.alts[i]=old; a.spotted=false; a.def=false; drawAlgs(); backupOut(); } return; }
   if(t.dataset.k){ delete data.algs[t.dataset.k]; drawAlgs(); backupOut(); }
   else if(t.dataset.edit){ editKey=t.dataset.edit; editErr=''; drawAlgs(); }
   else if(t.dataset.setup){ startCaseScramble(t.dataset.setup); }
