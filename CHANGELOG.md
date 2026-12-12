@@ -1,66 +1,72 @@
 # Facet patch notes
 
-Facet is the phone app version of Case Spotter, a smart-cube timer and trainer. Newest changes first.
-
 ## 1.14 (12 Dec 2026)
-- 2-look OLL and PLL: when your first alg turns the case into another one (say, edges first and then a Sune), the case readout and the alg hint switch to the new case straight away. Before, they stayed on the case you started with.
-- Alg hints in Solve now track your moves like training does: each move turns green as you do it, including a U turn first to line the case up. If you go off the alg, it goes back to plain text.
+- Fixed an issue with 2-look OLL and PLL where the case recognition and alg hint wouldn't update after the first alg. It'll now recognise the new case as soon as you've done it.
+- Added the move tracker from training to Solve. Moves turn green as you do them and it'll account for any U turns needed to line up the case. If you deviate from the alg it goes back to plain text.
 
 ## 1.13 (12 Dec 2026)
-- Check your cube: the first time you connect a cube, a pop-up shows the cube as Facet sees it. Turn a face and the picture turns with it; on a cube with a gyro it also follows how you're holding it, with a Calibrate gyro button.
-- Reset cube is in that pop-up, and it now sits right next to the cube's name and battery at the top whenever a cube is connected (it used to be hidden under "Timer, hints and cube").
-- You can bring the pop-up back any time from Settings: Check cube orientation.
+- Added a cube orientation check when connecting a cube for the first time. You can turn the cube and check that what you're seeing on screen matches your actual cube. If your cube has a gyro you can calibrate that here too.
+- Moved the Reset cube button next to the cube name and battery so you don't have to go looking for it.
+- You can check your cube orientation again at any point from Settings.
 
 ## 1.12.1 (11 Dec 2026)
-- Updates auto sync to phonee app now loads the newest version whenever you're online, and checks for updates each time you come back to it. Offline it still opens the last saved copy.
+- Updates now sync automatically to the phone app whenever you're online. It'll also check for updates when you reopen it. Still works offline.
 
 ## 1.12 (11 Dec 2026)
-- Move tracker in training: each move of your alg turns green as you do it, and the first quarter of a double turn shows amber.
-- A wrong turn shows a red "Wrong turn. Undo: …" line with the exact turns to get back, and it clears when you're back on track. It also works in from-memory attempts, without revealing the alg.
-- The tracker follows the actual cube, so lining the case up with a U turn first, holding the cube from another side, and slice moves all count as correct.
+- Added live alg tracking to training. Each move turns green as you do it, with amber for the first turn of a double move.
+- If you make a wrong turn it'll tell you exactly what moves you need to undo to get back on track. This also works when attempting an alg from memory without giving away the alg itself.
+- Accounts for AUF, different cube orientations and slice moves.
 
 ## Facet redesign (10 Dec 2026)
-- New name and icon: Facet, a 3×3 grid with one violet tile.
-- Calm, minimal look with a muted violet accent; light and dark themes with a switch in the header.
-- Bottom tabs: Solve, Train, Stats and Algs. Settings and the backup code have their own screen.
-- Focus mode: from your first turn until you finish, only the time, the case and the cube are shown. It can be turned off in Settings.
-- Timer, hints and Mark solved are grouped under "Timer, hints and cube".
+- New name and icon!
+- Redesigned pretty much the entire UI. Went for something a bit more minimal with a muted violet accent and both light and dark modes.
+- Separate tabs for Solve, Train, Stats and Algs.
+- Settings and backup code have their own page now.
+- Added focus mode so you only see the timer, case and cube while solving. Can be disabled in Settings.
+- Grouped some of the less frequently used solve options together to keep things a bit cleaner.
 
 ## 1.11 (9 Dec 2026)
-- Case drills can be set up with a scramble or on a virtual cube. With the virtual cube, the case appears on the on-screen cube and you solve it there, using your cube as the controller whatever state it is really in.
+- You can now drill cases without having to scramble your physical cube each time. The case is generated on the virtual cube and you just use your actual cube to perform the moves, regardless of its current state.
+- Normal scramble-based training is still available.
 
 ## 1.10 (9 Dec 2026)
-- Smart training: each case moves through Show, Learn, Drill and Check stages, with spaced recall checks after 10 minutes, 1 hour, 1 day, 3 days, 7 days and 21 days.
-- Memorisation from 0 to 100% for every case, then fluency and speed scores once it's memorised.
-- Repeats per case (1–5), Stay on this case, and an order setting: Smart, Least known first or Random.
-- Cube gestures: R four times is Ready, L four times is Skip, and D four times means your cube is solved.
-- Drill scrambles are written for holding the cube the way you solve, with yellow on top.
+- Added smart training with four stages for each case: Show, Learn, Drill and Check.
+- Spaced repetition checks after 10 mins, 1 hour, 1 day, 3 days, 7 days and 21 days.
+- Each case has a memorisation percentage. Once you've memorised it you can start working on fluency and speed.
+- Added options for how many times to repeat a case (1–5), staying on the same case and training order (Smart, Least known first or Random).
+- Added some cube gestures so you don't have to keep touching your phone. R x4 for Ready, L x4 to Skip and D x4 to tell Facet your cube is solved.
+- Drill scrambles are now given with yellow on top, the same way you'd normally hold the cube when solving.
 
 ## 1.9.2 (9 Dec 2026)
-- The chart can show Total, Cross, F2L, OLL, PLL or all stages at once, with a trend line comparing your last 12 solves with the 12 before.
-- ao100 added to the chart and the statistics.
+- You can now view individual stages on the chart (Cross, F2L, OLL and PLL) or have them all displayed at once.
+- Added a trend line comparing your last 12 solves to the previous 12.
+- Added ao100.
 
 ## 1.9.1 (9 Dec 2026)
-- The live case readout keeps working while the next scramble is waiting.
-- The history chart is a smooth curve, with your best time marked.
-- Stage statistics show F2L as a total, with the per-pair average below it.
+- Live case recognition now continues working while waiting to scramble.
+- Smoothed out the history chart and added a marker for your best time.
+- F2L stats now show the total time as well as the average time per pair.
 
 ## 1.9 (9 Dec 2026)
-- Random-state scrambles, like WCA's, of about 20 moves, made by a built-in two-phase solver.
-- Scrambles start from wherever the cube is, so trainers end at their own stage.
-- A new scramble appears straight after each solve. I've scrambled still overrides it.
-- Turns animate smoothly, even when the phone is set to reduce motion.
+- Added proper random-state scrambles using a built-in two-phase solver, similar to WCA scrambles.
+- Scrambles now account for the current state of your cube, which is particularly useful for the trainers.
+- The next scramble is generated straight after finishing a solve. You can still override this with "I've scrambled".
+- Improved the cube animations, including on phones with reduced motion enabled.
 
 ## 1.8 (9 Dec 2026)
-- Option to hide the timer during solves.
-- Sessions: create, rename, switch between and delete them.
-- Solve breakdown with a replay, +2, DNF and Delete buttons, and Use this scramble.
-- History chart with Single, ao5 and ao12 views.
+- Added an option to hide the timer while solving.
+- Added sessions that you can create, rename, switch between and delete.
+- Added individual solve breakdowns with replays, +2, DNF, delete and the ability to reuse a scramble.
+- History chart with Single, ao5 and ao12.
 
 ## App 1.0 (8 Dec 2026)
-- Installable phone app: Connect cube over Bluetooth, works offline, saves automatically on your phone.
+- Facet is now installable as a phone app with Bluetooth cube support, offline functionality and automatic local saving.
 
 ## Case Spotter plugin 1.0–1.7.1 (up to 8 Dec 2026)
-- Live case names for the cross, each F2L pair, OLL and PLL, with stage-by-stage solve breakdowns.
-- Gyro support, alg hints from your own algs, and trainers for cross, XCross, F2L and case drills.
-- Cube Academy algs built in, recognition tips, a Scramble button on every case, and a timer on/off switch for live aid.
+- Live case recognition for Cross, individual F2L pairs, OLL and PLL.
+- Individual stage timings and solve breakdowns.
+- Gyro support and alg hints using your own algs.
+- Cross, XCross, F2L and individual case trainers.
+- Built-in Cube Academy algs and recognition tips.
+- Added a scramble button for every case.
+- Option to enable or disable the timer when using it as a live recognition aid.
