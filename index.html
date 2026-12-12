@@ -1563,7 +1563,7 @@ const ro=new ResizeObserver(()=>{ S=Math.max(24,Math.min(stage.clientWidth,stage
 function CubeView(stageEl,cubeEl){ let vels=[],vS=30,cur=null;
   const put=()=>{ if(!cur) return; for(const c of cur){ const h=c.home; if(vels[c.id]) vels[c.id].style.transform=toCss(c.R)+` translate3d(${h[0]*vS}px,${-h[1]*vS}px,${h[2]*vS}px)`; } };
   new ResizeObserver(()=>{ vS=Math.max(18,Math.min(stageEl.clientWidth,stageEl.clientHeight)/5.2); stageEl.style.setProperty('--s',vS+'px'); put(); }).observe(stageEl);
-  cubeEl.style.transform='rotateX(-28deg) rotateY(-38deg)';
+  cubeEl.style.transform=viewBase();
   return { build(cs,toon){ cubeEl.innerHTML=''; vels=[]; cubeEl.classList.toggle('toon',!!toon); lookClass(cubeEl);
       for(const c of cs){ const d=document.createElement('div'); d.className='cubie';
         for(const [f,tf] of FACES){ const fe=document.createElement('div'); fe.className='face'; fe.style.transform=tf+'(calc(var(--s)/2))';
@@ -1597,7 +1597,10 @@ function viewMove(rawFace,prime){
 // how many y turns the solver's view is from "green in front" (null if unknown / tilted)
 function viewY(){ if(!gyroM) return 0; const O=snap(gyroM,null); const V=wb?Engine.mul(O,T(Z2)):O;
   let Y=Engine.I.slice(); const y=Engine.rot(1,-1); for(let k=0;k<4;k++){ if(Y.join()===V.join()) return k; Y=Engine.mul(y,Y); } return null; }
-function showGyro(){ gyroRaf=0; const base='rotateX(-28deg) rotateY(-38deg)';
+// which angle you look at the 3D cube from. front: green clearly in front with a bit of the right side showing
+const VIEWS={front:'rotateX(-24deg) rotateY(-16deg)',corner:'rotateX(-28deg) rotateY(-38deg)',flat:'rotateX(-18deg) rotateY(0deg)'};
+function viewBase(){ return VIEWS[((typeof data!=='undefined'&&data.settings)||{}).view]||VIEWS.front; }
+function showGyro(){ gyroRaf=0; const base=viewBase();
   cubeEl.style.transform=gyroM?base+' '+toCss(wb?Engine.mul(gyroM,Z2):gyroM):base; }
 showGyro();
 $('cal').onclick=()=>{ try{ SDK.calibrateGyro(); $('cal').textContent='Calibrated'; setTimeout(()=>$('cal').textContent='Calibrate gyro',1500); }catch(e){} };
@@ -1967,7 +1970,7 @@ function showRecon(sv){
   $('recon').hidden=false;
 }
 function rpShow(i){ rp.i=i; rView.set(rp.states[i]);
-  { const or=rp.sv&&rp.sv.or, base='rotateX(-28deg) rotateY(-38deg)'; let o=-1;   // turn the replay cube the way you were holding it
+  { const or=rp.sv&&rp.sv.or, base=viewBase(); let o=-1;   // turn the replay cube the way you were holding it
     if(or&&or.length){ for(let j=Math.min(i,or.length)-1;j>=0;j--) if(or[j]>=0){ o=or[j]; break; } if(o<0) o=or.find(x=>x>=0)??-1; }
     const R=o>=0?Engine.ROTS[o]:null; $('rcube').style.transform=R?base+' '+toCss(rp.sv.wb?Engine.mul(R,Z2):R):base; } $('rbar').value=String(rp.T);
   $('rtime').textContent=`${fmt(rp.T)} / ${fmt(rp.total)} · move ${i}/${rp.moves.length}`;
@@ -2218,7 +2221,7 @@ $('timerSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); 
 const SETIDS={order:'sOrder',reps:'sReps',speed:'sSpeed',auto:'sAuto',anim:'sAnim',tshow:'sTshow',look:'sLook',insp:'sInsp',delay:'sDelay',now:'sNow',pics:'sPics',cube:'sCube',len:'sLen',wake:'sWake'};
 function applySettings(){ drawTimerSeg(); drawSetupSeg(); for(const [k,id] of Object.entries(SETIDS)) $(id).value=set(k);
   document.body.classList.toggle('nopics',set('pics')==='off'); document.body.classList.toggle('nocube',set('cube')==='off');
-  $('hPause').textContent='After '+(+set('delay')/1000)+'s'; cubeEl.classList.toggle('toon',set('look')==='toon'); lookClass(cubeEl); try{ drawXP(); refreshLocks(); applyLooks(); }catch(e){} if(typeof wakeSync==='function') wakeSync(); }
+  $('hPause').textContent='After '+(+set('delay')/1000)+'s'; cubeEl.classList.toggle('toon',set('look')==='toon'); lookClass(cubeEl); try{ drawXP(); refreshLocks(); applyLooks(); showGyro(); }catch(e){} if(typeof wakeSync==='function') wakeSync(); }
 for(const [k,id] of Object.entries(SETIDS)) $(id).addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings[k]=$(id).value; applySettings(); backupOut(); if(k==='order'){ drillCur=null; drawSmart(); } if(k==='reps'||k==='speed'){ if(!editKey) drawAlgs(); stats(); } if(k==='insp'&&phase==='ready') toReady(); });
 $('setBtn').onclick=()=>{ const p=$('setPanel'); p.hidden=!p.hidden; $('setBtn').setAttribute('aria-expanded',String(!p.hidden)); };
 
@@ -2398,6 +2401,10 @@ for(const [id,label,opts] of [['sCols','Sticker colours',[['','Standard'],['brig
   $(id).addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings[key]=$(id).value; applyLooks(); backupOut(); }); }
 const xpEl=mk('section',{class:'card xpcard',id:'xpCard'}); vStats.prepend(xpEl); drawXP(); refreshLocks(); applyLooks();
 $('sLook').addEventListener('change',()=>setTimeout(applyLooks,0));
+// view angle
+const vwLab=mk('label',{},'<span>Cube view</span><select id="sView"><option value="front">Front on (green in front)</option><option value="corner">Corner (three sides even)</option><option value="flat">Straight on</option></select>');
+setPanel.querySelector('.sets').append(vwLab); $('sView').value=(data.settings||{}).view||'front';
+$('sView').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.view=$('sView').value; showGyro(); try{ $('rcube').style.transform=viewBase(); }catch(e){} backupOut(); });
 // auto gyro calibration
 const acLab=mk('label',{},'<span>Recalibrate the gyro after each scramble</span><select id="sAutocal"><option value="on">On</option><option value="off">Off</option></select>');
 setPanel.querySelector('.sets').append(acLab); $('sAutocal').value=(data.settings||{}).autocal==='off'?'off':'on';
