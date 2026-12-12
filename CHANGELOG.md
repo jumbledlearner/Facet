@@ -8,7 +8,9 @@
 - The old alg isn't lost. It shows under the case in Algs with a Use this button so you can switch back any time.
 - "Ready when you are." has been replaced with a random line every time. Good luck.
 - Quick drilling from a solve: tap a stage in the breakdown to highlight it, then Show alg next to the case. Do the alg on your cube and the moves go green, it celebrates when you nail it, then starts again with a count of how many you've done (done x2!, and keep going for a few surprises). Just practice, nothing's saved.
-- Do algs on your cube outside a solve and Facet names them. A label floats up over the cube, and each alg gets a little coloured tag underneath with a count (yellow for OLL, green for PLL, pink for triggers like sexy and sledgehammer). Sexy levels up at 10, 25 and 50. More than six tags fold away behind a + button.
+- Do algs on your cube outside a solve and Facet names them. A label floats up over the cube, hangs about for a sec, then fades (up to 3 at once), and each alg gets a little coloured tag underneath with a count (yellow for OLL, green for PLL, pink for triggers like sexy and sledgehammer). Sexy levels up at 10, 25 and 50. More than six tags fold away behind a + button. Longer algs swallow the bits inside them, so a Y-perm doesn't also count a sexy and an OLL.
+- Alg counts are saved per session. Check them with the Alg count button in Stats, which has its own reset.
+- Added a Reset stats button in Stats. It asks first, and you can reset everything or keep your alg count.
 - Going off the alg hint mid solve now shows the moves to get back onto it in red, in place of the move list. Same in Show alg on the breakdown.
 - Added a Cancel solve button while you're solving. You can also cancel from the cube by turning the top layer 8 times the same way, or doing 4 inverse sexies (U R U' R') in a row. Nothing gets saved.
 - Hitting New scramble now closes the solve breakdown.

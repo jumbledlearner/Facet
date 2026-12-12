@@ -353,6 +353,7 @@ body.htr-off #mvs{display:none}
 .spot.more{background:var(--panel2);color:var(--ink);cursor:pointer}
 </style>
 <style>.batt{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--soft);margin-right:6px}.batt[hidden]{display:none}</style>
+<style>.algcount{width:100%;padding:10px 12px;border-radius:12px;background:var(--panel2)}.algcount .spots{justify-content:flex-start;margin:8px 0}.algcount .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.warnq{color:var(--ink)}</style>
 </head>
 <body>
 <div class="wrap">
@@ -1379,7 +1380,9 @@ function applyLooks(){ const st=data.settings||{};
 // Do algs on your cube when you're not solving and Facet names them: a label floats up over the cube,
 // and each one gets a little coloured tag under it with a count. Yellow = OLL, green = PLL, pink = triggers.
 const TRIGGERS=[['sexy',"R U R' U'"],['inverse sexy',"U R U' R'"],['sledgehammer',"R' F R F'"],['hedgeslammer',"F R' F' R"],['sune',"R U R' U R U2 R'"],['antisune',"R U2 R' U' R U' R'"]];
-let spotBuf=[], spotCount={}, spotOpen=false, spotLib=null;
+let spotBuf=[], spotOpen=false, spotLib=null, spotN=0, spotEv=[], spotFl=[];
+// alg counts are kept per session, and saved
+function spotCounts(){ data.algCount=data.algCount||{}; return data.algCount[data.cur]||(data.algCount[data.cur]={}); }
 function spotName(n,c){ if(n!=='sexy') return n; return c>=50?'HAWT':c>=25?'amazingly sexy':c>=10?'super sexy':'sexy'; }
 function spotLibrary(){ if(spotLib) return spotLib; const L=[];
   const add=(name,kind,alg)=>{ let ft; try{ ft=Trainer.merge(Trainer.faceTurns(Engine.parse(alg))); if(kind!=='trig') ft=stripAuf(ft); }catch(e){ return; } if(ft.length<4) return;
@@ -1387,16 +1390,26 @@ function spotLibrary(){ if(spotLib) return spotLib; const L=[];
   for(const [k,a] of Object.entries(data.algs||{})) if(a&&(a.stage==='oll'||a.stage==='pll')) add(caseName(caseOfKey(k))||a.name,a.stage,a.alg);
   for(const [n,a] of TRIGGERS) add(n,'trig',a);
   L.sort((a,b)=>b.len-a.len); return spotLib=L; }
-function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spotBuf=[]; return; }
-  spotBuf.push(m); if(spotBuf.length>40) spotBuf.shift();
-  const buf=Trainer.merge(spotBuf);
+function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spotBuf=[]; spotEv=[]; return; }
+  spotBuf.push(m); spotN++; if(spotBuf.length>40) spotBuf.shift();
+  const buf=Trainer.merge(spotBuf), counts=spotCounts();
   for(const e of spotLibrary()){ if(buf.length<e.len) continue; if(ftKey(buf.slice(-e.len))!==e.key) continue;
-    const c=(spotCount[e.name]||{n:0,kind:e.kind}); c.n++; spotCount[e.name]=c; spotFloat(spotName(e.name,c.n),e.kind); drawSpots();
-    if(e.kind!=='trig') spotBuf=[]; break; } }
-function spotFloat(text,kind){ const st=$('stage'); if(!st) return; const f=document.createElement('div'); f.className='spotf k-'+kind; f.textContent=text; st.append(f);
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ setTimeout(()=>f.remove(),1200); return; }
-  f.animate([{transform:'translate(-50%,0)',opacity:0},{transform:'translate(-50%,-14px)',opacity:1,offset:.2},{transform:'translate(-50%,-46px)',opacity:0}],{duration:1400,easing:'ease-out',fill:'forwards'}); setTimeout(()=>f.remove(),1500); }
-function drawSpots(){ const el=$('spots'); if(!el) return; const items=Object.entries(spotCount).sort((a,b)=>b[1].n-a[1].n);
+    // where this alg started, in moves since the app opened
+    let j=spotBuf.length-1; while(j>0&&Trainer.merge(spotBuf.slice(j)).length<e.len) j--; const start=spotN-(spotBuf.length-j);
+    // a longer alg swallows the shorter ones done inside it (the sexy and the OLL bit inside a Y-perm)
+    spotEv=spotEv.filter(ev=>{ if(ev.start>=start&&e.len>ev.len){ const c=counts[ev.name]; if(c){ c.n--; if(c.n<=0) delete counts[ev.name]; } if(ev.el) ev.el.remove(); return false; } return ev.start>spotN-60; });
+    const c=(counts[e.name]||{n:0,kind:e.kind}); c.n++; counts[e.name]=c;
+    spotEv.push({name:e.name,start,len:e.len,el:spotFloat(spotName(e.name,c.n),e.kind)}); drawSpots(); backupOut();
+    if(e.kind!=='trig'){ spotBuf=[]; } break; } }
+// floats up, stays a moment, then fades. At most 3 on screen, stacked
+function spotFloat(text,kind){ const st=$('stage'); if(!st) return null; const f=document.createElement('div'); f.className='spotf k-'+kind; f.textContent=text; st.append(f);
+  spotFl=spotFl.filter(x=>x.isConnected); spotFl.push(f); while(spotFl.length>3) spotFl.shift().remove();
+  spotFl.forEach((x,i)=>{ x.style.marginTop=(-(spotFl.length-1-i)*30)+'px'; });
+  const life=2600, done=()=>{ f.remove(); spotFl=spotFl.filter(x=>x!==f); };
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ setTimeout(done,life); return f; }
+  f.animate([{transform:'translate(-50%,8px)',opacity:0},{transform:'translate(-50%,-10px)',opacity:1,offset:.12},{transform:'translate(-50%,-18px)',opacity:1,offset:.75},{transform:'translate(-50%,-34px)',opacity:0}],{duration:life,easing:'ease-out',fill:'forwards'});
+  setTimeout(done,life+50); return f; }
+function drawSpots(){ const el=$('spots'); if(!el) return; const items=Object.entries(spotCounts()).sort((a,b)=>b[1].n-a[1].n);
   if(!items.length){ el.hidden=true; $('cubenote').hidden=false; return; } el.hidden=false; $('cubenote').hidden=true;
   const MAX=6, show=spotOpen?items:items.slice(0,MAX);
   el.innerHTML=show.map(([n,c])=>`<span class="spot k-${c.kind}">${esc(spotName(n,c.n))} <b>×${c.n}</b></span>`).join('')+(items.length>MAX?`<button class="spot more" id="spotMore">${spotOpen?'less':'+'+(items.length-MAX)}</button>`:''); }
@@ -2121,10 +2134,18 @@ let sessUI='';
 function drawSess(){ const cur=data.sessions.find(x=>x.id===data.cur), n=data.solves.filter(x=>x.sess===data.cur).length; let h;
   if(sessUI==='new'||sessUI==='ren') h=`<input id="sessName" value="${sessUI==='ren'?esc(cur.name):''}" placeholder="Session name" aria-label="Session name" maxlength="40"><button class="btn sm pri" data-s="save">Save</button><button class="btn sm" data-s="cancel">Cancel</button>`;
   else if(sessUI==='del') h=`<span class="sub">Delete "${esc(cur.name)}" and its ${n} solve${n===1?'':'s'}? This can't be undone.</span><button class="btn sm" data-s="delyes" style="border-color:var(--red);color:var(--red)">Delete</button><button class="btn sm" data-s="cancel">Cancel</button>`;
-  else h=`<label class="sub" style="display:flex;gap:6px;align-items:center">Session <select id="sessSel">${data.sessions.map(x=>`<option value="${esc(x.id)}"${x.id===data.cur?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button class="btn sm" data-s="new">New</button><button class="btn sm" data-s="ren">Rename</button>${data.sessions.length>1?'<button class="btn sm" data-s="del">Delete</button>':''}<span class="sub">${n} solve${n===1?'':'s'} in this session, all modes</span>`;
+  else if(sessUI==='reset') h=`<span class="sub warnq">This will delete all your stats for this session, are you sure?</span><button class="btn sm" data-s="resetall" style="border-color:var(--red);color:var(--red)">Reset all stats</button><button class="btn sm" data-s="resetkeep" style="border-color:var(--red);color:var(--red)">Reset all stats, keep alg count</button><button class="btn sm" data-s="cancel">Cancel</button>`;
+  else if(sessUI==='algs'||sessUI==='algreset'){ const items=Object.entries(spotCounts()).sort((a,b)=>b[1].n-a[1].n), tot=items.reduce((a,[,c])=>a+c.n,0);
+    h=`<div class="algcount"><div class="sh"><b>Alg count</b> <span class="sub">· ${tot} alg${tot===1?'':'s'} done outside solves in "${esc(cur.name)}"</span></div>
+      <div class="spots">${items.map(([n,c])=>`<span class="spot k-${c.kind}">${esc(spotName(n,c.n))} <b>×${c.n}</b></span>`).join('')||'<span class="sub">None yet. Do some algs on your cube outside a solve.</span>'}</div>
+      <div class="row">${sessUI==='algreset'?`<span class="sub">Reset the alg count for this session?</span><button class="btn sm" data-s="algresetyes" style="border-color:var(--red);color:var(--red)">Reset alg count</button><button class="btn sm" data-s="algs">Cancel</button>`:`${items.length?'<button class="btn sm" data-s="algreset">Reset alg count</button>':''}<button class="btn sm" data-s="cancel">Close</button>`}</div></div>`; }
+  else h=`<label class="sub" style="display:flex;gap:6px;align-items:center">Session <select id="sessSel">${data.sessions.map(x=>`<option value="${esc(x.id)}"${x.id===data.cur?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button class="btn sm" data-s="new">New</button><button class="btn sm" data-s="ren">Rename</button>${data.sessions.length>1?'<button class="btn sm" data-s="del">Delete</button>':''}<button class="btn sm" data-s="algs">Alg count</button><button class="btn sm" data-s="reset">Reset stats</button><span class="sub">${n} solve${n===1?'':'s'} in this session, all modes</span>`;
   $('sessbar').innerHTML=h; const inp=$('sessName'); if(inp){ inp.focus(); inp.onkeydown=e=>{ if(e.key==='Enter') sessAct('save'); if(e.key==='Escape') sessAct('cancel'); }; } }
 function sessAct(a){
-  if(a==='new'||a==='ren'||a==='del'){ sessUI=a; drawSess(); return; }
+  if(a==='new'||a==='ren'||a==='del'||a==='reset'||a==='algs'||a==='algreset'){ sessUI=a; drawSess(); return; }
+  if(a==='resetall'||a==='resetkeep'){ const id=data.cur; data.solves=data.solves.filter(x=>x.sess!==id); if(a==='resetall'&&data.algCount) delete data.algCount[id];
+    sessUI=''; closeRecon(); stats(); drawSpots(); backupOut(); setStatus(a==='resetall'?'Stats reset for this session.':'Stats reset for this session. Alg count kept.'); return; }
+  if(a==='algresetyes'){ if(data.algCount) delete data.algCount[data.cur]; sessUI='algs'; drawSess(); drawSpots(); backupOut(); return; }
   if(a==='cancel'){ sessUI=''; drawSess(); return; }
   if(a==='save'){ const v=($('sessName').value||'').trim().slice(0,40); if(!v){ $('sessName').focus(); return; }
     if(sessUI==='new'){ const id='s'+Date.now().toString(36); data.sessions.push({id,name:v}); data.cur=id; closeRecon(); }
@@ -2181,7 +2202,7 @@ $('spark').addEventListener('click',e=>{ const c=e.target.closest('[data-si]'); 
 $('chartSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; chartMode=b.dataset.c; for(const x of $('chartSeg').children) x.setAttribute('aria-pressed',String(x===b)); stats(); });
 let statMode=null;   // null = follow whatever mode you're in
 function stats(){
-  ensureSessions(); data.cs ||= {}; if(sessUI==='') drawSess(); drawCaseProg(); drawSmart();
+  ensureSessions(); data.cs ||= {}; if(sessUI==='') drawSess(); drawCaseProg(); drawSmart(); try{ drawSpots(); }catch(e){}
   const mk=statMode||modeKey(), list=data.solves.filter(s=>s.mode===mk&&s.sess===data.cur);
   $('stTitle').textContent='Statistics · ';
   { const counts={}; for(const x of data.solves) if(x.sess===data.cur) counts[x.mode]=(counts[x.mode]||0)+1;   // pick which mode's stats to look at
@@ -2291,12 +2312,12 @@ function backupOut(){ const j=JSON.stringify(data); $('bOut').value=j;
 addEventListener('pagehide',()=>{ if(saveT){ clearTimeout(saveT); saveT=null; try{ localStorage.setItem(STORE,JSON.stringify(data)); }catch(e){} } });
 $('bCopy').onclick=async()=>{ const t=$('bOut'); try{ await navigator.clipboard.writeText(t.value); $('bCopy').textContent='Copied'; }catch(e){ t.focus(); t.select(); $('bCopy').textContent='Selected: press Ctrl+C'; } setTimeout(()=>$('bCopy').textContent='Copy',2500); };
 function loadData(obj){ if(!obj||typeof obj!=='object'||!obj.algs||!Array.isArray(obj.solves)) throw new Error('That doesn\'t look like a Facet backup.');
-  data={v:1,algs:Object.assign({},data.algs,obj.algs),solves:obj.solves,settings:Object.assign({},data.settings,obj.settings||{}),sessions:obj.sessions,cur:obj.cur,cs:Object.assign({},data.cs,obj.cs||{}),xp:obj.xp||data.xp,algUse:obj.algUse||data.algUse}; applySettings(); drawAlgs(); stats(); backupOut(); }
+  data={v:1,algs:Object.assign({},data.algs,obj.algs),solves:obj.solves,settings:Object.assign({},data.settings,obj.settings||{}),sessions:obj.sessions,cur:obj.cur,cs:Object.assign({},data.cs,obj.cs||{}),xp:obj.xp||data.xp,algUse:obj.algUse||data.algUse,algCount:obj.algCount||data.algCount}; applySettings(); drawAlgs(); stats(); backupOut(); }
 $('bLoad').onclick=()=>{ const m=$('bMsg'); try{ loadData(JSON.parse($('bIn').value)); m.className='msgline ok'; m.textContent=`Loaded ${Object.keys(data.algs).length} algs and ${data.solves.length} solves.`; $('bIn').value=''; }catch(e){ m.className='msgline err'; m.textContent=e.message; } };
 // Start-up: whatever's saved on this phone wins. On the very first run, grab the plugin's casespotter-data.json (repo root) if there is one.
 function initData(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem(STORE)||'null'); }catch(e){}
-  if(saved&&saved.algs&&Array.isArray(saved.solves)){ data={v:1,algs:saved.algs,solves:saved.solves,settings:saved.settings||{},sessions:saved.sessions,cur:saved.cur,cs:saved.cs||{},xp:saved.xp,algUse:saved.algUse}; applySettings(); drawAlgs(); stats(); backupOut(); return; }
+  if(saved&&saved.algs&&Array.isArray(saved.solves)){ data={v:1,algs:saved.algs,solves:saved.solves,settings:saved.settings||{},sessions:saved.sessions,cur:saved.cur,cs:saved.cs||{},xp:saved.xp,algUse:saved.algUse,algCount:saved.algCount}; applySettings(); drawAlgs(); stats(); backupOut(); return; }
   fetch('../casespotter-data.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{ loadData(j);
     $('loadNote').textContent=`First run: imported ${Object.keys(data.algs).length} algs and ${data.solves.length} solves from your plugin's casespotter-data.json. From now on everything saves to this phone automatically.`; }).catch(()=>{});
 }
