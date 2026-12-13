@@ -1700,6 +1700,9 @@ function htrShow(){ const els=document.querySelectorAll('#hint .halg'); els.forE
   // you'd started the alg (2+ moves in) and then went off it: show how to get back, in red, in place of the move list
   let undo=''; if(els.length) for(const T of htr) if(T&&T.off&&T.k>=2){ undo=tkUndo(T); if(undo) break; }
   const u=$('htrUndo'); if(u){ u.innerHTML=undo?`<span class="undo">Off the alg. To undo: ${esc(undo)}</span>`:''; } document.body.classList.toggle('htr-off',!!undo); }
+// you're partway through one of the hint algs: keep it on screen even if the cube now looks like a different (easier) case,
+// otherwise it vanishes mid alg. 2 real moves in counts as started. lets go if you finish it or wander 4+ moves off
+function htrBusy(){ return htr.some(T=>T&&T.k>=T.best.pre+2&&T.k<T.best.st.length-1&&T.off<4); }
 function htrMove(m){ if(smartOn()) return; for(const T of htr) if(T) tkStep(T,m); htrShow(); }
 function f2lNum(ck){ const ks=[...new Set(Object.keys(data.algs).filter(k=>data.algs[k].stage==='f2l').map(caseOfKey))]; const i=ks.indexOf(ck); return i<0?'':i+1; }
 function caseTitle(ck,a){ if(!a) return ck; return a.stage==='f2l'?`F2L ${f2lNum(ck)} · ${a.name}`:(caseName(ck)||a.name); }
@@ -1996,7 +1999,7 @@ function scrambleMove(rawFace,prime){
     else offStack.push({face:rawFace,q:prime?-1:1}); }
   anim(m);
   if(scrIdx===scramble.length){ toReady(); return; }
-  updateSticky(); live(); try{ htrMove(m); spotMove(m); }catch(e){} drawScr();
+  updateSticky(); try{ htrMove(m); }catch(e){} live(); try{ spotMove(m); }catch(e){} drawScr();   // htrMove first so live() knows if you've just finished the alg
 }
 let inspMs=null;
 function toReady(){ if(scramble.length&&mode!=='drill'&&gyroSeen&&(data.settings||{}).autocal==='on'){ try{ SDK.calibrateGyro(); }catch(e){} }
@@ -2018,7 +2021,7 @@ function solveMove(m,raw){
   if(smartOn()&&log.length===4&&log.every(e=>e.m.face===m.face&&e.m.q===m.q)&&Engine.sameState(cube,startState)&&GEST[m.face]){
     phase='ready'; log=[]; inspStart=performance.now(); setTimer(0,''); gbuf=[]; smartAct(GEST[m.face]); if(smartAtt&&data.algs[smartAtt.ak]) trackStart(data.algs[smartAtt.ak].alg,cube); return; }
   if(smartOn()&&trk) trackMove(m);
-  try{ live(); htrMove(m); }catch(e){ console.warn('live',e); }
+  try{ htrMove(m); live(); }catch(e){ console.warn('live',e); }
   if(level(cube)>=TARGET[modeKey()]) finish(now-t0);
   else if(phase==='solving'&&!smartOn()&&cancelGesture()) cancelSolve('Solve cancelled with the cube. Nothing was saved.');
 }
@@ -2162,7 +2165,7 @@ function live(){
   if(loose&&sticky.dip>0&&lv<7) h+='<p class="note">You\'re mid-alg, so this is still the case you started from.</p>';
   if(smartOn()&&smartAtt&&smartAtt.memory&&!smartAtt.peek&&(phase==='ready'||phase==='solving')) h='<h2>From memory</h2><p class="note">No peeking. The case shows up again once you finish.</p>';
   $('now').innerHTML=(set('now')==='off'&&phase==='solving')?'<h2>Solving…</h2><p class="note">Best cross and the live case readout are off (Settings).</p>':h;
-  if(lv!==bLevel||phase!=='solving'||lv===5||lv===6){ bLevel=lv; const nh=(lv<tgt||loose)?hintsFor(bState,lv):''; if(nh!==hintHTML){ hintHTML=nh; $('hint').innerHTML=''; htrStart(); } }
+  if(lv!==bLevel||phase!=='solving'||lv===5||lv===6){ const nh=(lv<tgt||loose)?hintsFor(bState,lv):''; if(nh===hintHTML||!htrBusy()){ bLevel=lv; if(nh!==hintHTML){ hintHTML=nh; $('hint').innerHTML=''; htrStart(); } } }   // busy = mid alg, so bLevel stays put and we try again next move
   hintVis();
   if(phase==='solving'||phase==='done'){ const s=Engine.clone(startState); let from=0, mx=level(s);
     log.forEach((e,i)=>{ Engine.apply(s,e.m); const l=level(s); if(l>mx){ mx=l; from=i+1; } });
