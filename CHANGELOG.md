@@ -69,7 +69,7 @@
 - Added smart training with four stages for each case: Show, Learn, Drill and Check.
 - Spaced repetition checks after 10 mins, 1 hour, 1 day, 3 days, 7 days and 21 days.
 - Each case has a memorisation percentage. Once you've memorised it you can start working on fluency and speed.
-- Added options for how many times to repeat a case (1–5), staying on the same case and training order (Smart, Least known first or Random).
+- Added options for how many times to repeat a case (1 to 5), staying on the same case and training order (Smart, Least known first or Random).
 - Added some cube gestures so you don't have to keep touching your phone. R x4 for Ready, L x4 to Skip and D x4 to tell Facet your cube is solved.
 - Drill scrambles are now given with yellow on top, the same way you'd normally hold the cube when solving.
 
@@ -98,7 +98,7 @@
 ## App 1.0 (8 Dec 2026)
 - Facet is now installable as a phone app with Bluetooth cube support, offline functionality and automatic local saving.
 
-## Case Spotter plugin 1.0–1.7.1 (up to 8 Dec 2026)
+## Case Spotter plugin 1.0 to 1.7.1 (up to 8 Dec 2026)
 - Live case recognition for Cross, individual F2L pairs, OLL and PLL.
 - Individual stage timings and solve breakdowns.
 - Gyro support and alg hints using your own algs.
