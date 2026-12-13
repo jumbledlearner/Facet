@@ -342,7 +342,8 @@ select option:disabled{color:#888}
 <style>.kept{color:var(--amb,#E0A84A)}</style>
 <style>.pd .pdn{color:var(--grn);font-weight:600}</style>
 <style>
-#htrUndo .undo{display:block;margin-top:8px}
+#htrUndo .undo2{display:block;margin-top:8px}
+.undo2{font-weight:700}.undo2 .wrong{color:var(--red);margin-right:4px}.undo2 .fix{color:#f2c14e}.undo2 .fixd{color:#3fbf7f}
 body.htr-off #mvs{display:none}
 #cancelBtn{margin:4px 0 6px}
 .stage3d{position:relative}
@@ -1682,10 +1683,20 @@ function tkNew(alg,S0){ let toks; try{ toks=Engine.parse(alg); }catch(e){ return
   return {alg,toks,tracks,best:tracks[0],k:0,half:false,off:0}; }
 function tkStep(T,m){ let bt=null, bk=-1;
   for(const t of T.tracks) for(let j=t.st.length-1;j>=0;j--) if(Engine.sameState(cube,t.st[j])){ if(j>bk||(j===bk&&t===T.best)){ bk=j; bt=t; } break; }
-  if(bt){ if(bk>0||T.k===0) T.best=bt; T.k=bk; T.half=false; T.off=0; T.offm=[]; }
-  else { const h=T.best.half[T.k]; if(!T.off&&h&&(Engine.sameState(cube,h[0])||Engine.sameState(cube,h[1]))) T.half=true; else { T.off++; (T.offm||(T.offm=[])).push(m); } } }
+  if(bt){ if(bk>0||T.k===0) T.best=bt; T.k=bk; T.half=false; T.off=0; T.offm=[]; T.plan=null; }
+  else { const h=T.best.half[T.k]; if(!T.off&&h&&(Engine.sameState(cube,h[0])||Engine.sameState(cube,h[1]))) T.half=true;
+    else { // wrong turns go on a stack. turning the same face merges (U then U = U2), doing the opposite takes it back off.
+      // plan = the fix shown on screen. it only gets rewritten when you go MORE wrong, so moves you've fixed can stay green
+      const st=T.offm||(T.offm=[]), top=st[st.length-1];
+      if(top&&top.face===m.face){ const nq=((top.q+m.q)%4+4)%4;
+        if(nq===0) st.pop();
+        else { const q2=nq===3?-1:nq; const better=Math.abs(q2)<Math.abs(top.q); st[st.length-1]={face:m.face,q:q2}; if(!better) T.plan=null; } }
+      else { st.push({face:m.face,q:m.q}); T.plan=null; }
+      T.off=st.length;
+      if(!T.plan&&st.length) T.plan=st.slice().reverse().map(x=>lab(x.face,-x.q)); } } }
 // the turns that take you back onto the alg
-function tkUndo(T){ const o=(T.offm||[]).filter(Boolean); return o.length&&o.length===T.off?o.slice().reverse().map(x=>lab(x.face,-x.q)).join(' '):''; }
+function tkUndo(T){ if(!T.off||!T.plan) return ''; const done=T.plan.length-(T.offm||[]).length;
+  return `<span class="wrong">Wrong move</span> `+T.plan.map((l,i)=>`<span class="${i<done?'fixd':'fix'}">${esc(l)}</span>`).join(' '); }   // fix moves in yellow, green once you've done them
 function tkHTML(T){ if(T.off) return esc(T.alg); const t=T.best, k=T.k; let cur=-1;
   const auf=t.auf&&k>=t.pre?`<span class="tg-g">(${esc(t.auf)})</span> `:'';
   return auf+T.toks.map((tk,i)=>{ const end=t.ends[i], start=i?t.ends[i-1]:t.pre; let cls;
@@ -1699,7 +1710,7 @@ function htrStart(){ htr=[]; if(!hintHTML) return; const re=/data-alg="([^"]*)"/
 function htrShow(){ const els=document.querySelectorAll('#hint .halg'); els.forEach((el,i)=>{ const T=htr[i]; if(T) el.innerHTML=tkHTML(T); });
   // you'd started the alg (2+ moves in) and then went off it: show how to get back, in red, in place of the move list
   let undo=''; if(els.length) for(const T of htr) if(T&&T.off&&T.k>=2){ undo=tkUndo(T); if(undo) break; }
-  const u=$('htrUndo'); if(u){ u.innerHTML=undo?`<span class="undo">Off the alg. To undo: ${esc(undo)}</span>`:''; } document.body.classList.toggle('htr-off',!!undo); }
+  const u=$('htrUndo'); if(u){ u.innerHTML=undo?`<span class="undo2">${undo}</span>`:''; } document.body.classList.toggle('htr-off',!!undo); }
 // you're partway through one of the hint algs: keep it on screen even if the cube now looks like a different (easier) case,
 // otherwise it vanishes mid alg. 2 real moves in counts as started. lets go if you finish it or wander 4+ moves off
 function htrBusy(){ return htr.some(T=>T&&T.k>=T.best.pre+2&&T.k<T.best.st.length-1&&T.off<4); }
@@ -2276,7 +2287,7 @@ function pdOpen(k){ const r=rp.sv.rows[k], ak=r&&algKeyFor(r.key), a=ak&&data.al
 function pdClose(){ if(!pd) return; pd=null; redrawSteps(); if(phase==='scrambling') startScramble(false); }
 function pdDraw(){ const el=document.getElementById('pdBox'); if(!el||!pd) return;
   const back=pd.T&&pd.T.off?tkUndo(pd.T):'';
-  el.innerHTML=`<div class="mv pdalg">${pd.T?tkHTML(pd.T):esc(pd.alg)}</div>${back?`<div class="sm"><span class="undo">To undo: ${esc(back)}</span></div>`:''}<div class="sm">${pd.n?`<b class="pdn">${esc(doneMsg(pd.n))}</b>`:"Do it on your cube, any angle. Just practice, nothing's saved."}</div>`; }
+  el.innerHTML=`<div class="mv pdalg">${pd.T?tkHTML(pd.T):esc(pd.alg)}</div>${back?`<div class="sm"><span class="undo2">${back}</span></div>`:''}<div class="sm">${pd.n?`<b class="pdn">${esc(doneMsg(pd.n))}</b>`:"Do it on your cube, any angle. Just practice, nothing's saved."}</div>`; }
 // the little count after each go. Add your own milestones here
 const DONE_EGGS={10:'done x10!!!',15:'done x15 O.o',20:'done x20 CALM DOWN',25:"done x25 ok you've definitely got this one",30:'done x30 the cube is begging for mercy',40:'done x40 touch grass?',50:'done x50 LEGEND. go do a full solve'};
 function doneMsg(n){ return DONE_EGGS[n]||(n===1?'done!':`done x${n}!`); }
