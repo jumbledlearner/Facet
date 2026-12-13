@@ -346,7 +346,13 @@ select option:disabled{color:#888}
 body.htr-off #mvs{display:none}
 #cancelBtn{margin:4px 0 6px}
 .stage3d{position:relative}
-.spotf{position:absolute;left:50%;top:6%;padding:4px 12px;border-radius:999px;font-weight:600;font-size:15px;pointer-events:none;white-space:nowrap;z-index:5}
+.spotf{position:absolute;left:50%;top:30%;padding:5px 14px;border-radius:999px;font-weight:700;font-size:15px;color:#1b1820;pointer-events:none;white-space:nowrap;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.spotf.fx-bubble{border-radius:999px;box-shadow:inset 0 -3px 8px rgba(0,0,0,.18),inset 0 3px 6px rgba(255,255,255,.55),0 6px 18px rgba(0,0,0,.3)}
+.spotf.fx-rainbow{background:linear-gradient(90deg,#F2D24B,#6CC08A,#6CB4EE,#9A88D4,#F2A0C4,#F2D24B);background-size:300% 100%}
+.spotp{position:absolute;left:50%;top:32%;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:4}
+.spot{transition:none}.spot.bump{animation:spotBump .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes spotBump{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+.spot.clr{background:transparent;color:var(--mut);padding:6px 6px;font-size:12px;cursor:pointer;opacity:.7}.spot.clr:hover{opacity:1}
 .spots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
 .spot{font:600 13px/1 inherit;padding:6px 10px;border-radius:8px;border:0;color:#1b1820}
 .spot b{font-weight:700;opacity:.75}
@@ -1428,6 +1434,8 @@ const UNLOCKS=[
   {lv:12,kind:'cols',v:'neon',name:'Neon stickers'},      {lv:13,kind:'party',v:'burst',name:'Big burst celebration'},
   {lv:14,kind:'accent',v:'blue',name:'Blue app color'},  {lv:15,kind:'look',v:'glass',name:'Glass cube'},
   {lv:16,kind:'cols',v:'muted',name:'Muted stickers'},    {lv:18,kind:'accent',v:'green',name:'Green app color'},
+  {lv:3,kind:'float',v:'bubble',name:'Bubble alg pop ups'}, {lv:5,kind:'float',v:'sparkle',name:'Sparkle alg pop ups'},
+  {lv:8,kind:'float',v:'firework',name:'Firework alg pop ups'}, {lv:12,kind:'float',v:'rainbow',name:'Rainbow alg pop ups'},
 ];
 const xpNeed=L=>50*L*(L-1);                       // total XP to reach level L: 0, 100, 300, 600, 1000… gets slower each level, numbers made up
 function xpData(){ return data.xp||(data.xp={total:0,streak:0,day:''}); }
@@ -1449,30 +1457,35 @@ function drawXP(){ const el=document.getElementById('xpCard'); if(!el) return; c
   el.innerHTML=`<div class="lv">${L}<small>level</small></div><div style="flex:1"><div class="meta">${x.total-a} / ${b-a} XP to level ${L+1}</div><div class="bar"><i style="width:${Math.round(100*(x.total-a)/(b-a))}%"></i></div>
     <div class="meta">${next?`Next unlock: ${esc(next.name)} at level ${next.lv}`:'Everything unlocked!'}${x.streak>1?` · ${x.streak}-day streak`:''}</div></div>`; }
 function lookClass(el){ for(const c of [...el.classList]) if(c.startsWith('look-')) el.classList.remove(c); const v=set('look'); if(v&&v!=='toon'&&v!=='classic') el.classList.add('look-'+v); }
-function refreshLocks(){ const map={look:'sLook',cols:'sCols',party:'sPartyStyle',accent:'sAccent'};
+function refreshLocks(){ const map={look:'sLook',cols:'sCols',party:'sPartyStyle',accent:'sAccent',float:'sFloat'};
   for(const u of UNLOCKS){ const sel=document.getElementById(map[u.kind]); if(!sel) continue; const o=[...sel.options].find(o=>o.value===u.v); if(!o) continue;
     const ok=unlocked(u.kind,u.v); o.disabled=!ok; o.textContent=o.dataset.n||(o.dataset.n=o.textContent); if(!ok) o.textContent+=` (level ${u.lv})`; } }
 function applyLooks(){ const st=data.settings||{};
-  for(const [id,k] of [['sCols','cols'],['sPartyStyle','partyStyle'],['sAccent','accent']]){ const el=document.getElementById(id); if(el&&document.activeElement!==el) el.value=st[k]||el.options[0].value; }
+  for(const [id,k] of [['sCols','cols'],['sPartyStyle','partyStyle'],['sAccent','accent'],['sFloat','floatStyle']]){ const el=document.getElementById(id); if(el&&document.activeElement!==el) el.value=st[k]||el.options[0].value; }
   document.body.dataset.cols=unlocked('cols',st.cols)?(st.cols||''):''; document.body.dataset.accent=unlocked('accent',st.accent)?(st.accent||''):'';
   if(!unlocked('look',set('look'))){ data.settings.look='toon'; }
   try{ lookClass($('cube')); lookClass($('rcube')); }catch(e){} }
 // ========== alg spotting outside solves ==========
 // Do algs on your cube when you're not solving and Facet names them: a label floats up over the cube,
 // and each one gets a little colored tag under it with a count. Yellow = OLL, green = PLL, pink = triggers.
-const TRIGGERS=[['sexy',"R U R' U'"],['inverse sexy',"U R U' R'"],['sledgehammer',"R' F R F'"],['hedgeslammer',"F R' F' R"],['sune',"R U R' U R U2 R'"],['antisune',"R U2 R' U' R U' R'"]];
+const TRIGGERS=[['sexy',"R U R' U'"],['inverse sexy',"U R U' R'"],['sledgehammer',"R' F R F'"],['hedgeslammer',"F R' F' R"],['sune',"R U R' U R U2 R'"],['antisune',"R U2 R' U' R U' R'"],
+  ['fat sexy',"r U R' U'"],['fat sledge',"r' F R F'"]];   // add more here: ['name',"moves"]. careful, each one also counts from every side, so a left sexy would clash with anti sexy
 let spotBuf=[], spotOpen=false, spotLib=null, spotN=0, spotEv=[], spotFl=[];
+let spotSeg=[], spotSegStart=0, spotSegLL=false, spotT=0, spotBase={}, spotPrev={};   // seg = moves since the cube last had F2L done at a pause
 // alg counts are kept per session, and saved
 function spotCounts(){ data.algCount=data.algCount||{}; return data.algCount[data.cur]||(data.algCount[data.cur]={}); }
 function spotName(n,c){ if(n!=='sexy') return n; return c>=50?'HAWT':c>=25?'amazingly sexy':c>=10?'super sexy':'sexy'; }
 function spotLibrary(){ if(spotLib) return spotLib; const L=[];
   const add=(name,kind,alg)=>{ let ft; try{ ft=Trainer.merge(Trainer.faceTurns(Engine.parse(alg))); if(kind!=='trig') ft=stripAuf(ft); }catch(e){ return; } if(ft.length<4) return;
     for(let n=0;n<4;n++){ const v=Trainer.merge(yTurn(ft,n)); L.push({name,kind,key:ftKey(v),len:v.length}); } };
-  for(const [k,a] of Object.entries(data.algs||{})) if(a&&(a.stage==='oll'||a.stage==='pll')) add(caseName(caseOfKey(k))||a.name,a.stage,a.alg);
+  for(const [k,a] of Object.entries(data.algs||{})) if(a&&(a.stage==='oll'||a.stage==='pll')){ const nm=caseName(caseOfKey(k))||a.name; add(nm,a.stage,a.alg); for(const x of a.alts||[]) add(nm,a.stage,x); }   // your alg plus any old ones you've swapped out
+  // plus every built in OLL and PLL, so a case gets named even if you use a different alg to the saved one
+  for(const st of ['oll','pll']) for(const alg of CA_ALGS[st]){ let c=null; try{ c=Analysis.caseOfAlg(Engine.parse(Analysis.expand(alg))); }catch(e){} if(c) add(caseName(c.key)||c.name,st,alg); }
   for(const [n,a] of TRIGGERS) add(n,'trig',a);
   L.sort((a,b)=>b.len-a.len); return spotLib=L; }
-function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spotBuf=[]; spotEv=[]; return; }
+function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spotBuf=[]; spotEv=[]; spotSeg=[]; spotSegLL=false; clearTimeout(spotT); return; }
   spotBuf.push(m); spotN++; if(spotBuf.length>40) spotBuf.shift();
+  spotSeg.push(m); if(spotSeg.length>60){ spotSeg.shift(); spotSegStart++; } clearTimeout(spotT); spotT=setTimeout(spotPause,650);
   const buf=Trainer.merge(spotBuf), counts=spotCounts();
   for(const e of spotLibrary()){ if(buf.length<e.len) continue; if(ftKey(buf.slice(-e.len))!==e.key) continue;
     // where this alg started, in moves since the app opened
@@ -1481,19 +1494,65 @@ function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spo
     spotEv=spotEv.filter(ev=>{ if(ev.start>=start&&e.len>ev.len){ const c=counts[ev.name]; if(c){ c.n--; if(c.n<=0) delete counts[ev.name]; } if(ev.el) ev.el.remove(); return false; } return ev.start>spotN-60; });
     const c=(counts[e.name]||{n:0,kind:e.kind}); c.n++; counts[e.name]=c;
     spotEv.push({name:e.name,start,len:e.len,el:spotFloat(spotName(e.name,c.n),e.kind)}); drawSpots(); backupOut();
-    if(e.kind!=='trig'){ spotBuf=[]; } break; } }
-// floats up, stays a moment, then fades. At most 3 on screen, stacked
-function spotFloat(text,kind){ const st=$('stage'); if(!st) return null; const f=document.createElement('div'); f.className='spotf k-'+kind; f.textContent=text; st.append(f);
+    if(e.kind!=='trig'){ spotBuf=[]; spotSegLL=true; } break; } }
+// backup plan for algs that aren't in your list (a Ub done a different way, an alg you've not saved yet):
+// when you stop turning for a sec and F2L is back in one piece, look at what the moves since last time actually DID.
+// if that's an OLL or a PLL, name it by its case. doesn't care how you did it, M slices, AUFs, whatever
+// 650ms pause is a guess. too short and it fires mid alg, too long and it feels laggy
+function spotPause(){ if(phase==='solving'||phase==='ready'||smartOn()||pd) return;
+  if(!(Analysis.crossDone(cube)&&Analysis.pairsDone(cube).length===4)) return;   // F2L still broken, prob mid alg, keep collecting
+  const seg=spotSeg, start=spotSegStart, had=spotSegLL; spotSeg=[]; spotSegStart=spotN; spotSegLL=false;
+  if(had) return;                                  // already named this one from your list
+  const ms=Trainer.merge(seg); if(ms.length<7) return;
+  let c=null; try{ c=Analysis.caseOfAlg(ms); }catch(e){} if(!c||(c.stage!=='oll'&&c.stage!=='pll')) return;
+  const name=caseName(c.key)||c.name, counts=spotCounts();
+  spotEv=spotEv.filter(ev=>{ if(ev.start>=start){ const k=counts[ev.name]; if(k){ k.n--; if(k.n<=0) delete counts[ev.name]; } if(ev.el) ev.el.remove(); return false; } return true; });   // swallow triggers done inside it
+  const k=(counts[name]||{n:0,kind:c.stage}); k.n++; counts[name]=k;
+  spotEv.push({name,start,len:ms.length,el:spotFloat(name,c.stage)}); drawSpots(); backupOut(); }
+// the pop up name over the cube. pops in with a little bounce, floats up and fades, kinda like the sims.
+// style is unlockable with levels (Settings, Alg pop ups): pop, bubble, sparkle, firework, rainbow
+// at most 3 on screen. timings are all by feel, tweak away
+function spotFloat(text,kind){ const st=$('stage'); if(!st) return null; const f=document.createElement('div');
+  const want=(data.settings||{}).floatStyle||'pop', fx=unlocked('float',want)?want:'pop';
+  f.className='spotf k-'+kind+' fx-'+fx; f.textContent=text; st.append(f);
   spotFl=spotFl.filter(x=>x.isConnected); spotFl.push(f); while(spotFl.length>3) spotFl.shift().remove();
-  spotFl.forEach((x,i)=>{ x.style.marginTop=(-(spotFl.length-1-i)*30)+'px'; });
-  const life=2600, done=()=>{ f.remove(); spotFl=spotFl.filter(x=>x!==f); };
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ setTimeout(done,life); return f; }
-  f.animate([{transform:'translate(-50%,8px)',opacity:0},{transform:'translate(-50%,-10px)',opacity:1,offset:.12},{transform:'translate(-50%,-18px)',opacity:1,offset:.75},{transform:'translate(-50%,-34px)',opacity:0}],{duration:life,easing:'ease-out',fill:'forwards'});
-  setTimeout(done,life+50); return f; }
-function drawSpots(){ const el=$('spots'); if(!el) return; const items=Object.entries(spotCounts()).sort((a,b)=>b[1].n-a[1].n);
-  if(!items.length){ el.hidden=true; $('cubenote').hidden=false; return; } el.hidden=false; $('cubenote').hidden=true;
+  const life=fx==='firework'?2200:2000, done=()=>{ f.remove(); spotFl=spotFl.filter(x=>x!==f); };
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ f.style.transform='translate(-50%,0)'; setTimeout(done,life); return f; }
+  const jx=Math.round((Math.random()-.5)*40), rise=fx==='firework'?130:100;   // a bit of side to side so stacked ones don't sit on top of each other
+  const col=getComputedStyle(f).backgroundColor;
+  const wob=fx==='bubble'?[0,10,-8,6,0]:[0,0,0,0,0];
+  f.animate([
+    {transform:`translate(calc(-50% + ${jx}px),10px) scale(.3)`,opacity:0,easing:'cubic-bezier(.3,1.5,.5,1)'},
+    {transform:`translate(calc(-50% + ${jx+wob[1]}px),-6px) scale(1.18)`,opacity:1,offset:.1},
+    {transform:`translate(calc(-50% + ${jx+wob[2]}px),-14px) scale(1)`,opacity:1,offset:.2,easing:'ease-out'},
+    {transform:`translate(calc(-50% + ${jx+wob[3]}px),${-rise*0.6}px) scale(1)`,opacity:1,offset:.7,easing:'ease-in'},
+    {transform:`translate(calc(-50% + ${jx+wob[4]}px),${-rise}px) scale(${fx==='bubble'?1.3:.9})`,opacity:0}
+  ],{duration:life,fill:'forwards'});   // easing goes per keyframe above, if you put it here it squashes the whole timeline
+  if(fx==='rainbow') f.animate([{backgroundPosition:'0% 0'},{backgroundPosition:'100% 0'}],{duration:life,fill:'forwards'});
+  // little bits flying out. n bits, from where, how far, how big
+  const bits=(n,x,y,far,size,delay,colors)=>{ for(let i=0;i<n;i++){ const d=document.createElement('i'); d.className='spotp';
+      const a=Math.PI*2*i/n+Math.random()*.5, r=far*(.6+Math.random()*.4);
+      d.style.width=d.style.height=size+'px'; d.style.background=colors?colors[i%colors.length]:col; st.append(d);
+      d.animate([{transform:`translate(calc(-50% + ${x}px),${y}px) scale(1)`,opacity:1},{transform:`translate(calc(-50% + ${x+Math.cos(a)*r}px),${y+Math.sin(a)*r}px) scale(.2)`,opacity:0}],
+        {duration:650,delay,easing:'cubic-bezier(.1,.8,.3,1)',fill:'both'}).onfinish=()=>d.remove(); } };
+  if(fx==='pop'||fx==='rainbow') bits(10,jx,4,60,8,60,fx==='rainbow'?['#F2D24B','#6CC08A','#6CB4EE','#9A88D4','#F2A0C4']:null);
+  if(fx==='bubble') bits(10,jx,-rise,40,5,life*0.88);                  // the pop at the end
+  if(fx==='firework'){ bits(6,jx,4,30,5,40); bits(16,jx,-rise*0.8,70,6,life*0.72,['#F2D24B','#6CC08A','#6CB4EE','#F2A0C4','#ffffff']); }
+  if(fx==='sparkle') for(let i=0;i<6;i++) setTimeout(()=>{ if(!f.isConnected) return; const d=document.createElement('i'); d.className='spotp'; d.textContent='✦';
+      d.style.cssText+=`;width:auto;height:auto;background:none;color:${col};font-size:${10+Math.random()*8}px`; st.append(d);
+      const y=-rise*(i/6)-4, x=jx+(Math.random()-.5)*70;
+      d.animate([{transform:`translate(calc(-50% + ${x}px),${y}px) scale(.4) rotate(0deg)`,opacity:0},{transform:`translate(calc(-50% + ${x}px),${y-10}px) scale(1.1) rotate(90deg)`,opacity:1,offset:.4},{transform:`translate(calc(-50% + ${x}px),${y-24}px) scale(.3) rotate(180deg)`,opacity:0}],{duration:700,fill:'forwards'}).onfinish=()=>d.remove(); },120+i*170);
+  setTimeout(done,life+60); return f; }
+// the tags under the cube. counts here start from your last clear (the little x), the full totals stay in Stats > Alg count
+function drawSpots(){ const el=$('spots'); if(!el) return;
+  for(const [n,c] of Object.entries(spotCounts())) if((spotBase[n]||0)>c.n) spotBase[n]=0;   // counts got reset in Stats, so drop the old clear point
+  const items=Object.entries(spotCounts()).map(([n,c])=>[n,{...c,n:c.n-(spotBase[n]||0),tot:c.n}]).filter(([,c])=>c.n>0).sort((a,b)=>b[1].n-a[1].n);
+  if(!items.length){ el.hidden=true; $('cubenote').hidden=false; spotPrev={}; return; } el.hidden=false; $('cubenote').hidden=true;
   const MAX=6, show=spotOpen?items:items.slice(0,MAX);
-  el.innerHTML=show.map(([n,c])=>`<span class="spot k-${c.kind}">${esc(spotName(n,c.n))} <b>×${c.n}</b></span>`).join('')+(items.length>MAX?`<button class="spot more" id="spotMore">${spotOpen?'less':'+'+(items.length-MAX)}</button>`:''); }
+  el.innerHTML=show.map(([n,c])=>`<span class="spot k-${c.kind}" data-n="${esc(n)}">${esc(spotName(n,c.tot))} <b>×${c.n}</b></span>`).join('')+(items.length>MAX?`<button class="spot more" id="spotMore">${spotOpen?'less':'+'+(items.length-MAX)}</button>`:'')+`<button class="spot clr" id="spotClr" aria-label="Clear these tags" title="Clear">✕</button>`;
+  for(const t of el.querySelectorAll('.spot[data-n]')){ const n=t.dataset.n, c=items.find(x=>x[0]===n)[1]; if(spotPrev[n]!=null&&c.n>spotPrev[n]){ t.classList.remove('bump'); void t.offsetWidth; t.classList.add('bump'); } }   // count went up: little bounce
+  spotPrev=Object.fromEntries(items.map(([n,c])=>[n,c.n])); }
+document.addEventListener('click',e=>{ if(e.target.closest('#spotClr')){ for(const [n,c] of Object.entries(spotCounts())) spotBase[n]=c.n; spotPrev={}; drawSpots(); } });
 // ========== celebration ==========
 // A little burst of confetti from the cube when you nail a case.
 // Want to change it? Tweak PARTY below (colors, how many bits, how far they fly, how long it lasts),
@@ -2635,8 +2694,9 @@ $('sVauf').addEventListener('change',()=>{ data.settings=data.settings||{}; data
 // looks: sticker colors, celebration style, app color (the cube look itself is the existing Cube look setting)
 for(const [id,label,opts] of [['sCols','Sticker colors',[['','Standard'],['bright','Bright'],['pastel','Pastel'],['neon','Neon'],['muted','Muted']]],
     ['sPartyStyle','Celebration',[['confetti','Confetti'],['stars','Stars'],['ring','Ring'],['burst','Big burst']]],
+    ['sFloat','Alg pop ups',[['pop','Pop'],['bubble','Bubble'],['sparkle','Sparkle'],['firework','Firework'],['rainbow','Rainbow']]],
     ['sAccent','App color',[['','Violet'],['teal','Teal'],['amber','Amber'],['rose','Rose'],['blue','Blue'],['green','Green']]]]){
-  const key={sCols:'cols',sPartyStyle:'partyStyle',sAccent:'accent'}[id];
+  const key={sCols:'cols',sPartyStyle:'partyStyle',sAccent:'accent',sFloat:'floatStyle'}[id];
   const l=mk('label',{},`<span>${label}</span><select id="${id}">${opts.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>`); setPanel.querySelector('.sets').append(l);
   $(id).value=(data.settings||{})[key]||opts[0][0];
   $(id).addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings[key]=$(id).value; applyLooks(); backupOut(); }); }

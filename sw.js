@@ -1,6 +1,6 @@
 // Facet's service worker. This is what lets the app open and work offline.
 // Bump VERSION whenever the app files change so phones grab the new copy.
-const VERSION = 'cs-v42';
+const VERSION = 'cs-v43';
 const SHELL = ['./', 'index.html', 'app-shim.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'maskable-512.png'];
 const CDN = ['https://esm.sh/'];   // the Bluetooth library and its dependencies (versioned, so cache first is safe)
