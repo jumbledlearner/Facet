@@ -2453,7 +2453,7 @@ else {
   SDK.onMove(e=>onMove(e.face,!!e.prime));
   SDK.onStateChange(onState);
   if(SDK.onGyro) SDK.onGyro(q=>{ if(!q) return; gyroM=qToM(q); recGyro(); if(!gyroSeen){ gyroSeen=true; $('cal').hidden=false;
-      $('cubenote').textContent='Live cube, following your hand. If it looks wrong, hold the cube white on top, green in front, and press Calibrate gyro.'; }
+      $('cubenote').textContent='Your cube, following your hand. If it looks off, hold it white on top green on front and hit Calibrate gyro.'; }
     if(!gyroRaf) gyroRaf=requestAnimationFrame(showGyro); });
 }
 
