@@ -393,7 +393,7 @@ body.htr-off #mvs{display:none}
     <div class="sets">
       <label><span>Inspection</span><select id="sInsp"><option value="15">15 seconds (+2 after 15s, DNF after 17s)</option><option value="off">Off: the timer starts on your first turn</option></select></label>
       <label><span>"After pause" hint delay</span><select id="sDelay"><option value="1000">1 second</option><option value="1500">1.5 seconds</option><option value="2000">2 seconds</option><option value="3000">3 seconds</option></select></label>
-      <label><span>Case readout during solves</span><select id="sNow"><option value="on">Show</option><option value="off">Hide (show after the solve)</option></select></label>
+      <label><span>Best cross and live case readout</span><select id="sNow"><option value="on">Show</option><option value="off">Hide (case still shows after the solve)</option></select></label>
       <label><span>Case pictures</span><select id="sPics"><option value="on">Show</option><option value="off">Hide</option></select></label>
       <label><span>Live 3D cube</span><select id="sCube"><option value="on">Show</option><option value="off">Hide</option></select></label>
       <label><span>Cube look</span><select id="sLook"><option value="toon">Cartoon speedcube</option><option value="classic">Classic</option><option value="carbon">Carbon</option><option value="neon">Neon</option><option value="flat">Flat</option><option value="glass">Glass</option></select></label>
@@ -2116,7 +2116,8 @@ const match=(x,txt)=>{ const l=Analysis.aufLabel(x); return l?`Turn <i>${l}</i> 
 function hintBlock(picHTML,head,line,alg){ return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${esc(alg)}</div></div></div>`; }
 function hintsFor(bs,lv){
   const k=viewY(); const out=[];
-  if(lv===0){ const n=crossOptimal(bs); if(n!=null) out.push(`<div class="h">Best possible cross</div><div class="alg">${n} move${n===1?'':'s'}</div>`); }
+  if(lv===0){ const n=set('now')==='off'?null:crossOptimal(bs); if(n!=null)   // hidden along with the case readout if you've turned that off
+    out.push(`<div class="h">Best possible cross</div><div class="alg">${n} move${n===1?'':'s'}</div>`); }
   else if(lv>=1&&lv<=4){ const done=Analysis.pairsDone(bs);
     for(const s of ['FR','FL','BR','BL']){ if(done.includes(s)) continue; const key=Analysis.f2lKey(bs,s); const vs=viewSlot(s,k)||s;
       const opts=['FR','FL','BR','BL'].map(sl=>[sl,data.algs[key.key+'@'+sl]]).filter(([,a])=>a)
@@ -2160,7 +2161,7 @@ function live(){
   else h='<h2>Solved</h2>';
   if(loose&&sticky.dip>0&&lv<7) h+='<p class="note">You\'re mid-alg, so this is still the case you started from.</p>';
   if(smartOn()&&smartAtt&&smartAtt.memory&&!smartAtt.peek&&(phase==='ready'||phase==='solving')) h='<h2>From memory</h2><p class="note">No peeking. The case shows up again once you finish.</p>';
-  $('now').innerHTML=(set('now')==='off'&&phase==='solving')?'<h2>Solving…</h2><p class="note">Case readout is hidden while you solve (you can change this in Settings).</p>':h;
+  $('now').innerHTML=(set('now')==='off'&&phase==='solving')?'<h2>Solving…</h2><p class="note">Best cross and the live case readout are off (Settings).</p>':h;
   if(lv!==bLevel||phase!=='solving'||lv===5||lv===6){ bLevel=lv; const nh=(lv<tgt||loose)?hintsFor(bState,lv):''; if(nh!==hintHTML){ hintHTML=nh; $('hint').innerHTML=''; htrStart(); } }
   hintVis();
   if(phase==='solving'||phase==='done'){ const s=Engine.clone(startState); let from=0, mx=level(s);
