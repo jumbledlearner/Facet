@@ -2113,7 +2113,7 @@ function withAUF(x,alg){ const ms=Engine.parse(alg); let q=((x%4)+4)%4; let i=0;
 const CYC=['BL','BR','FR','FL'], YLAB=['','y','y2',"y'"];
 const turnTo=(from,to)=>YLAB[((CYC.indexOf(to)-CYC.indexOf(from))%4+4)%4];
 const match=(x,txt)=>{ const l=Analysis.aufLabel(x); return l?`Turn <i>${l}</i> to match the picture${txt||''}`:`Matches the picture${txt||''}`; };
-function hintBlock(picHTML,head,line,alg){ return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${esc(alg)}</div></div></div>`; }
+function hintBlock(picHTML,head,line,alg,extra){ return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div style="flex:1"><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${esc(alg)}</div></div>${extra||''}</div>`; }
 function hintsFor(bs,lv){
   const k=viewY(); const out=[];
   if(lv===0){ const n=set('now')==='off'?null:crossOptimal(bs); if(n!=null)   // hidden along with the case readout if you've turned that off
@@ -2124,7 +2124,7 @@ function hintsFor(bs,lv){
         .sort((x,y)=>{ const r=z=>{ const t=turnTo(vs,z[0]); return t===''?0:t==='y2'?2:1; }; return r(x)-r(y); });
       if(!opts.length) continue; const [sl,a]=opts[0]; const rot=turnTo(vs,sl), d=Analysis.describePair(bs,s);
       out.push(hintBlock(algPic(a), `${sw(d.cols)} ${esc(d.pair)} · in your ${SLOTNAME[vs]} slot${gyroM?'':' (green in front)'}`,
-        (rot?`Rotate <i>${rot}</i>, then `:'')+match(key.a-a.a), a.alg)); } }
+        (rot?`Rotate <i>${rot}</i>, then `:'')+match(key.a-a.a), a.alg, iso3d(Cases.startState(a.alg),a.slot||'FR',64))); } }   // 3D one on the right, next to the alg
   else if(lv===5){ let v=Engine.clone(bs); for(let i=0;i<(k||0);i++) Engine.apply(v,{face:'y',q:1});
     const key=Analysis.ollKey(v), a=data.algs[key.key];
     if(a) out.push(hintBlock(algPic(a), 'OLL · '+esc(a.name), gyroM&&k!=null?match(key.a-a.a):'Turn the top until it matches the picture', a.alg)); }
@@ -2155,7 +2155,7 @@ function live(){
   let h='';
   if(lv>=tgt&&(!loose||lv>=7)) h=(phase==='solving'||phase==='done')?`<h2>${esc(MODENAME[modeKey()])} done</h2>`:'<h2>Cube solved</h2><div class="pair"><p>Hit New scramble to start.</p></div>';
   else if(st.stage==='cross') h=`<h2>Cross</h2><div class="pair"><p>${esc(st.detail)}</p></div>`;
-  else if(st.stage==='f2l') h=`<h2>${esc(st.label)}</h2>`+st.pairs.map(p=>`<div class="pair" style="display:flex;gap:10px;align-items:center">${Cases.svgPair(bState,p.slot)}<div>${sw(p.cols)} <strong>${esc(p.pair)}</strong> · ${esc(p.name)}<p>${esc(p.detail.join(' '))}</p></div></div>`).join('')+'<p class="note">The pictures show each pair turned to face the front.</p>';
+  else if(st.stage==='f2l') h=`<h2>${esc(st.label)}</h2>`+st.pairs.map(p=>`<div class="pair" style="display:flex;gap:10px;align-items:center">${iso3d(bState,p.slot,58)}${Cases.svgPair(bState,p.slot)}<div>${sw(p.cols)} <strong>${esc(p.pair)}</strong> · ${esc(p.name)}<p>${esc(p.detail.join(' '))}</p></div></div>`).join('')+'<p class="note">The pictures show each pair turned to face the front.</p>';
   else if(st.stage==='oll'||st.stage==='pll'){ const kk=viewY(); let v=Engine.clone(bState); for(let i=0;i<(kk||0);i++) Engine.apply(v,{face:'y',q:1});
     h=`<h2>${esc(st.label)}: ${esc(st.stage==='oll'?(caseName(Analysis.ollKey(v).key)||st.name):st.name)}</h2><div class="pair" style="display:flex;gap:10px;align-items:center">${Cases.svg(v,st.stage==='oll')}<p>${esc((st.detail||[]).join(' '))}${gyroM?'':' Seen with green in front.'}<br><span class="sub">${esc((st.stage==='pll'?Cases.pllTip(v):Cases.ollTip(v)).replace('In this picture','On your cube').replace('in this picture','on your cube'))}</span></p></div>`; }
   else h='<h2>Solved</h2>';
@@ -2443,6 +2443,29 @@ const RTIPS={
   ['Each card below describes the bars, headlights and blocks in its picture.','']])};
 const SVGS={};
 const algPic=(a)=>SVGS['A:'+a.stage+a.alg] ||= a.stage==='f2l'?Cases.svgPair(Cases.startState(a.alg),a.slot||'FR'):Cases.svg(Cases.startState(a.alg),a.stage==='oll');
+// little 3D picture of an F2L case, matching the 2D one: right side slots get turned round to the front right and seen
+// from that corner, left side slots go to the front left and get seen from that corner instead.
+// the pair's two pieces (and the centres, so you know which way round it is) are in color, everything else greyed out
+const ISO_Y={FR:0,BR:1,FL:0,BL:3};   // how many y turns bring that slot round to the front (right or left)
+const ISO_HEX={W:'#ffffff',Y:'#ffd500',G:'#009e60',B:'#0051ba',R:'#c41e3a',O:'#ff5800'};
+function iso3d(state,slot,size){ const v=Engine.clone(state); for(let i=0;i<(ISO_Y[slot]||0);i++) Engine.apply(v,{face:'y',q:1});
+  const left=slot==='FL'||slot==='BL', sx=left?-1:1, side=left?'L':'R';
+  const white=Engine.stickerAt(v,[0,-1,0],'D');
+  const want=new Set([white,Engine.stickerAt(v,[0,0,1],'F'),Engine.stickerAt(v,[sx,0,0],side)]);   // the pair's colors: white plus the two slot centres
+  const DIRS=[['U',1,1],['D',1,-1],['F',2,1],['B',2,-1],['R',0,1],['L',0,-1]];
+  const piece=p=>DIRS.filter(([,ax,sg])=>p[ax]===sg).map(([f])=>Engine.stickerAt(v,p,f));
+  const isPair=p=>{ const c=piece(p); if(c.length<2) return true; return c.every(x=>want.has(x))&&(c.length===3||!c.includes(white)); };
+  const C=Math.cos(Math.PI/6), S=0.5, P=(x,y,z)=>[((x*sx-z)*C).toFixed(2),((x*sx+z)*S-y).toFixed(2)];   // left view = mirror x
+  const quad=(pts,fill)=>`<polygon points="${pts.map(q=>P(...q).join(',')).join(' ')}" fill="${fill}"/>`;
+  const X=1.5*sx;
+  let out=quad([[-X,1.5,-1.5],[X,1.5,-1.5],[X,1.5,1.5],[X,-1.5,1.5],[-X,-1.5,1.5],[-X,1.5,1.5]],'#111');   // the black body
+  const col=(p,f)=>{ const c=Engine.stickerAt(v,p,f); return isPair(p)?`var(--c-${c},${ISO_HEX[c]})`:'#3b3a44'; };
+  const g=.43;
+  for(const i of [-1,0,1]) for(const j of [-1,0,1]){
+    out+=quad([[i-g,1.5,j-g],[i+g,1.5,j-g],[i+g,1.5,j+g],[i-g,1.5,j+g]],col([i,1,j],'U'));   // top
+    out+=quad([[i-g,j+g,1.5],[i+g,j+g,1.5],[i+g,j-g,1.5],[i-g,j-g,1.5]],col([i,j,1],'F'));   // front
+    out+=quad([[X,j+g,i+g],[X,j+g,i-g],[X,j-g,i-g],[X,j-g,i+g]],col([sx,j,i],side)); }    // right (or left)
+  const w=3*C*1.06; return `<svg class="iso3d" viewBox="${(-w).toFixed(2)} -1.65 ${(2*w).toFixed(2)} 3.3" width="${size||64}" height="${size||64}" aria-hidden="true">${out}</svg>`; }
 const pic=c=>{ const a=data.algs[c.key]; return a?algPic(a):(SVGS[c.key] ||= Cases.svg(c.state,c.group!=='PLL')); };
 const TIPS={};
 function tipFor(stage,alg,slot,fallback){ const k=stage+'|'+(alg||'')+'|'+(slot||''); if(TIPS[k]) return TIPS[k];
