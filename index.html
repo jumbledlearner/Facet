@@ -2607,7 +2607,9 @@ else {
     $('connBtn').textContent=d.connected?'Disconnect':'Connect cube'; $('connBtn').classList.toggle('pri',!d.connected); $('solvedBtn').hidden=!d.connected;
     if(!d.connected&&phase==='solving'){ setStatus('Cube disconnected. Reconnect it, then hit Reset cube or "I\'ve scrambled" to carry on.'); }
     wakeSync(); });
-  SDK.onReady(r=>{ const d=r&&r.device; if(d) $('dev').textContent=devText(d); const f=SDK.getFacelets&&SDK.getFacelets(); if(f){ const p=Engine.fromFacelets(f,wb); if(p){ cube=p; render(); live(); } } });
+  SDK.onReady(r=>{ const d=r&&r.device; if(d) $('dev').textContent=devText(d); const f=SDK.getFacelets&&SDK.getFacelets(); if(f){ const p=Engine.fromFacelets(f,wb); if(p){ cube=p; render(); live();
+    // the startup scramble guessed the cube was solved. now we know where it really is, so make a fresh one if you've not started it yet
+    if(phase==='scrambling'&&scrIdx===0&&!offStack.length&&mode!=='drill') try{ startScramble(true); }catch(e){} } } });
   SDK.onMove(e=>onMove(e.face,!!e.prime));
   SDK.onStateChange(onState);
   if(SDK.onGyro) SDK.onGyro(q=>{ if(!q) return; gyroM=qToM(q); recGyro(); if(!gyroSeen){ gyroSeen=true; $('cal').hidden=false;
@@ -2742,6 +2744,8 @@ setPanel.querySelector('.sets').append(ckLab); $('ccOpen').onclick=()=>{ if(SDK.
 }
 
 showView(mode==='drill'?'train':'solve');
+// there's always a scramble waiting when you open the app, no need to hit New scramble first
+if(mode!=='drill') setTimeout(()=>{ try{ if(phase==='idle'&&!scramble.length) startScramble(true); }catch(e){} },300);
 }
 
 }
