@@ -1435,6 +1435,7 @@ const UNLOCKS=[
   {lv:12,kind:'cols',v:'neon',name:'Neon stickers'},      {lv:13,kind:'party',v:'burst',name:'Big burst celebration'},
   {lv:14,kind:'accent',v:'blue',name:'Blue app color'},  {lv:15,kind:'look',v:'glass',name:'Glass cube'},
   {lv:16,kind:'cols',v:'muted',name:'Muted stickers'},    {lv:18,kind:'accent',v:'green',name:'Green app color'},
+  {lv:4,kind:'float',v:'squash',name:'Jelly alg pop ups'}, {lv:6,kind:'float',v:'burst',name:'Big pop alg pop ups'},
   {lv:3,kind:'float',v:'bubble',name:'Bubble alg pop ups'}, {lv:5,kind:'float',v:'sparkle',name:'Sparkle alg pop ups'},
   {lv:8,kind:'float',v:'firework',name:'Firework alg pop ups'}, {lv:12,kind:'float',v:'rainbow',name:'Rainbow alg pop ups'},
 ];
@@ -1512,7 +1513,7 @@ function spotPause(){ if(phase==='solving'||phase==='ready'||smartOn()||pd) retu
   const k=(counts[name]||{n:0,kind:c.stage}); k.n++; counts[name]=k;
   spotEv.push({name,start,len:ms.length,el:spotFloat(name,c.stage)}); drawSpots(); backupOut(); }
 // the pop up name over the cube. pops in with a little bounce, floats up and fades, kinda like the sims.
-// style is unlockable with levels (Settings, Alg pop ups): pop, bubble, sparkle, firework, rainbow
+// style is unlockable with levels (Settings, Alg pop ups): pop, jelly, big pop, bubble, sparkle, firework, rainbow
 // at most 3 on screen. timings are all by feel, tweak away
 function spotFloat(text,kind){ const st=$('stage'); if(!st) return null; const f=document.createElement('div');
   const want=(data.settings||{}).floatStyle||'pop', fx=unlocked('float',want)?want:'pop';
@@ -1523,7 +1524,17 @@ function spotFloat(text,kind){ const st=$('stage'); if(!st) return null; const f
   const jx=Math.round((Math.random()-.5)*40), rise=fx==='firework'?130:100;   // a bit of side to side so stacked ones don't sit on top of each other
   const col=getComputedStyle(f).backgroundColor;
   const wob=fx==='bubble'?[0,10,-8,6,0]:[0,0,0,0,0];
-  f.animate([
+  const T=(x,y,s,sx)=>`translate(calc(-50% + ${x}px),${y}px) scale(${sx??s},${s})`;
+  if(fx==='squash') f.animate([   // jelly: squashes flat, stretches tall, wobbles, settles
+    {transform:T(jx,10,.2),opacity:0,easing:'ease-out'},{transform:T(jx,-4,.75,1.35),opacity:1,offset:.07,easing:'ease-out'},
+    {transform:T(jx,-12,1.2,.85),offset:.13,easing:'ease-out'},{transform:T(jx,-14,.94,1.06),offset:.19,easing:'ease-out'},
+    {transform:T(jx,-16,1),opacity:1,offset:.25,easing:'ease-in-out'},{transform:T(jx,-rise*.6,1),opacity:1,offset:.7,easing:'ease-in'},
+    {transform:T(jx,-rise,.85),opacity:0}],{duration:life,fill:'forwards'});
+  else if(fx==='burst') f.animate([   // big pop: starts tiny and bright, overshoots, flash fades
+    {transform:T(jx,10,.1),opacity:0,filter:'brightness(2.2)',easing:'cubic-bezier(.2,1.8,.4,1)'},{transform:T(jx,-8,1.35),opacity:1,filter:'brightness(1.8)',offset:.09,easing:'ease-out'},
+    {transform:T(jx,-14,1),opacity:1,filter:'brightness(1)',offset:.2,easing:'ease-in-out'},{transform:T(jx,-rise*.6,1),opacity:1,filter:'brightness(1)',offset:.7,easing:'ease-in'},
+    {transform:T(jx,-rise,.9),opacity:0,filter:'brightness(1)'}],{duration:life,fill:'forwards'});
+  else f.animate([
     {transform:`translate(calc(-50% + ${jx}px),10px) scale(.3)`,opacity:0,easing:'cubic-bezier(.3,1.5,.5,1)'},
     {transform:`translate(calc(-50% + ${jx+wob[1]}px),-6px) scale(1.18)`,opacity:1,offset:.1},
     {transform:`translate(calc(-50% + ${jx+wob[2]}px),-14px) scale(1)`,opacity:1,offset:.2,easing:'ease-out'},
@@ -1537,6 +1548,12 @@ function spotFloat(text,kind){ const st=$('stage'); if(!st) return null; const f
       d.style.width=d.style.height=size+'px'; d.style.background=colors?colors[i%colors.length]:col; st.append(d);
       d.animate([{transform:`translate(calc(-50% + ${x}px),${y}px) scale(1)`,opacity:1},{transform:`translate(calc(-50% + ${x+Math.cos(a)*r}px),${y+Math.sin(a)*r}px) scale(.2)`,opacity:0}],
         {duration:650,delay,easing:'cubic-bezier(.1,.8,.3,1)',fill:'both'}).onfinish=()=>d.remove(); } };
+  const ring=(x,y,c,delay,big)=>{ const d=document.createElement('i'); d.className='spotp'; d.style.cssText+=`;width:30px;height:30px;border:3px solid ${c};background:none`; st.append(d);
+    d.animate([{transform:`translate(calc(-50% + ${x}px),${y-15}px) scale(.4)`,opacity:.9},{transform:`translate(calc(-50% + ${x}px),${y-15}px) scale(${big})`,opacity:0}],{duration:550,delay,easing:'ease-out',fill:'both'}).onfinish=()=>d.remove(); };
+  const lines=(n,x,y,len,c,delay)=>{ for(let i=0;i<n;i++){ const d=document.createElement('i'); d.className='spotp'; d.style.cssText+=`;width:3px;height:${len}px;border-radius:2px;background:${c}`; st.append(d); const a=360*i/n;
+      d.animate([{transform:`translate(calc(-50% + ${x}px),${y}px) rotate(${a}deg) translateY(-18px) scaleY(.2)`,opacity:1},{transform:`translate(calc(-50% + ${x}px),${y}px) rotate(${a}deg) translateY(-42px) scaleY(1)`,opacity:1,offset:.5},{transform:`translate(calc(-50% + ${x}px),${y}px) rotate(${a}deg) translateY(-54px) scaleY(.1)`,opacity:0}],{duration:420,delay,easing:'ease-out',fill:'both'}).onfinish=()=>d.remove(); } };   // cartoon pop lines
+  if(fx==='squash'){ ring(jx,4,col,60,3.5); bits(8,jx,4,55,7,90); }
+  if(fx==='burst'){ lines(10,jx,0,16,col,40); ring(jx,4,'#ffffff',20,4.5); bits(12,jx,4,75,8,60,[col,'#ffffff',col]); }
   if(fx==='pop'||fx==='rainbow') bits(10,jx,4,60,8,60,fx==='rainbow'?['#F2D24B','#6CC08A','#6CB4EE','#9A88D4','#F2A0C4']:null);
   if(fx==='bubble') bits(10,jx,-rise,40,5,life*0.88);                  // the pop at the end
   if(fx==='firework'){ bits(6,jx,4,30,5,40); bits(16,jx,-rise*0.8,70,6,life*0.72,['#F2D24B','#6CC08A','#6CB4EE','#F2A0C4','#ffffff']); }
@@ -2700,7 +2717,7 @@ $('sVauf').addEventListener('change',()=>{ data.settings=data.settings||{}; data
 // looks: sticker colors, celebration style, app color (the cube look itself is the existing Cube look setting)
 for(const [id,label,opts] of [['sCols','Sticker colors',[['','Standard'],['bright','Bright'],['pastel','Pastel'],['neon','Neon'],['muted','Muted']]],
     ['sPartyStyle','Celebration',[['confetti','Confetti'],['stars','Stars'],['ring','Ring'],['burst','Big burst']]],
-    ['sFloat','Alg pop ups',[['pop','Pop'],['bubble','Bubble'],['sparkle','Sparkle'],['firework','Firework'],['rainbow','Rainbow']]],
+    ['sFloat','Alg pop ups',[['pop','Pop'],['bubble','Bubble'],['squash','Jelly'],['sparkle','Sparkle'],['burst','Big pop'],['firework','Firework'],['rainbow','Rainbow']]],
     ['sAccent','App color',[['','Violet'],['teal','Teal'],['amber','Amber'],['rose','Rose'],['blue','Blue'],['green','Green']]]]){
   const key={sCols:'cols',sPartyStyle:'partyStyle',sAccent:'accent',sFloat:'floatStyle'}[id];
   const l=mk('label',{},`<span>${label}</span><select id="${id}">${opts.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>`); setPanel.querySelector('.sets').append(l);
