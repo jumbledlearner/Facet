@@ -339,7 +339,10 @@ select option:disabled{color:#888}
 .pd .pdalg{font-size:18px;letter-spacing:.02em}
 .pd .tg-g{color:var(--grn)}.pd .tg-h{color:var(--amb)}
 </style>
-<style>.kept{color:var(--amb,#E0A84A)}</style>
+<style>.kept{color:var(--amb,#E0A84A)}.svn{color:var(--ink);font-weight:600}
+.sbadge{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:4px;background:rgba(242,193,78,.18);color:#f2c14e;vertical-align:1px}
+.svname{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}.svname input{font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);min-width:200px}
+#savedWrap{margin-bottom:14px}</style>
 <style>.pd .pdn{color:var(--grn);font-weight:600}</style>
 <style>
 #htrUndo .undo2{display:block;margin-top:8px}
@@ -480,7 +483,7 @@ body.htr-off #mvs{display:none}
     <div class="legend" id="trend"></div>
     <div class="two">
       <div><table><thead><tr><th>Stage (last 12 solves)</th><th class="n">Avg time</th><th class="n" title="Recognition and lookahead: the gap before the first turn of each stage (for F2L in total, all four gaps added up)">Avg pause</th></tr></thead><tbody id="stagestats"></tbody></table></div>
-      <div><h4 class="histh">Your solves <span class="sub">· tap one to watch its replay</span></h4><table class="hist"><thead><tr><th>#</th><th>When</th><th class="n">Time</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
+      <div><div id="savedWrap" hidden><h4 class="histh">Saved solves</h4><table class="hist"><tbody id="saved"></tbody></table></div><h4 class="histh">Your solves <span class="sub">· tap one to watch its replay</span></h4><table class="hist"><thead><tr><th>#</th><th>When</th><th class="n">Time</th><th></th></tr></thead><tbody id="hist"></tbody></table></div>
     </div>
     <p class="note">Stats are for whichever session and mode you're in. Tap a solve, or a dot on the chart, to see its breakdown and replay.</p>
   </section>
@@ -1478,6 +1481,7 @@ let spotCur=null, spotWasConn=false;
 let spotSeg=[], spotSegStart=0, spotSegLL=false, spotT=0, spotBase={}, spotPrev={};   // seg = moves since the cube last had F2L done at a pause
 // alg counts are kept per session, and saved
 function spotCounts(){ data.algCount=data.algCount||{}; return data.algCount[data.cur]||(data.algCount[data.cur]={}); }
+// sexy levels up the more you do it in one go. goes by the count since the tags last reset, so it starts from plain sexy again each time
 function spotName(n,c){ if(n!=='sexy') return n; return c>=50?'HAWT':c>=25?'amazingly sexy':c>=10?'super sexy':'sexy'; }
 function spotLibrary(){ if(spotLib) return spotLib; const L=[];
   const add=(name,kind,alg)=>{ let ft; try{ ft=Trainer.merge(Trainer.faceTurns(Engine.parse(alg))); if(kind!=='trig') ft=stripAuf(ft); }catch(e){ return; } if(ft.length<4) return;
@@ -1497,7 +1501,7 @@ function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spo
     // a longer alg swallows the shorter ones done inside it (the sexy and the OLL bit inside a Y perm)
     spotEv=spotEv.filter(ev=>{ if(ev.start>=start&&e.len>ev.len){ const c=counts[ev.name]; if(c){ c.n--; if(c.n<=0) delete counts[ev.name]; } if(ev.el) ev.el.remove(); return false; } return ev.start>spotN-60; });
     const c=(counts[e.name]||{n:0,kind:e.kind}); c.n++; counts[e.name]=c;
-    spotEv.push({name:e.name,start,len:e.len,el:spotFloat(spotName(e.name,c.n),e.kind)}); drawSpots(); backupOut();
+    spotEv.push({name:e.name,start,len:e.len,el:spotFloat(spotName(e.name,c.n-(spotBase[e.name]||0)),e.kind)}); drawSpots(); backupOut();
     if(e.kind!=='trig'){ spotBuf=[]; spotSegLL=true; } break; } }
 // backup plan for algs that aren't in your list (a Ub done a different way, an alg you've not saved yet):
 // when you stop turning for a sec and F2L is back in one piece, look at what the moves since last time actually DID.
@@ -1569,12 +1573,14 @@ function drawSpots(){ const el=$('spots'); if(!el) return; spotSync();
   for(const [n,c] of Object.entries(spotCounts())) if((spotBase[n]||0)>c.n) spotBase[n]=0;   // counts got reset in Stats, so drop the old clear point
   const items=Object.entries(spotCounts()).map(([n,c])=>[n,{...c,n:c.n-(spotBase[n]||0),tot:c.n}]).filter(([,c])=>c.n>0).sort((a,b)=>b[1].n-a[1].n);
   if(!items.length){ el.hidden=true; $('cubenote').hidden=false; spotPrev={}; return; } el.hidden=false; $('cubenote').hidden=true;
+  if((data.settings||{}).spotHide){ el.innerHTML=`<button class="spot clr" id="spotHide" title="Show the tags">show tags (${items.length})</button>`; spotPrev=Object.fromEntries(items.map(([n,c])=>[n,c.n])); return; }   // tucked away: counts keep going
   const MAX=6, show=spotOpen?items:items.slice(0,MAX);
-  el.innerHTML=show.map(([n,c])=>`<span class="spot k-${c.kind}" data-n="${esc(n)}">${esc(spotName(n,c.tot))} <b>×${c.n}</b></span>`).join('')+(items.length>MAX?`<button class="spot more" id="spotMore">${spotOpen?'less':'+'+(items.length-MAX)}</button>`:'')+`<button class="spot clr" id="spotClr" aria-label="Clear these tags" title="Clear">✕</button>`;
+  el.innerHTML=show.map(([n,c])=>`<span class="spot k-${c.kind}" data-n="${esc(n)}">${esc(spotName(n,c.n))} <b>×${c.n}</b></span>`).join('')+(items.length>MAX?`<button class="spot more" id="spotMore">${spotOpen?'less':'+'+(items.length-MAX)}</button>`:'')+`<button class="spot clr" id="spotHide" title="Hide the tags">hide</button><button class="spot clr" id="spotClr" aria-label="Clear these tags" title="Clear">✕</button>`;
   for(const t of el.querySelectorAll('.spot[data-n]')){ const n=t.dataset.n, c=items.find(x=>x[0]===n)[1]; if(spotPrev[n]!=null&&c.n>spotPrev[n]){ t.classList.remove('bump'); void t.offsetWidth; t.classList.add('bump'); } }   // count went up: little bounce
   spotPrev=Object.fromEntries(items.map(([n,c])=>[n,c.n])); }
 function spotClearView(){ for(const [n,c] of Object.entries(spotCounts())) spotBase[n]=c.n; spotPrev={}; drawSpots(); }
-document.addEventListener('click',e=>{ if(e.target.closest('#spotClr')) spotClearView(); });
+document.addEventListener('click',e=>{ if(e.target.closest('#spotClr')) spotClearView();
+  if(e.target.closest('#spotHide')){ data.settings=data.settings||{}; data.settings.spotHide=!data.settings.spotHide; drawSpots(); backupOut(); } });
 // the tags also clear themselves when you reconnect or switch session, so it's a fresh slate. totals still in Stats
 
 // ========== celebration ==========
@@ -1846,6 +1852,20 @@ function CubeView(stageEl,cubeEl){ let vels=[],vS=30,cur=null;
       this._raf=requestAnimationFrame(step); } }; }
 
 // ========== gyro ==========
+// ========== gyro drift fix ==========
+// the gyro works out its angle by adding up tiny turns, and the tiny errors pile up. spinning round the vertical (yaw)
+// has nothing to check against (no compass in a cube) so that's where it drifts. trick: you basically always hold the cube
+// with a face pointing at you. so when it's held still and within 20 degrees of straight on, gently pull it the rest of the way.
+// 0.04 per reading is slow enough you never see it move but fast enough to cancel drift. both numbers picked by feel
+let yawFix=0, driftPrev=null;
+const ROTY=a=>{ const c=Math.cos(a), s=Math.sin(a); return [c,0,s, 0,1,0, -s,0,c]; };
+const MM=(a,b)=>{ const r=new Array(9); for(let i=0;i<3;i++) for(let j=0;j<3;j++) r[i*3+j]=a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j]; return r; };
+function driftFix(raw){ const still=driftPrev&&tr(raw,driftPrev)>2.9993; driftPrev=raw;   // 2.9993 ≈ under 1.3 degrees since the last reading
+  const M=MM(ROTY(yawFix),raw);
+  if(still){ let best=null,bs=-9; for(const R of Engine.ROTS){ const v=tr(R,M); if(v>bs){ bs=v; best=R; } }
+    const E=MM(M,T(best)), yaw=Math.atan2(E[2]-E[6],E[0]+E[8]);
+    if(Math.abs(yaw)<20*Math.PI/180) yawFix-=yaw*0.04; }
+  return MM(ROTY(yawFix),raw); }
 let gyroM=null, gyroSeen=false, lastO=null, solveGyro=false, gyroRaf=0, gyLog=[], gyLast=-1e9;
 // keeps a light record of how you held the cube during a solve, so the replay can show it
 function recGyro(){ if(phase!=='solving'||!solveGyro||!gyroM) return; const t=performance.now()-t0; if(t-gyLast<100) return; gyLast=t;
@@ -2230,8 +2250,24 @@ function drawRK(sv){ const f=flowOf(sv);
     ['Flow',f==null?'–':Math.round(f*100)+'%'],['Date',shortDate(sv.d)],['Cube',sv.cube||'–']];
   $('rkpis').innerHTML=k.map(([l,v])=>`<div><span>${l}${l==='Flow'?' <abbr title="Share of the solve spent turning rather than stopped. Gaps over 0.3 s between turns count as stops.">ⓘ</abbr>':''}</span><b title="${esc(l==='Date'?sv.d:v)}">${esc(v)}</b></div>`).join(''); }
 function drawRActs(){ const sv=rp.sv;
-  $('racts').innerHTML=`<button class="btn sm ${sv.pen==='+2'?'on':''}" data-r="+2" aria-pressed="${sv.pen==='+2'}">+2</button><button class="btn sm ${sv.pen==='DNF'?'on':''}" data-r="DNF" aria-pressed="${sv.pen==='DNF'}">DNF</button><button class="btn sm ${sv.keep?'on':''}" data-r="keep" aria-pressed="${!!sv.keep}">${sv.keep?'★ Kept':'☆ Keep replay'}</button><button class="btn sm" data-r="del" style="color:var(--red)">${rp.del?'Tap again to delete':'Delete'}</button><button class="btn sm" data-r="close" style="margin-left:auto">Close</button>`; }
-function closeRecon(){ rpStop(); rp.sv=null; rp.states=null; $('recon').hidden=true; }
+  if(rp.naming){ const sug=sv.name||solveBadges(sv).filter(b=>b!=='PB').concat(solveBadges(sv).includes('PB')?['PB']:[]).join(', ')||(fmt(eff(sv))+' solve');
+    $('racts').innerHTML=`<label class="svname">Name this solve <input id="svName" maxlength="40" value="${esc(sug)}"></label><button class="btn sm pri" data-r="saveok">Save</button>${sv.keep?'<button class="btn sm" data-r="unsave">Unsave</button>':''}<button class="btn sm" data-r="savecancel">Cancel</button>`;
+    setTimeout(()=>{ const i=$('svName'); if(i){ i.focus(); i.select(); } },30); return; }
+  $('racts').innerHTML=`<button class="btn sm ${sv.pen==='+2'?'on':''}" data-r="+2" aria-pressed="${sv.pen==='+2'}">+2</button><button class="btn sm ${sv.pen==='DNF'?'on':''}" data-r="DNF" aria-pressed="${sv.pen==='DNF'}">DNF</button><button class="btn sm ${sv.keep?'on':''}" data-r="keep" aria-pressed="${!!sv.keep}">${sv.keep?'★ '+esc(sv.name||'Saved'):'☆ Save solve'}</button><button class="btn sm" data-r="del" style="color:var(--red)">${rp.del?'Tap again to delete':'Delete'}</button><button class="btn sm" data-r="close" style="margin-left:auto">Close</button>`; }
+// ========== lucky stuff ==========
+// works out the fun bits of a solve from its breakdown: skips, xcross, free pairs, PB. shown as badges in history and the breakdown
+function solveBadges(s){ const out=[]; if(!s||!s.rows) return out; const R=L=>s.rows.find(r=>r.L===L);
+  const c=R(1), p1=R(2), o=R(6), pl=R(7);
+  if(c&&p1&&c.n>0&&p1.n===0&&p1.name!=='Already solved') out.push('XCross');
+  const free=s.rows.filter(r=>r.L>=3&&r.L<=5&&r.n===0&&r.name!=='Already solved').length; if(free) out.push(free>1?free+' free pairs':'Free pair');
+  const real=r=>r&&r.name!=='Already solved';   // levels already done before the timer started don't count as skips
+  const os=real(o)&&(o.n===0||/skip/i.test(o.name)), ps=real(pl)&&/skip/i.test(pl.name);
+  if(os&&ps) out.push('LL skip'); else { if(os) out.push('OLL skip'); if(ps) out.push('PLL skip'); }
+  if(s.pen!=='DNF'){ const i=data.solves.indexOf(s), prev=data.solves.slice(0,i<0?data.solves.length:i).filter(x=>x.mode===s.mode&&x.pen!=='DNF');
+    if(prev.length>=5&&eff(s)<Math.min(...prev.map(eff))) out.push('PB'); }   // needs a few solves before PBs mean anything
+  return out; }
+const badgeHTML=s=>solveBadges(s).map(b=>`<span class="sbadge">${esc(b)}</span>`).join('');
+function closeRecon(){ rpStop(); rp.naming=false; rp.sv=null; rp.states=null; $('recon').hidden=true; }
 var pd=null;   // the quick post solve drill, when one is open
 function showRecon(sv){
   rpStop(); Object.assign(rp,{sv,states:null,moves:[],i:0,T:0,total:0,del:false});
@@ -2305,7 +2341,10 @@ $('rsteps').addEventListener('click',e=>{ const st=e.target.closest('.step'); if
 $('racts').addEventListener('click',e=>{ const b=e.target.closest('[data-r]'); if(!b||!rp.sv) return; const a=b.dataset.r, sv=rp.sv;
   if(a==='+2'||a==='DNF'){ sv.pen=sv.pen===a?'':a; rp.del=false; drawRK(sv); drawRActs(); stats(); backupOut(); }
   else if(a==='del'){ if(!rp.del){ rp.del=true; drawRActs(); return; } const i=data.solves.indexOf(sv); if(i>=0) data.solves.splice(i,1); closeRecon(); stats(); backupOut(); }
-  else if(a==='keep'){ sv.keep=!sv.keep; drawRActs(); stats(); backupOut(); }
+  else if(a==='keep'){ rp.naming=true; drawRActs(); }   // asks for a name first (or lets you rename / unsave a saved one)
+  else if(a==='saveok'){ sv.keep=true; sv.name=($('svName').value||'').trim()||(fmt(eff(sv))+' solve'); rp.naming=false; drawRActs(); stats(); backupOut(); }
+  else if(a==='unsave'){ sv.keep=false; delete sv.name; rp.naming=false; drawRActs(); stats(); backupOut(); }
+  else if(a==='savecancel'){ rp.naming=false; drawRActs(); }
   else if(a==='close') closeRecon(); });
 $('rscr').addEventListener('click',async e=>{ const sv=rp.sv; if(!sv) return;
   if(e.target.id==='rcopy'){ const b=e.target; try{ await navigator.clipboard.writeText(sv.scr); b.textContent='Copied'; }catch(_){ b.textContent='Copy blocked'; } setTimeout(()=>{ b.textContent='Copy'; },1500); }
@@ -2334,7 +2373,7 @@ function drawSess(){ const cur=data.sessions.find(x=>x.id===data.cur), n=data.so
   else if(sessUI==='reset') h=`<span class="sub warnq">This will delete all your stats for this session, are you sure?</span><button class="btn sm" data-s="resetall" style="border-color:var(--red);color:var(--red)">Reset all stats</button><button class="btn sm" data-s="resetkeep" style="border-color:var(--red);color:var(--red)">Reset all stats, keep alg count</button><button class="btn sm" data-s="cancel">Cancel</button>`;
   else if(sessUI==='algs'||sessUI==='algreset'){ const items=Object.entries(spotCounts()).sort((a,b)=>b[1].n-a[1].n), tot=items.reduce((a,[,c])=>a+c.n,0);
     h=`<div class="algcount"><div class="sh"><b>Alg count</b> <span class="sub">· ${tot} alg${tot===1?'':'s'} done outside solves in "${esc(cur.name)}"</span></div>
-      <div class="spots">${items.map(([n,c])=>`<span class="spot k-${c.kind}">${esc(spotName(n,c.n))} <b>×${c.n}</b></span>`).join('')||'<span class="sub">None yet. Do some algs on your cube outside a solve.</span>'}</div>
+      <div class="spots">${items.map(([n,c])=>`<span class="spot k-${c.kind}">${esc(n)} <b>×${c.n}</b></span>`).join('')||'<span class="sub">None yet. Do some algs on your cube outside a solve.</span>'}</div>
       <div class="row">${sessUI==='algreset'?`<span class="sub">Reset the alg count for this session?</span><button class="btn sm" data-s="algresetyes" style="border-color:var(--red);color:var(--red)">Reset alg count</button><button class="btn sm" data-s="algs">Cancel</button>`:`${items.length?'<button class="btn sm" data-s="algreset">Reset alg count</button>':''}<button class="btn sm" data-s="cancel">Close</button>`}</div></div>`; }
   else h=`<label class="sub" style="display:flex;gap:6px;align-items:center">Session <select id="sessSel">${data.sessions.map(x=>`<option value="${esc(x.id)}"${x.id===data.cur?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button class="btn sm" data-s="new">New</button><button class="btn sm" data-s="ren">Rename</button>${data.sessions.length>1?'<button class="btn sm" data-s="del">Delete</button>':''}<button class="btn sm" data-s="algs">Alg count</button><button class="btn sm" data-s="reset">Reset stats</button><span class="sub">${n} solve${n===1?'':'s'} in this session, all modes</span>`;
   $('sessbar').innerHTML=h; const inp=$('sessName'); if(inp){ inp.focus(); inp.onkeydown=e=>{ if(e.key==='Enter') sessAct('save'); if(e.key==='Escape') sessAct('cancel'); }; } }
@@ -2428,11 +2467,16 @@ function stats(){
   // the last 50, plus any older ones you chose to keep
   const all=data.solves.map((s,i)=>[s,i,0]).filter(([s])=>s.mode===mk&&s.sess===data.cur); all.forEach((x,n)=>x[2]=n+1);
   const idx=all.slice(-50).reverse().concat(all.slice(0,-50).filter(([s])=>s.keep).reverse());
-  $('hist').innerHTML=idx.map(([s,i,n])=>`<tr data-i="${i}"><td>${n}</td><td class="sub">${s.keep?'<span class="kept" title="Kept">★</span> ':''}${esc(s.d)}</td><td class="n">${fmt(eff(s))}${s.pen==='+2'?'+':''}</td><td class="n"><button class="x" data-del="${i}" aria-label="Delete solve">×</button></td></tr>`).join('')||'<tr><td colspan="4" class="sub">Nothing here yet.</td></tr>';
+  // saved solves: every saved one in this mode, any session, newest first
+  const sv2=data.solves.map((s,i)=>[s,i]).filter(([s])=>s.keep&&s.mode===mk).reverse();
+  $('savedWrap').hidden=!sv2.length;
+  $('saved').innerHTML=sv2.map(([s,i])=>`<tr data-i="${i}"><td class="sub"><span class="kept">★</span> <b class="svn">${esc(s.name||'Saved')}</b> ${badgeHTML(s)}<br><span class="sub">${esc(s.d)}</span></td><td class="n">${fmt(eff(s))}${s.pen==='+2'?'+':''}</td></tr>`).join('');
+  $('hist').innerHTML=idx.map(([s,i,n])=>`<tr data-i="${i}"><td>${n}</td><td class="sub">${s.keep?`<span class="kept" title="Saved">★</span> <b class="svn">${esc(s.name||'')}</b> `:''}${esc(s.d)} ${badgeHTML(s)}</td><td class="n">${fmt(eff(s))}${s.pen==='+2'?'+':''}</td><td class="n"><button class="x" data-del="${i}" aria-label="Delete solve">×</button></td></tr>`).join('')||'<tr><td colspan="4" class="sub">Nothing here yet.</td></tr>';
 }
 const fmtN=v=>v==null?'–':fmt(v);
 $('hist').addEventListener('click',e=>{ const del=e.target.closest('[data-del]'); if(del){ const sv=data.solves[+del.dataset.del]; if(sv&&sv===rp.sv) closeRecon(); data.solves.splice(+del.dataset.del,1); stats(); backupOut(); return; }
   const tr=e.target.closest('tr[data-i]'); if(tr) openRecon(data.solves[+tr.dataset.i]); });
+$('saved').addEventListener('click',e=>{ const tr=e.target.closest('tr[data-i]'); if(tr) openRecon(data.solves[+tr.dataset.i]); });
 
 // ========== algs UI ==========
 let algTab='f2l', editKey=null, editErr='';
@@ -2650,7 +2694,8 @@ else {
     if(phase==='scrambling'&&scrIdx===0&&!offStack.length&&mode!=='drill') try{ startScramble(true); }catch(e){} } } });
   SDK.onMove(e=>onMove(e.face,!!e.prime));
   SDK.onStateChange(onState);
-  if(SDK.onGyro) SDK.onGyro(q=>{ if(!q) return; gyroM=qToM(q); recGyro(); if(!gyroSeen){ gyroSeen=true; $('cal').hidden=false;
+  if(SDK.calibrateGyro){ const _cal=SDK.calibrateGyro; SDK.calibrateGyro=(...a)=>{ yawFix=0; return _cal(...a); }; }   // fresh calibration = drift fix starts from zero
+  if(SDK.onGyro) SDK.onGyro(q=>{ if(!q) return; gyroM=driftFix(qToM(q)); recGyro(); if(!gyroSeen){ gyroSeen=true; $('cal').hidden=false;
       $('cubenote').textContent='Your cube, following your hand. If it looks off, hold it white on top green on front and hit Calibrate gyro.'; }
     if(!gyroRaf) gyroRaf=requestAnimationFrame(showGyro); });
 }
