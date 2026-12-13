@@ -1516,11 +1516,11 @@ function spotPause(){ if(phase==='solving'||phase==='ready'||smartOn()||pd) retu
 // style is unlockable with levels (Settings, Alg pop ups): pop, jelly, big pop, bubble, sparkle, firework, rainbow
 // at most 3 on screen. timings are all by feel, tweak away
 function spotFloat(text,kind){ const st=$('stage'); if(!st) return null; const f=document.createElement('div');
-  const want=(data.settings||{}).floatStyle||'pop', fx=unlocked('float',want)?want:'pop';
+  const want=(data.settings||{}).floatStyle||'pop'; if(want==='off') return null; const fx=unlocked('float',want)?want:'pop';
   f.className='spotf k-'+kind+' fx-'+fx; f.textContent=text; st.append(f);
   spotFl=spotFl.filter(x=>x.isConnected); spotFl.push(f); while(spotFl.length>3) spotFl.shift().remove();
   const life=fx==='firework'?2200:2000, done=()=>{ f.remove(); spotFl=spotFl.filter(x=>x!==f); };
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ f.style.transform='translate(-50%,0)'; setTimeout(done,life); return f; }
+  // used to sit still if the computer had animations turned off (Windows does this a lot), but the whole point is the float, so it always animates now. 'Off' in Settings if you don't want it
   const jx=Math.round((Math.random()-.5)*40), rise=fx==='firework'?130:100;   // a bit of side to side so stacked ones don't sit on top of each other
   const col=getComputedStyle(f).backgroundColor;
   const wob=fx==='bubble'?[0,10,-8,6,0]:[0,0,0,0,0];
@@ -1586,7 +1586,6 @@ function celebrate(on){
   const stage=on||$('stage'); if(!stage) return; const r=stage.getBoundingClientRect(); if(!r.width) return;
   // the glow: the cube lights up green for a moment
   stage.animate([{filter:'drop-shadow(0 0 0 transparent)'},{filter:`drop-shadow(0 0 22px ${PARTY.glow})`,offset:0.3},{filter:'drop-shadow(0 0 0 transparent)'}],{duration:900,easing:'ease-out'});
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // reduced motion: just the glow, no flying bits
   const layer=document.createElement('div'); layer.className='party';
   layer.style.cssText=`position:fixed;left:${r.left+r.width/2}px;top:${r.top+r.height*0.45}px;width:0;height:0;pointer-events:none;z-index:50`;
   document.body.append(layer);
@@ -2717,7 +2716,7 @@ $('sVauf').addEventListener('change',()=>{ data.settings=data.settings||{}; data
 // looks: sticker colors, celebration style, app color (the cube look itself is the existing Cube look setting)
 for(const [id,label,opts] of [['sCols','Sticker colors',[['','Standard'],['bright','Bright'],['pastel','Pastel'],['neon','Neon'],['muted','Muted']]],
     ['sPartyStyle','Celebration',[['confetti','Confetti'],['stars','Stars'],['ring','Ring'],['burst','Big burst']]],
-    ['sFloat','Alg pop ups',[['pop','Pop'],['bubble','Bubble'],['squash','Jelly'],['sparkle','Sparkle'],['burst','Big pop'],['firework','Firework'],['rainbow','Rainbow']]],
+    ['sFloat','Alg pop ups',[['pop','Pop'],['bubble','Bubble'],['squash','Jelly'],['sparkle','Sparkle'],['burst','Big pop'],['firework','Firework'],['rainbow','Rainbow'],['off','Off']]],
     ['sAccent','App color',[['','Violet'],['teal','Teal'],['amber','Amber'],['rose','Rose'],['blue','Blue'],['green','Green']]]]){
   const key={sCols:'cols',sPartyStyle:'partyStyle',sAccent:'accent',sFloat:'floatStyle'}[id];
   const l=mk('label',{},`<span>${label}</span><select id="${id}">${opts.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>`); setPanel.querySelector('.sets').append(l);
