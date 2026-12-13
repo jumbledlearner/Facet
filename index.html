@@ -1400,7 +1400,8 @@ const fmtDur=ms=>ms<3600e3?Math.round(ms/60e3)+' minutes':ms<86400e3?Math.round(
 // One of these shows at random whenever Facet's waiting for you. Add your own: just put a new line in the list,
 // in quotes, with a comma at the end.
 const QUIPS=[
-  "TURN THE FKN THING, DO THE TWIST",
+  "TURN THE THING",
+  "DO THE TWIST",
   "Time to rearrange plastic with malicious intent.",
   "Somewhere, a stopwatch is preparing to judge you.",
   "Trust the process. Distrust the G perms.",
@@ -1471,6 +1472,7 @@ function applyLooks(){ const st=data.settings||{};
 const TRIGGERS=[['sexy',"R U R' U'"],['inverse sexy',"U R U' R'"],['sledgehammer',"R' F R F'"],['hedgeslammer',"F R' F' R"],['sune',"R U R' U R U2 R'"],['antisune',"R U2 R' U' R U' R'"],
   ['fat sexy',"r U R' U'"],['fat sledge',"r' F R F'"]];   // add more here: ['name',"moves"]. careful, each one also counts from every side, so a left sexy would clash with anti sexy
 let spotBuf=[], spotOpen=false, spotLib=null, spotN=0, spotEv=[], spotFl=[];
+let spotCur=null, spotWasConn=false;
 let spotSeg=[], spotSegStart=0, spotSegLL=false, spotT=0, spotBase={}, spotPrev={};   // seg = moves since the cube last had F2L done at a pause
 // alg counts are kept per session, and saved
 function spotCounts(){ data.algCount=data.algCount||{}; return data.algCount[data.cur]||(data.algCount[data.cur]={}); }
@@ -1484,7 +1486,7 @@ function spotLibrary(){ if(spotLib) return spotLib; const L=[];
   for(const [n,a] of TRIGGERS) add(n,'trig',a);
   L.sort((a,b)=>b.len-a.len); return spotLib=L; }
 function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spotBuf=[]; spotEv=[]; spotSeg=[]; spotSegLL=false; clearTimeout(spotT); return; }
-  spotBuf.push(m); spotN++; if(spotBuf.length>40) spotBuf.shift();
+  spotSync(); spotBuf.push(m); spotN++; if(spotBuf.length>40) spotBuf.shift();
   spotSeg.push(m); if(spotSeg.length>60){ spotSeg.shift(); spotSegStart++; } clearTimeout(spotT); spotT=setTimeout(spotPause,650);
   const buf=Trainer.merge(spotBuf), counts=spotCounts();
   for(const e of spotLibrary()){ if(buf.length<e.len) continue; if(ftKey(buf.slice(-e.len))!==e.key) continue;
@@ -1544,7 +1546,8 @@ function spotFloat(text,kind){ const st=$('stage'); if(!st) return null; const f
       d.animate([{transform:`translate(calc(-50% + ${x}px),${y}px) scale(.4) rotate(0deg)`,opacity:0},{transform:`translate(calc(-50% + ${x}px),${y-10}px) scale(1.1) rotate(90deg)`,opacity:1,offset:.4},{transform:`translate(calc(-50% + ${x}px),${y-24}px) scale(.3) rotate(180deg)`,opacity:0}],{duration:700,fill:'forwards'}).onfinish=()=>d.remove(); },120+i*170);
   setTimeout(done,life+60); return f; }
 // the tags under the cube. counts here start from your last clear (the little x), the full totals stay in Stats > Alg count
-function drawSpots(){ const el=$('spots'); if(!el) return;
+function spotSync(){ if(spotCur!==data.cur){ spotCur=data.cur; spotBase={}; for(const [n,c] of Object.entries(spotCounts())) spotBase[n]=c.n; spotPrev={}; } }   // new session (or app just opened): start the tags from zero
+function drawSpots(){ const el=$('spots'); if(!el) return; spotSync();
   for(const [n,c] of Object.entries(spotCounts())) if((spotBase[n]||0)>c.n) spotBase[n]=0;   // counts got reset in Stats, so drop the old clear point
   const items=Object.entries(spotCounts()).map(([n,c])=>[n,{...c,n:c.n-(spotBase[n]||0),tot:c.n}]).filter(([,c])=>c.n>0).sort((a,b)=>b[1].n-a[1].n);
   if(!items.length){ el.hidden=true; $('cubenote').hidden=false; spotPrev={}; return; } el.hidden=false; $('cubenote').hidden=true;
@@ -1552,7 +1555,10 @@ function drawSpots(){ const el=$('spots'); if(!el) return;
   el.innerHTML=show.map(([n,c])=>`<span class="spot k-${c.kind}" data-n="${esc(n)}">${esc(spotName(n,c.tot))} <b>×${c.n}</b></span>`).join('')+(items.length>MAX?`<button class="spot more" id="spotMore">${spotOpen?'less':'+'+(items.length-MAX)}</button>`:'')+`<button class="spot clr" id="spotClr" aria-label="Clear these tags" title="Clear">✕</button>`;
   for(const t of el.querySelectorAll('.spot[data-n]')){ const n=t.dataset.n, c=items.find(x=>x[0]===n)[1]; if(spotPrev[n]!=null&&c.n>spotPrev[n]){ t.classList.remove('bump'); void t.offsetWidth; t.classList.add('bump'); } }   // count went up: little bounce
   spotPrev=Object.fromEntries(items.map(([n,c])=>[n,c.n])); }
-document.addEventListener('click',e=>{ if(e.target.closest('#spotClr')){ for(const [n,c] of Object.entries(spotCounts())) spotBase[n]=c.n; spotPrev={}; drawSpots(); } });
+function spotClearView(){ for(const [n,c] of Object.entries(spotCounts())) spotBase[n]=c.n; spotPrev={}; drawSpots(); }
+document.addEventListener('click',e=>{ if(e.target.closest('#spotClr')) spotClearView(); });
+// the tags also clear themselves when you reconnect or switch session, so it's a fresh slate. totals still in Stats
+
 // ========== celebration ==========
 // A little burst of confetti from the cube when you nail a case.
 // Want to change it? Tweak PARTY below (colors, how many bits, how far they fly, how long it lasts),
@@ -2581,7 +2587,7 @@ if(!navigator.bluetooth){ $('dev').textContent='No Web Bluetooth here: open this
 
 if(!SDK){ $('dev').textContent='The app shim did not load.'; }
 else {
-  SDK.onDeviceChange(d=>{ $('dev').textContent=devText(d); drawBatt(d); $('cal').hidden=!(d.connected&&(d.hasGyro||gyroSeen));
+  SDK.onDeviceChange(d=>{ if(d.connected&&!spotWasConn){ try{ spotClearView(); }catch(e){} } spotWasConn=!!d.connected; $('dev').textContent=devText(d); drawBatt(d); $('cal').hidden=!(d.connected&&(d.hasGyro||gyroSeen));
     $('connBtn').textContent=d.connected?'Disconnect':'Connect cube'; $('connBtn').classList.toggle('pri',!d.connected); $('solvedBtn').hidden=!d.connected;
     if(!d.connected&&phase==='solving'){ setStatus('Cube disconnected. Reconnect it, then hit Reset cube or "I\'ve scrambled" to carry on.'); }
     wakeSync(); });
