@@ -339,6 +339,11 @@ select option:disabled{color:#888}
 .pd .pdalg{font-size:18px;letter-spacing:.02em}
 .pd .tg-g{color:var(--grn)}.pd .tg-h{color:var(--amb)}
 </style>
+<style>#pracBox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--panel2)}
+#pracBox .ph{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}#pracBox .ph b{color:var(--ink);font-size:15px}
+#pracBox .pa{font:700 22px ui-monospace,monospace;letter-spacing:.5px;margin:6px 0}#pracBox .pn{font-weight:700;color:#3fbf7f}
+.pracsearch{font:inherit;font-size:14px;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);min-width:170px}
+.pracq{margin-top:6px}.spot[data-n]{cursor:pointer}</style>
 <style>.kept{color:var(--amb,#E0A84A)}.svn{color:var(--ink);font-weight:600}
 .sbadge{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:4px;background:rgba(242,193,78,.18);color:#f2c14e;vertical-align:1px}
 .svname{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}.svname input{font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);min-width:200px}
@@ -424,7 +429,7 @@ body.htr-off #mvs{display:none}
     <button class="btn sm" id="holdBtn" hidden aria-pressed="false" title="Keeps you on the same case until you tap it again">Stay on this case</button>
     <label>Timer <span class="seg" role="group" aria-label="Timer" id="timerSeg"><button data-t="on" aria-pressed="true">On</button><button data-t="off" aria-pressed="false">Off (live aid)</button></span></label>
     <label>Alg hints <span class="seg" role="group" aria-label="Alg hints" id="hintSeg"><button data-h="now" aria-pressed="true">Right away</button><button data-h="pause" aria-pressed="false" id="hPause">After 1.5s</button><button data-h="off" aria-pressed="false">Off</button></span></label>
-    <span style="margin-left:auto;display:flex;gap:8px"><button class="btn" id="mine">I've scrambled</button><button class="btn pri" id="newscr">New scramble</button></span>
+    <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><input id="pracSearch" class="pracsearch" list="pracList" placeholder="Practice an alg…" aria-label="Find an alg to practice"><datalist id="pracList"></datalist><button class="btn" id="mine">I've scrambled</button><button class="btn pri" id="newscr">New scramble</button></span>
   </div>
   <div class="scr" id="scr"><span class="msg">Pick a mode and hit <b style="font-size:inherit">New scramble</b>. Or scramble it your own way and tap "I've scrambled".</span></div>
 
@@ -435,6 +440,7 @@ body.htr-off #mvs{display:none}
       <button class="btn sm" id="cancelBtn" hidden>Cancel solve</button>
       <div class="status" id="status"></div>
       <div class="chips" id="chips"></div>
+      <div id="pracBox" hidden></div>
       <div class="now" id="now"></div>
       <div id="hint"></div>
       <div id="htrUndo"></div>
@@ -2068,6 +2074,7 @@ function finish(t){ pd=null; phase='done'; setTimer(t,''); setStatus('Done!'+(pe
     sess:data.cur, mv:log.map(e=>e.m.label).join(' '), ts:log.map(e=>Math.round(e.t)), st:Engine.toFacelets(startState,wb), wb, or:solveGyro?log.map(e=>e.o==null?-1:e.o):null, gy:solveGyro&&gyLog.length?gyLog.slice():null,
     cube:(SDK&&SDK.getDevice&&SDK.getDevice()&&SDK.getDevice().deviceName)||''};
   data.solves.push(solve);
+  if(pracNext){ const q=pracNext; pracNext=null; setTimeout(()=>pracOpen(q.alg,q.name),500); }   // the one you asked to practice mid solve
   // replays take space, so only the newest 300 keep theirs, plus any you've starred. 300 is a guess at what's safe for phone storage
   for(let i=0;i<data.solves.length-300;i++){ const o=data.solves[i]; if(!o.keep&&o.mv!=null){ delete o.mv; delete o.ts; delete o.st; delete o.or; delete o.gy; } }
   recordCases(rec.rows, modeKey().startsWith('drill-')?inspMs:null); smartResult(rec.rows);
@@ -2147,7 +2154,9 @@ function withAUF(x,alg){ const ms=Engine.parse(alg); let q=((x%4)+4)%4; let i=0;
 const CYC=['BL','BR','FR','FL'], YLAB=['','y','y2',"y'"];
 const turnTo=(from,to)=>YLAB[((CYC.indexOf(to)-CYC.indexOf(from))%4+4)%4];
 const match=(x,txt)=>{ const l=Analysis.aufLabel(x); return l?`Turn <i>${l}</i> to match the picture${txt||''}`:`Matches the picture${txt||''}`; };
-function hintBlock(picHTML,head,line,alg,extra){ return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div style="flex:1"><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${esc(alg)}</div></div>${extra||''}</div>`; }
+// the name for the practice box, from the hint heading: 'PLL · Ua-perm' gives Ua-perm, an F2L one gives the pair
+const pracNameFrom=h=>{ const p=String(h).replace(/<[^>]*>/g,'').split(' · ').map(x=>x.trim()); return /^(PLL|OLL)/.test(p[0])&&p[1]?p[1]:p[0]; };
+function hintBlock(picHTML,head,line,alg,extra){ return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div style="flex:1"><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${esc(alg)}</div><button class="btn sm pracq" data-pq="${esc(alg)}" data-pn="${esc(pracNameFrom(head))}">Practice this</button></div>${extra||''}</div>`; }
 function hintsFor(bs,lv){
   const k=viewY(); const out=[];
   if(lv===0){ const n=set('now')==='off'?null:crossOptimal(bs); if(n!=null)   // hidden along with the case readout if you've turned that off
@@ -2327,6 +2336,39 @@ function pdDraw(){ const el=document.getElementById('pdBox'); if(!el||!pd) retur
 // the little count after each go. Add your own milestones here
 const DONE_EGGS={10:'done x10!!!',15:'done x15 O.o',20:'done x20 CALM DOWN',25:"done x25 ok you've definitely got this one",30:'done x30 the cube is begging for mercy',40:'done x40 touch grass?',50:'done x50 LEGEND. go do a full solve'};
 function doneMsg(n){ return DONE_EGGS[n]||(n===1?'done!':`done x${n}!`); }
+// ========== practice box ==========
+// pick any alg (Practice this on a hint, the search next to New scramble, or tap a tag under the cube) and it stays on screen.
+// moves go green as you do them, wrong ones show the fix, and when you finish it celebrates and resets so you can go again. Done closes it.
+// tapping Practice this mid solve saves it for straight after the solve
+let prac=null, pracNext=null;
+function pracOpen(alg,name){ if(!alg) return; pd=null;
+  if(phase==='solving'||phase==='ready'){ pracNext={alg,name}; setStatus(`Got it, ${name||'that alg'} comes up after this solve.`); return; }
+  prac={alg,name:name||alg,n:0,T:tkNew(alg,cube)}; pracDraw(); try{ $('pracBox').scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} }
+function pracClose(){ if(!prac) return; prac=null; $('pracBox').hidden=true; $('pracBox').innerHTML='';
+  if(phase==='scrambling'||phase==='idle'||phase==='done') try{ startScramble(true); }catch(e){} }   // the cube's moved, so make a fresh scramble from where it is now
+function pracDraw(){ const el=$('pracBox'); if(!prac){ el.hidden=true; return; } el.hidden=false;
+  const back=prac.T&&prac.T.off?tkUndo(prac.T):'';
+  el.innerHTML=`<div class="ph">Practising <b>${esc(prac.name)}</b><button class="btn sm" id="pracRe" style="margin-left:auto">Restart</button><button class="btn sm pri" id="pracDone">Done</button></div>
+    <div class="pa">${prac.T?tkHTML(prac.T):esc(prac.alg)}</div>${back?`<div><span class="undo2">${back}</span></div>`:''}
+    <div class="sub">${prac.n?`<span class="pn">${esc(doneMsg(prac.n))}</span>`:'Do it on your cube, any angle. Nothing gets saved, just practice.'}</div>`; }
+function pracMove(m){ if(!prac||!prac.T) return; tkStep(prac.T,m); const last=prac.T.best.st.length-1;
+  if(!prac.T.off&&prac.T.k>=last){ prac.n++; pracDraw(); try{ celebrate($('pracBox')); }catch(e){}
+    setTimeout(()=>{ if(prac){ prac.T=tkNew(prac.alg,cube); pracDraw(); } },650); }
+  else pracDraw(); }
+document.addEventListener('click',e=>{
+  if(e.target.closest('#pracDone')) return pracClose();
+  if(e.target.closest('#pracRe')){ if(prac){ prac.T=tkNew(prac.alg,cube); pracDraw(); } return; }
+  const q=e.target.closest('[data-pq]'); if(q){ pracOpen(q.dataset.pq,q.dataset.pn); if(phase==='solving'||phase==='ready') q.textContent='✓ After the solve'; return; }
+  const t=e.target.closest('#spots .spot[data-n]'); if(t){ const a=pracFind(t.dataset.n); if(a) pracOpen(a.alg,a.name); } });
+// everything you can search for: your OLL, PLL and F2L algs plus the triggers
+function pracItems(){ const out=[], seen=new Set(), push=(name,alg)=>{ if(!alg||seen.has(name)) return; seen.add(name); out.push({name,alg}); };
+  for(const st of ['pll','oll','f2l']) for(const [k,a] of Object.entries(data.algs||{})) if(a&&a.stage===st){ const ck=caseOfKey(k); push(st==='f2l'?caseTitle(ck,a):(caseName(ck)||a.name),a.alg); }
+  for(const [n,a] of TRIGGERS) push(n,a);
+  return out; }
+function pracFind(name){ const n=String(name).toLowerCase().replace(/^(super|amazingly) /,'').replace(/^hawt$/,'sexy'); return pracItems().find(x=>x.name.toLowerCase()===n); }
+function pracFill(){ const dl=$('pracList'); if(dl) dl.innerHTML=pracItems().map(x=>`<option value="${esc(x.name)}">`).join(''); }
+$('pracSearch').addEventListener('focus',pracFill);
+$('pracSearch').addEventListener('change',e=>{ const a=pracFind(e.target.value); if(a){ pracOpen(a.alg,a.name); e.target.value=''; e.target.blur(); } });
 function pdMove(m){ if(!pd||!pd.T) return; tkStep(pd.T,m); const last=pd.T.best.st.length-1;
   if(!pd.T.off&&pd.T.k>=last){ pd.n++; pdDraw(); try{ celebrate(document.getElementById('pdBox')); }catch(e){}
     setTimeout(()=>{ if(pd){ pd.T=tkNew(pd.alg,cube); pdDraw(); } },650); }
@@ -2624,6 +2666,7 @@ $('setBtn').onclick=()=>{ const p=$('setPanel'); p.hidden=!p.hidden; $('setBtn')
 function onMove(face,prime){ lastMoveAt=performance.now();
   if(smartOn()&&phase!=='ready'&&phase!=='solving'){ const dm=virt?vmap(toFrame(face,prime),vrotPref()):toFrame(face,prime), g=gestureOf(dm.face,dm.q); if(g&&GEST[g]) setTimeout(()=>smartAct(GEST[g]),0); }
   if(pd&&phase!=='ready'&&phase!=='solving'){ const pm=toFrame(face,prime); Engine.apply(cube,pm); anim(pm); pdMove(pm); return; }
+  if(prac&&phase!=='ready'&&phase!=='solving'){ const pm=toFrame(face,prime); Engine.apply(cube,pm); anim(pm); pracMove(pm); try{ spotMove(pm); }catch(e){} return; }   // practising: moves go to the practice box, not the scramble
   if(phase==='scrambling') return scrambleMove(face,prime);
   const m=toFrame(face,prime);
   if(phase==='ready'||phase==='solving') return solveMove(m,[face,prime]);
