@@ -2124,7 +2124,7 @@ function hintsFor(bs,lv){
         .sort((x,y)=>{ const r=z=>{ const t=turnTo(vs,z[0]); return t===''?0:t==='y2'?2:1; }; return r(x)-r(y); });
       if(!opts.length) continue; const [sl,a]=opts[0]; const rot=turnTo(vs,sl), d=Analysis.describePair(bs,s);
       out.push(hintBlock(algPic(a), `${sw(d.cols)} ${esc(d.pair)} · in your ${SLOTNAME[vs]} slot${gyroM?'':' (green in front)'}`,
-        (rot?`Rotate <i>${rot}</i>, then `:'')+match(key.a-a.a), a.alg, iso3d(Cases.startState(a.alg),a.slot||'FR',64))); } }   // 3D one on the right, next to the alg
+        (rot?`Rotate <i>${rot}</i>, then `:'')+match(key.a-a.a), a.alg, iso3d(bs,s,64))); } }   // 3D one on the right shows your actual cube right now (that pair turned to face you), the flat one shows the alg's case
   else if(lv===5){ let v=Engine.clone(bs); for(let i=0;i<(k||0);i++) Engine.apply(v,{face:'y',q:1});
     const key=Analysis.ollKey(v), a=data.algs[key.key];
     if(a) out.push(hintBlock(algPic(a), 'OLL · '+esc(a.name), gyroM&&k!=null?match(key.a-a.a):'Turn the top until it matches the picture', a.alg)); }
