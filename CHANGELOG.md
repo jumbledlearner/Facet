@@ -1,6 +1,9 @@
 # Facet patch notes
 
 
+## 1.14 (13 Dec 2026)
+- Tap a case in Up next to peek at it: its alg, played over and over on a little cube, with a Play again button. Tap it again to close.
+
 ## 1.13 (12 Dec 2026)
 - Added levels! You get XP for every solve (a bit extra if it beats your recent average), clean training goes, passing recall checks, and practising on a streak of days. Your level and XP bar are at the top of Stats.
 - Levelling up unlocks new stuff: cube looks (Carbon, Neon, Flat, Glass), sticker colours (Bright, Pastel, Neon, Muted), celebrations (Stars, Ring, Big burst) and app colours (Teal, Amber, Rose, Blue, Green). Pick them in Settings once they're unlocked.

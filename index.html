@@ -354,6 +354,14 @@ body.htr-off #mvs{display:none}
 </style>
 <style>.batt{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--soft);margin-right:6px}.batt[hidden]{display:none}</style>
 <style>.algcount{width:100%;padding:10px 12px;border-radius:12px;background:var(--panel2)}.algcount .spots{justify-content:flex-start;margin:8px 0}.algcount .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.warnq{color:var(--ink)}</style>
+<style>
+.sm-q li[data-peek]{cursor:pointer;border-radius:8px}
+.sm-q li[data-peek]:hover,.sm-q li[data-peek]:focus-visible{background:var(--panel2);outline:none}
+.sm-q li.peek{list-style:none;display:block;padding:6px 0 10px}
+.peekc{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.peekst{width:140px;height:140px;flex:none}
+.peekalg{font-size:17px;margin-bottom:8px}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1562,7 +1570,7 @@ function drawSmart(){ const el=$('smart'); if(!smartOn()){ el.hidden=true; retur
       <p class="sub sm-rep" style="margin:4px 0 0">${set('hold')==='on'?'Staying on this one until you tap Next case.':`Go ${Math.min((drillCur?drillCur.done:0)+1,reps())} of ${reps()} on this case.`}</p>
       ${smartMsg?`<p class="sm-msg">${esc(smartMsg)}</p>`:''}
       <div class="sm-btns"><button class="btn sm" data-sm="skip">Next case<span class="k">L×4</span></button><button class="btn sm" data-sm="hold" aria-pressed="${set('hold')==='on'}">${set('hold')==='on'?'Staying on this case':'Stay on this case'}</button>${!att.memory?'<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>':att.peek?'':'<button class="btn sm" data-sm="peek">Show the alg</button>'}${virt?'<button class="btn sm" data-sm="restart">Restart case<span class="k">D×4</span></button>':'<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button>'}</div></div>`; }
-  el.innerHTML=`<div class="sm-grid">${left||'<div></div>'}${mid}<details class="sm-next"${att?'':' open'}><summary class="sub">Up next (${q.length})</summary><ol class="sm-q">${q.map(x=>`<li${att&&x.k===att.ck?' class="cur"':''}><span class="dotc" style="background:${TAGC[x.tag]}"></span><span class="n">${esc(caseTitle(x.k,data.algs[algKeyFor(x.k)]))}</span><span class="t" style="color:${TAGC[x.tag]}">${TAGN[x.tag]}</span></li>`).join('')}</ol></details></div>`; }
+  el.innerHTML=`<div class="sm-grid">${left||'<div></div>'}${mid}<details class="sm-next"${att?'':' open'}><summary class="sub">Up next (${q.length})</summary><ol class="sm-q">${q.map(x=>`<li${att&&x.k===att.ck?' class="cur"':''} data-peek="${esc(x.k)}" tabindex="0" role="button" aria-expanded="${peekK===x.k}"><span class="dotc" style="background:${TAGC[x.tag]}"></span><span class="n">${esc(caseTitle(x.k,data.algs[algKeyFor(x.k)]))}</span><span class="t" style="color:${TAGC[x.tag]}">${TAGN[x.tag]}</span></li>${peekK===x.k?'<li class="peek" id="peekBox"></li>':''}`).join('')}</ol></details></div>`; }
 function smartAct(a){ if(!smartOn()) return; if(a==='reset'&&virt) a='restart';
   if(a==='ready'){ if(smartAtt&&!smartAtt.memory){ if(phase==='solving'&&virt){ forceMem=true; pendingCase=smartAtt.ak; startScramble(false); } else if(phase!=='solving'){ smartAtt.memory=true; drawSmart(); live(); } } }
   else if(a==='restart'){ if(smartAtt){ forceMem=smartAtt.memory&&!smartAtt.peek; pendingCase=smartAtt.ak; startScramble(false); } }
@@ -1570,7 +1578,23 @@ function smartAct(a){ if(!smartOn()) return; if(a==='reset'&&virt) a='restart';
   else if(a==='skip'){ if(smartAtt) skipK=smartAtt.ck; if(drillCur) drillCur.done=99; startScramble(false); }
   else if(a==='hold'){ data.settings=data.settings||{}; data.settings.hold=set('hold')==='on'?'off':'on'; if(set('hold')==='off'&&drillCur) drillCur.done=Math.max(drillCur.done,0); try{ drawSetupSeg(); }catch(e){} drawSmart(); backupOut(); }
   else if(a==='reset'){ try{ SDK&&SDK.markSolved&&SDK.markSolved(); }catch(e){} cube=Engine.solved(scheme()); resetSticky(); render(); live(); setStatus('Done, your cube is set to solved.'); startScramble(false); } }
-$('smart').addEventListener('click',e=>{ const b=e.target.closest('[data-sm]'); if(b) smartAct(b.dataset.sm); });
+$('smart').addEventListener('click',e=>{ const b=e.target.closest('[data-sm]'); if(b){ smartAct(b.dataset.sm); return; }
+  const li=e.target.closest('[data-peek]'); if(li){ peekK=peekK===li.dataset.peek?null:li.dataset.peek; drawSmart(); if(peekK) peekShow(peekK); } });
+$('smart').addEventListener('keydown',e=>{ const li=e.target.closest('[data-peek]'); if(li&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); li.click(); } });
+// ---------- peek at a case in Up next: its alg, played on a little cube ----------
+var peekK=null, peekRun=0;
+function peekShow(ck){ const box=$('peekBox'), ak=algKeyFor(ck), a=ak&&data.algs[ak]; if(!box||!a) return;
+  box.innerHTML=`<div class="peekc"><div class="stage3d peekst"><div class="cube" id="peekCube"></div></div><div><div class="mv peekalg">${esc(a.alg)}</div><button class="btn sm" id="peekAgain">Play again</button></div></div>`;
+  const view=CubeView(box.querySelector('.peekst'),$('peekCube')); $('peekCube').style.transform='rotateX(-34deg) rotateY(-28deg)';   // angled so you can see the top
+  let moves; try{ moves=Trainer.faceTurns(Engine.parse(a.alg)); }catch(e){ return; }
+  const start=Engine.solved(); for(const m of Engine.invert(moves)) Engine.apply(start,m);
+  view.build(Engine.clone(start),set('look')==='toon');
+  const run=++peekRun, play=()=>{ let st=Engine.clone(start), i=0; view.set(Engine.clone(st));
+    const next=()=>{ if(run!==peekRun||!$('peekCube')) return; if(i>=moves.length){ setTimeout(()=>{ if(run===peekRun&&$('peekCube')) play(); },1400); return; }
+      const m=moves[i++], to=Engine.clone(st); Engine.apply(to,m); view.turn(st,to,m,Math.abs(m.q)===2?380:260); st=to; setTimeout(next,Math.abs(m.q)===2?460:340); };
+    setTimeout(next,700); };
+  $('peekAgain').onclick=()=>{ peekRun++; peekShow(ck); };
+  play(); }
 // cube gestures: the same face four times the same way (doesn't change anything): R = Ready, L = Skip, D = my cube is solved
 let gbuf=[];
 function gestureOf(f,q){ const now=performance.now(); gbuf.push({f,q,t:now}); gbuf=gbuf.filter(x=>now-x.t<3000).slice(-4);
