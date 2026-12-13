@@ -3,6 +3,13 @@
 
 ## 1.14 (13 Dec 2026)
 - Tap a case in Up next to peek at it: its alg, played over and over on a little cube, with a Play again button. Tap it again to close.
+- New memory system for training. Once a case is past Drill it gets a Mastery % (how solid it is, 100% takes about a month of actually remembering it) and a Recall % (how likely you'd get it right now). Both show on the case cards.
+- Checks now come back right when you're about to forget, instead of fixed gaps. Remember it after a long break and the next check gets pushed way further out. Doing it 10 times in a row tonight barely counts, sorry.
+- A quick, clean go counts for more than a slow one, and slow means slow for you, not some fixed time.
+- Forgetting a case knocks it down a bit (more if you forget it twice in a few days), but fumbling a turn on one you clearly know doesn't. Either way it comes back in 10 minutes.
+- Spotting and nailing a case in a real solve counts as a check too, with a little bonus. Messing one up in a solve doesn't count against you.
+- New app icon: the front of a T perm, headlights and all.
+- "Engage!" joins the lines under the timer.
 
 ## 1.13 (12 Dec 2026)
 - Added levels! You get XP for every solve (a bit extra if it beats your recent average), clean training goes, passing recall checks, and practising on a streak of days. Your level and XP bar are at the top of Stats.

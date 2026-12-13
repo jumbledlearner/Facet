@@ -10,8 +10,9 @@
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-/* Case Spotter (standalone app, from plugin 1.9): smart cube timer + trainer. Names each case live, shows your alg for it, logs solves.
-   Same page as the acubemy plugin, with the SDK swapped for app-shim.js (Web Bluetooth). */
+/* Facet: smart cube timer and trainer. started life as the Case Spotter plugin for acubemy, now its own thing.
+   names each case live as you solve, shows your alg for it, logs everything.
+   the cube connection lives in app-shim.js (Web Bluetooth), this file is basically everything else */
 :root{--bg:#121417;--panel:#1b1e23;--panel2:#23272e;--ink:#eef0f3;--soft:#9aa1ac;--line:#2e333b;--blue:#3d8bff;--grn:#19c37d;--amb:#ffb020;--red:#ff5a5f}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -188,7 +189,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* ===== Facet: calm, minimal; muted violet is the only accent, sticker colours live on the cube ===== */
+/* ===== Facet: calm, minimal; muted violet is the only accent, sticker colors live on the cube ===== */
 :root,[data-theme=dark]{--bg:#141219;--panel:#1C1A23;--panel2:#26232F;--ink:#ECE9F3;--soft:#9A94A8;--line:#302C3A;--acc:#9A88D4;--blue:#6D5AAE;--grn:#5DB08A;--amb:#D4A65E;--red:#DD7480;color-scheme:dark}
 [data-theme=light]{--bg:#F5F4F8;--panel:#FFFFFF;--panel2:#EDEBF2;--ink:#1E1B26;--soft:#625C70;--line:#DCD8E4;--acc:#5F4BA3;--blue:#5F4BA3;--grn:#2B8560;--amb:#946510;--red:#B23B49;color-scheme:light}
 body{font:15px/1.5 system-ui,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;padding-bottom:calc(78px + env(safe-area-inset-bottom));transition:background-color .2s}
@@ -309,7 +310,7 @@ body.drillc #stage{height:min(78vw,380px)}
 .cube.look-flat .face b{border-radius:0;box-shadow:none}
 .cube.look-glass .face{background:rgba(255,255,255,.06);padding:calc(var(--s)*.05);border-radius:calc(var(--s)*.12);backdrop-filter:blur(2px)}
 .cube.look-glass .face b{border-radius:calc(var(--s)*.18);opacity:.82;box-shadow:inset calc(var(--s)*.06) calc(var(--s)*.08) calc(var(--s)*.12) rgba(255,255,255,.55),0 0 calc(var(--s)*.1) rgba(255,255,255,.15)}
-/* ========== unlockable sticker colours ========== */
+/* ========== unlockable sticker colors ========== */
 body[data-cols=bright]{--c-W:#ffffff;--c-Y:#ffe600;--c-G:#00d26a;--c-B:#1e6bff;--c-R:#ff2d3d;--c-O:#ff7a00}
 body[data-cols=pastel]{--c-W:#fbfaf7;--c-Y:#f7e48a;--c-G:#9ed9b3;--c-B:#9cbcf0;--c-R:#f2a0a6;--c-O:#f7c28f}
 body[data-cols=neon]{--c-W:#e8fbff;--c-Y:#f5ff3b;--c-G:#39ff88;--c-B:#2fd4ff;--c-R:#ff3b8d;--c-O:#ff9a2f}
@@ -371,7 +372,7 @@ body.htr-off #mvs{display:none}
     <button class="btn pri" id="connBtn">Connect cube</button>
     <button class="btn" id="solvedBtn" hidden title="Tell the cube it is solved, if the app shows it scrambled but it really is solved">Mark solved</button>
     <button class="btn" id="installBtn" hidden>Install app</button>
-    <div class="seg" role="group" aria-label="Cross colour"><button id="cw" aria-pressed="true">White cross</button><button id="cy" aria-pressed="false">Yellow cross</button></div>
+    <div class="seg" role="group" aria-label="Cross color"><button id="cw" aria-pressed="true">White cross</button><button id="cy" aria-pressed="false">Yellow cross</button></div>
     <button class="btn" id="setBtn" aria-expanded="false" aria-controls="setPanel">Settings</button>
     <button class="btn" id="cal" hidden title="Hold the cube white on top, green in front, then press">Calibrate gyro</button>
   </div>
@@ -432,7 +433,7 @@ body.htr-off #mvs{display:none}
     <section class="card">
       <div class="stage3d" id="stage"><div class="cube" id="cube"></div></div>
       <div class="spots" id="spots" hidden></div>
-      <p class="note" id="cubenote">Your cube, yellow on top green on front. If it doesn't look like yours, change the cross/face colour in Settings.</p>
+      <p class="note" id="cubenote">Your cube, yellow on top green on front. If it doesn't look like yours, change the cross/face color in Settings.</p>
     </section>
   </div>
   <div style="height:12px"></div>
@@ -504,8 +505,10 @@ body.htr-off #mvs{display:none}
 <script src="app-shim.js"></script>
 <script>
 {
-// Case Spotter 1.12
-// The cube engine. Each piece is a cubie with an integer rotation matrix. Coords: x=R, y=U, z=F.
+// ========== THE CUBE BRAIN starts here (Engine, Analysis, Trainer, Solver, Cases) ==========
+// Engine = the cube itself. 26 little pieces (cubies), each with a position like [1,1,0] (x=R, y=U, z=F, all from -1 to 1)
+// and stickers that know which way they're facing. a move just spins every piece in one layer round an axis.
+// that's literally it, everything else in the app is asking this different questions
 const Engine = (() => {
   const I = [1,0,0,0,1,0,0,0,1];
   const mul = (a,b) => { const r=[]; for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=a[i*3+k]*b[k*3+j];r.push(s);}return r; };
@@ -517,7 +520,7 @@ const Engine = (() => {
     if(axis===1) return [c,0,s, 0,1,0, -s,0,c];
     return [c,-s,0, s,c,0, 0,0,1];
   }
-  // base move: axis, layers (list of coord values), quarter turns for the "clockwise" direction
+  // every move as: which axis, which layer(s), which way is clockwise. R = x axis, layer x=1. M, wide moves and x y z come free from this
   const BASE = {
     R:[0,[1],-1], L:[0,[-1],1], U:[1,[1],-1], D:[1,[-1],1], F:[2,[1],-1], B:[2,[-1],1],
     M:[0,[0],1], E:[1,[0],1], S:[2,[0],-1],
@@ -623,7 +626,8 @@ const Engine = (() => {
 })();
 if (typeof module!=='undefined') module.exports=Engine;
 
-// Shorthands, triggers, fingertricks and working out which case you've got (from an alg or from the live cube). Needs Engine.
+// Analysis = looks at a cube and works out what's going on: what stage you're at, which case it is, what an alg solves.
+// also holds NAMED (algs with names, also shorthand you can type) and TRIGGERS. needs Engine
 const Analysis = ((E) => {
   const NAMED = {
     sexy:["R U R' U'","Sexy move"], reversesexy:["U R U' R'","Reverse sexy"], antisexy:["R' U' R U","Anti-sexy"],
@@ -729,7 +733,7 @@ const Analysis = ((E) => {
       if(adj){
         const connected = cf!=='U' && Object.keys(edg.facing).every(col=>cor.facing[col]===edg.facing[col]);
         r.relation=connected?'connected':'split';
-        r.detail.push(connected?'Already joined as a pair: just insert it.':'Edge is next to the corner but the colours don\'t match (split pair).');
+        r.detail.push(connected?'Already joined as a pair: just insert it.':'Edge is next to the corner but the colors don\'t match (split pair).');
       } else { r.relation='separated'; r.detail.push('Pieces are separated (corner '+cor.pos+', edge '+edg.pos+').'); }
     } else if(cIn&&!eIn){
       r.group='Corner on top, edge in a slot';
@@ -761,7 +765,7 @@ const Analysis = ((E) => {
     } else name = (shape==='dot'?'Dot':shape==='line'?'Line':'L-shape')+' OLL, '+co+' corner'+(co===1?'':'s')+' oriented';
     return {name, detail:['Edges oriented: '+eo.length+'/4 ('+shape+'). Corners oriented: '+co+'/4.']};
   }
-  // where the U colour of each LL corner faces, in a given view
+  // where the U color of each LL corner faces, in a given view
   const cornerFacing=(t,U)=>Object.fromEntries(LLC.map(n=>{ const p=P(n); for(const f of n.split('')) if(E.stickerAt(t,p,f)===U) return [n,f]; return [n,'?']; }));
   let SUNE_REF=null;
   function ocll(cs){
@@ -802,7 +806,7 @@ const Analysis = ((E) => {
     return {name:PLLTABLE[key]||'PLL (not recognised)', detail:[]};
   }
 
-  // Stage of a live state
+  // where are you in the solve? checks in order: cross done? how many pairs? OLL done? then says so
   function stageOf(cs){
     if(allSolved(cs)) return {stage:'done', label:'Solved'};
     if(!crossDone(cs)) return {stage:'cross', label:'Cross', detail:crossCount(cs)+'/4 cross edges placed'};
@@ -814,7 +818,8 @@ const Analysis = ((E) => {
   }
 
 
-  // ========== case keys (for matching your own algs) ==========
+  // ========== case keys ==========
+  // a key is a fingerprint of the case. same whichever way the U face is turned, so algs can be matched to cases
   const UQ={face:'U',q:1};
   function canon(cs, keyFn){ let best=null, a0=0; const t=E.clone(cs);
     for(let a=0;a<4;a++){ const k=keyFn(t); if(best===null||k<best){ best=k; a0=a; } E.apply(t,UQ); }
@@ -825,7 +830,7 @@ const Analysis = ((E) => {
   const f2lKey=(cs,slot)=>canon(toFR(cs,slot),f2lRaw);
   function ollRaw(t){ const U=centreColor(t,'U'); return 'OLL:'+[...LLE,...LLC].map(n=>{ const p=P(n); return n.split('').find(f=>E.stickerAt(t,p,f)===U)||'?'; }).join(''); }
   const ollKey=cs=>canon(cs,ollRaw);
-  // Which case does this alg solve? Gives back {stage, key, a, name}
+  // which case does this alg solve? runs it backwards on a solved cube and fingerprints what's left. gives back {stage, key, a, name}
   function caseOfAlg(moves){
     if(!PLLTABLE) buildTables();
     const r=analyse(moves); const cs=E.solved(); for(const m of E.invert(moves)) E.apply(cs,m);
@@ -877,7 +882,7 @@ const Analysis = ((E) => {
 })(typeof Engine!=='undefined'?Engine:require('./engine.js'));
 if (typeof module!=='undefined') module.exports=Analysis;
 
-// Trainer scrambles: exact length cross / xcross, F2L only, and case drills. Needs Engine (and Analysis for drills).
+// Trainer = makes the training scrambles (exact length cross, xcross, F2L only, case drills) and follows along with algs. needs Engine
 const Trainer = ((E) => {
   const FACES='URFDLB';
   const MV=[]; for(const f of FACES) for(const q of [1,2,-1]) MV.push({face:f,q,label:f+(q===2?'2':q===-1?"'":'')});
@@ -965,7 +970,7 @@ const Trainer = ((E) => {
 })(typeof Engine!=='undefined'?Engine:require('./engine.js'));
 if (typeof module!=='undefined') module.exports=Trainer;
 
-// Two phase (Kociemba) solver for the random state scrambles. Doesn't need anything else.
+// Solver = two phase (Kociemba) solver, for random state scrambles. the scariest maths in the file, honestly don't worry about this bit for a while
 // Cubies: corners URF,UFL,ULB,UBR,DFR,DLF,DBL,DRB; edges UR,UF,UL,UB,DR,DF,DL,DB,FR,FL,BL,BR. Moves: face*3+k, faces URFDLB, k 0=quarter 1=half 2=prime.
 const Solver = (() => {
   const ID=()=>({cp:[0,1,2,3,4,5,6,7],co:[0,0,0,0,0,0,0,0],ep:[0,1,2,3,4,5,6,7,8,9,10,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]});
@@ -1084,7 +1089,8 @@ const Solver = (() => {
 if (typeof module!=='undefined') module.exports=Solver;
 if(typeof window!=='undefined') setTimeout(()=>{ try{ Trainer.crossDist([0,1,2,3]); Solver.build(); }catch(e){ console.warn('scrambler',e); } },1500);   // build lookup tables once the page has settled, not on the first turn
 
-// Every OLL (57) and PLL (21) case, each with an example state and a little SVG picture. Needs Engine and Analysis.
+// Cases = the case library. no list of 57 OLLs anywhere, it works them all out at start up by spamming a few basic algs
+// on a solved cube until no new patterns turn up. PLLs come from the -perm names in NAMED. also draws the little pictures
 const Cases = ((E,A) => {
   const LLE=['UF','UR','UB','UL'], LLC=['UFR','UBR','UBL','UFL'];
   const P=n=>{ const v=[0,0,0]; for(const f of n){ const d=E.FACEDIR[f]; for(let i=0;i<3;i++) if(d[i]) v[i]=d[i]; } return v; };
@@ -1140,7 +1146,7 @@ const Cases = ((E,A) => {
     return `<svg viewBox="0 0 ${W+2*o} ${W+2*o}" width="56" height="56" aria-hidden="true">${r}</svg>`;
   }
 
-  // F2L picture: top face, front face and the side face of the slot (right or left), only the pair coloured
+  // F2L picture: top face, front face and the side face of the slot (right or left), only the pair colored
   function svgPair(cs0, slot){
     const cs=E.clone(cs0); const turn={FR:0,BR:1,BL:2,FL:3}[slot]; const side=(slot==='FR'||slot==='BR')?'R':'L';
     const k=side==='R'?turn:(turn+1)%4; for(let i=0;i<k;i++) E.apply(cs,{face:'y',q:1});   // pair now at front right or front left
@@ -1186,7 +1192,8 @@ const Cases = ((E,A) => {
 })(typeof Engine!=='undefined'?Engine:require('./engine.js'), typeof Analysis!=='undefined'?Analysis:require('./analysis.js'));
 if (typeof module!=='undefined') module.exports=Cases;
 
-// The built in algs: standard ones the cubing community shares. Brackets kept as written.
+// the built in algs, standard ones the community shares. no labels needed, each one gets matched to its case automatically
+// (addAlg). order doesn't matter, brackets are just for reading. a typo = it quietly gets skipped
 const CA_ALGS={
 f2l:[
 "U (R U' R')","U (R' F R F')","U' (L' U L)","U' (L F' L' F)","(R U R')","(L' U' L)",
@@ -1264,45 +1271,110 @@ function addAlg(text,def){
 }
 
 
-// ========== case progress: memorised (0 100%), then fluency and speed ==========
-// Memorised looks at your last N attempts (N = "Repeats"). A clean one with no hint on screen counts as 1, with the hint 1/3,
-// with a stop over 1.5 s mid alg 1/2, and a messy one (way over the alg's move count) 0. Once a case hits 100% it moves on to
-// fluency (how much of the alg you spend actually turning) and speed (recognition time and TPS vs the target in Settings).
+// ========== case progress ==========
+// learning (show, learn, drill) then once it's in Check: mastery and recall from the memory model further down,
+// plus fluency (how much of the alg you spend actually turning, not pausing) and speed (recognition time and TPS vs the target in Settings)
 const SPEEDT={easy:{tps:4,rec:1500},std:{tps:6,rec:1000},fast:{tps:8,rec:600}};
 const reps=()=>Math.max(1,Math.min(5,+set('reps')||3));
 const caseOfKey=k=>k.includes('@')?k.split('@')[0]:k;
 const algKeyFor=ck=>data.algs[ck]?ck:(Object.keys(data.algs).find(x=>x.startsWith(ck+'@'))||null);
 const algLen=a=>{ try{ return Trainer.merge(Trainer.faceTurns(Engine.parse(a.alg))).length; }catch(e){ return null; } };
-const attScore=x=>!x.clean?0:x.help?1/3:x.gap>1500?0.5:1;
-// Stages, same idea as acubemy's smart training: show (first time) → learn (moves shown, then Ready) → drill (from memory,
-// "Repeats" clean in a row) → check (spaced recall tests after 10 min, 1 h, 1 day, 3 days, 7 days, 21 days).
-// Memorisation %: show 0, learn 10, drill 20 60, check 60 plus 10 for each check you pass (so 100% after four).
+const attScore=x=>!x.clean?0:x.help?1/3:x.gap>1500?0.5:1;   // one go as a score: messy 0, needed the hint 1/3, paused over 1.5s 1/2, clean 1
+// Stages, kinda like acubemy's smart training: show (first time) → learn (moves shown, then Ready) → drill (from memory,
+// "Repeats" clean in a row) → check. Check is where the memory model below takes over.
+// INTV is the old fixed check gaps (10 min, 1 h, 1 day...). Only kept so cases from before the new model get a starting stability
 const INTV=[10*60e3,3600e3,86400e3,3*86400e3,7*86400e3,21*86400e3];
+
+// ========== memory model (how well you actually know each alg) ==========
+// loosely based on SM-2 and FSRS (what Anki uses). numbers are mostly arbitrary for now, can tweak later
+// stability = how many days until your chance of remembering it drops to 90%. bigger = better memorised
+// ease = how quickly stability grows when you get it right. drops when it's a struggle
+const DAY=86400e3;
+const SRS={
+  target:30,        // mastery target in days: 30 days of stability = 99% mastery
+  recall:0.9,       // the next check is booked for when recall would drop to this
+  minQ:0.6,         // quality under this counts as forgot it
+  minE:1.3, maxE:3.0,   // ease floor and ceiling. not sure about these yet
+  floor:0.1,        // stability never drops under this (in days) after a fail, otherwise a few fails squash it to basically nothing
+  retry:10*60e3,    // after a fail it comes back in 10 minutes, so you get another go this session rather than straight away
+};
+// cases that were already in Check before this model existed get a starting stability from how far up the old boxes they got
+function srsInit(c){ if(c.e!=null) return;
+  c.e=2.5; c.att=c.att||0; c.suc=c.suc||0;
+  c.s=c.stage==='check'?Math.max(1,INTV[c.box||0]/DAY):0;
+  c.lr=c.lp=c.s?(c.t||Date.now()):null; }
+// how well did that go, from 0 to 1. measured against your OWN usual for that case where we can,
+// so someone averaging 30s isn't punished for not being sub 15
+// kind tells a blank (didn't know it: stall, peek, way too long to start) from a fumble (knew it, messed up a turn)
+function srsQuality(c,att,peek){
+  if(!att) return {q:0,kind:'blank'};
+  if(peek||att.help) return {q:0.3,kind:'blank'};          // had to look, so it wasn't from memory
+  const prev=(c.a||[]).slice(0,-1).filter(x=>x.clean&&x.rec!=null).map(x=>x.rec).sort((a,b)=>a-b);
+  const T=SPEEDT[set('speed')]||SPEEDT.std;
+  const usual=prev.length>=3?prev[prev.length>>1]:T.rec*1.5;   // median of your clean ones, or a guess if there aren't enough yet
+  const slowStart=att.rec!=null&&att.rec>usual*1.5;
+  if(!att.clean||att.gap>2500) return {q:0.4,kind:(att.gap>2500||(att.rec!=null&&att.rec>usual*2.5))?'blank':'fumble'};
+  if(att.gap>1500) return {q:0.6,kind:'ok'};               // long pause mid alg: got there but had to think
+  const tps=att.n/(Math.max(200,att.exe)/1000);
+  const prevT=(c.a||[]).slice(0,-1).filter(x=>x.clean).map(x=>x.n/(Math.max(200,x.exe)/1000));
+  const usualT=prevT.length>=3?prevT.reduce((a,b)=>a+b,0)/prevT.length:T.tps*0.7;
+  return {q:(slowStart||tps<usualT*0.75)?0.8:1,kind:'ok'};   // 0.8 = clean but slow, 1 = clean and quick
+}
+// update the memory after one go. src is 'drill' or 'solve'
+function srsUpdate(c,q,kind,src){ const now=Date.now(); srsInit(c);
+  c.att++; (c.h ||= []).push([now,+q.toFixed(2),src]); if(c.h.length>100) c.h.shift();   // keep a history so the numbers can be tuned from real data later
+  if(q<SRS.minQ){
+    if(kind==='fumble'){                                 // you knew it, fingers just messed up. small ease knock, memory untouched
+      c.e=Math.max(SRS.minE,c.e-0.05); c.lp=now; c.due=now+SRS.retry; return 'fumble'; }
+    // forgot it: the old stability guess was too high. first blank takes 30% off, another one within 3 days takes 60% (strike system)
+    const strike=c.lb&&now-c.lb<3*DAY;
+    if(c.s) c.s=Math.max(SRS.floor,c.s*(strike?0.4:0.7));
+    c.e=Math.max(SRS.minE,c.e-0.2); c.lr=now; c.lb=now; c.due=now+SRS.retry;   // lr reset too, otherwise the next success looks like a huge gap
+    return 'blank'; }
+  c.suc++; c.lp=now;
+  if(!c.s){ c.s=1; c.lr=now; c.due=now+DAY; return 'first'; }   // first proper success: start at 1 day so there's something to work with
+  // remembering it a week later should count for way more than doing it 10 times in a row tonight
+  const elapsed=(now-(c.lr||now))/DAY;
+  const spacing=Math.min(2,elapsed/c.s);   // capped at 2: past that one lucky recall after ages away would blow stability up. safety valve really
+  const growth=(c.e-1)*q*spacing;
+  c.s*=1+growth;
+  c.e=Math.min(SRS.maxE,Math.max(SRS.minE,c.e+0.1-(1-q)*0.5));   // perfect go +0.1, 0.8 about the same, shaky ones go down
+  c.lr=now; c.due=now+c.s*DAY; return 'ok'; }
+// mastery: how stable the memory is. -4.6 is ln(0.01), so stability = target days gives 99%. never fades on its own, that's what recall is for
+const srsMastery=c=>{ if(!c||!c.s) return 0; const m=100*(1-Math.exp(-4.6*c.s/SRS.target)); return m>=99?100:Math.round(m); };
+// recall: chance you'd remember it right now. drops over time since you last did it
+const srsRecall=c=>{ if(!c||!c.s||!c.lp) return 0; const el=(Date.now()-c.lp)/DAY; return Math.round(100*Math.exp(Math.log(SRS.recall)*el/c.s)); };
+const srsDue=c=>!c||c.due==null||Date.now()>=c.due;
 function caseProgress(ck){ const c=data.cs&&data.cs[ck], a=c?c.a:[], stg=c&&c.stage||'new';
-  const memo=stg==='check'?Math.min(100,60+10*(c.box||0)):stg==='drill'?20+Math.round(40*Math.min(1,(c.good||0)/reps())):stg==='learn'?10:0;
+  if(c) srsInit(c); const mas=stg==='check'?srsMastery(c):0, rcl=stg==='check'?srsRecall(c):0;
+  const memo=stg==='check'?100:stg==='drill'?20+Math.round(40*Math.min(1,(c.good||0)/reps())):stg==='learn'?10:0;
   const r=a.slice(-5), avg=(f,ok=()=>true)=>{ const v=r.filter(ok); return v.length?v.reduce((p,x)=>p+f(x),0)/v.length:null; };
   const flu=avg(x=>x.flow), rec=avg(x=>x.rec,x=>x.rec!=null), tps=avg(x=>x.n/(Math.max(200,x.exe)/1000)), T=SPEEDT[set('speed')]||SPEEDT.std;
   const parts=[]; if(rec!=null) parts.push(Math.min(1,T.rec/Math.max(rec,1))); if(tps!=null) parts.push(Math.min(1,tps/T.tps));
   const speed=parts.length?Math.round(100*parts.reduce((p,q)=>p+q,0)/parts.length):null, fl=flu==null?null:Math.round(flu*100);
-  const level=(!a.length&&stg==='new')?'new':memo<100?'learn':(fl>=85&&speed>=85)?'master':'fluency';
-  return {n:a.length,memo,flu:fl,speed,rec,tps,level,stage:stg,last:c?c.t:0}; }
-const progVal=p=>p.level==='new'?-0.01:p.level==='learn'?p.memo/200:0.5+Math.min(p.flu||0,p.speed||0)/200;
+  const level=(!a.length&&stg==='new')?'new':memo<100?'learn':(mas>=99&&fl>=85&&speed>=85)?'master':'fluency';
+  return {n:a.length,memo,mas,rcl,due:c&&c.due,flu:fl,speed,rec,tps,level,stage:stg,last:c?c.t:0}; }
+const progVal=p=>p.level==='new'?-0.01:p.level==='learn'?p.memo/200:0.5+Math.min(p.mas||0,p.flu||0,p.speed||0)/200;
 function progHTML(ck){ const p=caseProgress(ck);
   if(p.level==='new') return '<div class="prog"><span class="sub">Not drilled yet</span></div>';
   const bar=(v,c)=>`<span class="pbar" aria-hidden="true"><i style="width:${v}%;background:${c}"></i></span>`;
   const st=`${p.n} attempt${p.n===1?'':'s'}${p.rec!=null?` · recognition ${(p.rec/1000).toFixed(2)}s`:''}${p.tps!=null?` · ${p.tps.toFixed(1)} TPS`:''}`;
   if(p.level==='learn') return `<div class="prog"><b>${{new:'Not started',show:'Show',learn:'Learning',drill:'Drilling',check:'Checking'}[p.stage]||'Learning'} · memorised ${p.memo}%</b>${bar(p.memo,'var(--amb)')}<span class="sub">${st}</span></div>`;
-  return `<div class="prog"><b>${p.level==='master'?'Mastered ✓':'Memorised ✓'}</b><span>Fluency ${p.flu}%</span>${bar(p.flu,'#60a5fa')}<span>Speed ${p.speed}%</span>${bar(p.speed,'var(--grn)')}<span class="sub">${st}</span></div>`; }
-// store one attempt per case stage of a finished solve (drills and full solves alike)
+  const nx=p.due==null?'':p.due<=Date.now()?' · check due now':` · next check in ${fmtDur(p.due-Date.now())}`;
+  return `<div class="prog"><b>${p.level==='master'?'Mastered ✓':'Memorised ✓'}</b><span>Mastery ${p.mas}%</span>${bar(p.mas,'#a78bfa')}<span>Recall ${p.rcl}%${nx}</span>${bar(p.rcl,'var(--amb)')}<span>Fluency ${p.flu}%</span>${bar(p.flu,'#60a5fa')}<span>Speed ${p.speed}%</span>${bar(p.speed,'var(--grn)')}<span class="sub">${st}</span></div>`; }
+// after a solve, save how each case went: recognition time, execution time, longest pause, how smooth it was, clean or not
 function recordCases(rows,firstRec){ data.cs ||= {}; let first=true;
   for(const r of rows){ if(r.name==='Already solved') continue; const isFirst=first; first=false; if(!r.key) continue;
     const mv=log.slice(r.i0,r.i1+1); if(!mv.length) continue;
     let gap=0, idle=0; for(let j=1;j<mv.length;j++){ const g=mv[j].t-mv[j-1].t; if(g>gap) gap=g; if(g>300) idle+=g-300; }
     const exe=Math.max(1,mv[mv.length-1].t-mv[0].t), ak=algKeyFor(r.key), al=ak?algLen(data.algs[ak]):null;
     const c=(data.cs[r.key] ||= {a:[],stage:r.L<=5?'f2l':r.L===6?'oll':'pll'}); c.name=r.name; c.t=Date.now();
-    c.a.push({rec:isFirst?(firstRec==null?null:Math.round(firstRec)):r.pause, exe:Math.round(exe), n:r.n, gap:Math.round(gap), flow:+Math.max(0,1-idle/exe).toFixed(3), help:!!r.help, clean:al==null||r.n<=al+3});
-    if(c.a.length>20) c.a.shift(); } }
-// which case comes next in a drill
+    c.a.push({rec:isFirst?(firstRec==null?null:Math.round(firstRec)):r.pause, exe:Math.round(exe), n:r.n, gap:Math.round(gap), flow:+Math.max(0,1-idle/exe).toFixed(3), help:!!r.help, clean:al==null||r.n<=al+3});   // clean = no more than 3 extra moves over the alg. 3 is arbitrary, a slice counts as 2 so it needs a bit of slack
+    if(c.a.length>20) c.a.shift();
+    // spotting it yourself in a real solve is proper recall (no app telling you the case), so it gets a small bonus.
+    // a messy one in a solve doesn't count against you though, could just be lookahead or a lockup
+    if(c.stage==='check'&&!modeKey().startsWith('drill-')){ const at=c.a[c.a.length-1], Q=srsQuality(c,at,false); if(Q.q>=SRS.minQ) srsUpdate(c,Math.min(1,Q.q+0.1),'ok','solve'); } } }
+// which case comes next in a drill: due checks first, then ones you're learning, then new ones
 let drillCur=null, pendingCase=null, smartAtt=null, smartMsg='', skipK=null, smartProg=0;
 const smartOn=()=>mode==='drill'&&set('order')==='smart';
 function smartQueue(st){ const now=Date.now();
@@ -1339,24 +1411,25 @@ const QUIPS=[
   "The manufacturer recommended two drops.",
   "What in god's name is this?",
   "Do you spend more time lubing it than solving it?",
+  "Engage!",
 ];
 let lastQuip=-1;
 function quip(){ let i; do{ i=Math.floor(Math.random()*QUIPS.length); }while(QUIPS.length>1&&i===lastQuip); lastQuip=i; return QUIPS[i]; }   // never the same one twice in a row
 // ========== experience and unlocks ==========
 // You earn XP for solves, clean training goes and practising on a streak of days. Levels unlock cube looks,
-// sticker colours, celebrations and app colours. Everything starts locked apart from the originals.
+// sticker colors, celebrations and app colors. Everything starts locked apart from the originals.
 // To add a new unlock: add a line to UNLOCKS with the level, the kind and the value, and make sure the option exists.
 const UNLOCKS=[
-  {lv:2,kind:'look',v:'carbon',name:'Carbon cube'},      {lv:3,kind:'accent',v:'teal',name:'Teal app colour'},
+  {lv:2,kind:'look',v:'carbon',name:'Carbon cube'},      {lv:3,kind:'accent',v:'teal',name:'Teal app color'},
   {lv:4,kind:'cols',v:'bright',name:'Bright stickers'},   {lv:5,kind:'party',v:'stars',name:'Stars celebration'},
-  {lv:6,kind:'look',v:'neon',name:'Neon cube'},           {lv:7,kind:'accent',v:'amber',name:'Amber app colour'},
+  {lv:6,kind:'look',v:'neon',name:'Neon cube'},           {lv:7,kind:'accent',v:'amber',name:'Amber app color'},
   {lv:8,kind:'cols',v:'pastel',name:'Pastel stickers'},   {lv:9,kind:'party',v:'ring',name:'Ring celebration'},
-  {lv:10,kind:'look',v:'flat',name:'Flat cube'},          {lv:11,kind:'accent',v:'rose',name:'Rose app colour'},
+  {lv:10,kind:'look',v:'flat',name:'Flat cube'},          {lv:11,kind:'accent',v:'rose',name:'Rose app color'},
   {lv:12,kind:'cols',v:'neon',name:'Neon stickers'},      {lv:13,kind:'party',v:'burst',name:'Big burst celebration'},
-  {lv:14,kind:'accent',v:'blue',name:'Blue app colour'},  {lv:15,kind:'look',v:'glass',name:'Glass cube'},
-  {lv:16,kind:'cols',v:'muted',name:'Muted stickers'},    {lv:18,kind:'accent',v:'green',name:'Green app colour'},
+  {lv:14,kind:'accent',v:'blue',name:'Blue app color'},  {lv:15,kind:'look',v:'glass',name:'Glass cube'},
+  {lv:16,kind:'cols',v:'muted',name:'Muted stickers'},    {lv:18,kind:'accent',v:'green',name:'Green app color'},
 ];
-const xpNeed=L=>50*L*(L-1);                       // total XP to reach level L: 0, 100, 300, 600, 1000…
+const xpNeed=L=>50*L*(L-1);                       // total XP to reach level L: 0, 100, 300, 600, 1000… gets slower each level, numbers made up
 function xpData(){ return data.xp||(data.xp={total:0,streak:0,day:''}); }
 function levelOf(t){ let L=1; while(t>=xpNeed(L+1)) L++; return L; }
 function unlocked(kind,v){ const u=UNLOCKS.find(x=>x.kind===kind&&x.v===v); return !u||levelOf(xpData().total)>=u.lv; }
@@ -1386,7 +1459,7 @@ function applyLooks(){ const st=data.settings||{};
   try{ lookClass($('cube')); lookClass($('rcube')); }catch(e){} }
 // ========== alg spotting outside solves ==========
 // Do algs on your cube when you're not solving and Facet names them: a label floats up over the cube,
-// and each one gets a little coloured tag under it with a count. Yellow = OLL, green = PLL, pink = triggers.
+// and each one gets a little colored tag under it with a count. Yellow = OLL, green = PLL, pink = triggers.
 const TRIGGERS=[['sexy',"R U R' U'"],['inverse sexy',"U R U' R'"],['sledgehammer',"R' F R F'"],['hedgeslammer',"F R' F' R"],['sune',"R U R' U R U2 R'"],['antisune',"R U2 R' U' R U' R'"]];
 let spotBuf=[], spotOpen=false, spotLib=null, spotN=0, spotEv=[], spotFl=[];
 // alg counts are kept per session, and saved
@@ -1423,9 +1496,9 @@ function drawSpots(){ const el=$('spots'); if(!el) return; const items=Object.en
   el.innerHTML=show.map(([n,c])=>`<span class="spot k-${c.kind}">${esc(spotName(n,c.n))} <b>×${c.n}</b></span>`).join('')+(items.length>MAX?`<button class="spot more" id="spotMore">${spotOpen?'less':'+'+(items.length-MAX)}</button>`:''); }
 // ========== celebration ==========
 // A little burst of confetti from the cube when you nail a case.
-// Want to change it? Tweak PARTY below (colours, how many bits, how far they fly, how long it lasts),
+// Want to change it? Tweak PARTY below (colors, how many bits, how far they fly, how long it lasts),
 // or swap out the whole celebrate() function for your own thing. It gets called once per clean case.
-const PARTY={ colours:['#5DB08A','#9A88D4','#F2C14E','#6CB4EE'], count:12, spread:105, duration:850, glow:'#5DB08A' };
+const PARTY={ colors:['#5DB08A','#9A88D4','#F2C14E','#6CB4EE'], count:12, spread:105, duration:850, glow:'#5DB08A' };
 function celebrate(on){
   if((data.settings||{}).party==='off') return;
   const stage=on||$('stage'); if(!stage) return; const r=stage.getBoundingClientRect(); if(!r.width) return;
@@ -1442,7 +1515,7 @@ function celebrate(on){
   for(let i=0;i<count;i++){
     const bit=document.createElement('i'), a=Math.random()*Math.PI*2, d=PARTY.spread*far*(0.45+Math.random()*0.55);
     const dx=Math.cos(a)*d, dy=Math.sin(a)*d*0.7-40, w=5+Math.random()*5;
-    bit.style.cssText=style==='stars'?`position:absolute;left:0;top:0;font-size:${w*2.2}px;line-height:1;color:${PARTY.colours[i%PARTY.colours.length]}`:`position:absolute;left:0;top:0;width:${w}px;height:${w*0.6}px;border-radius:2px;background:${PARTY.colours[i%PARTY.colours.length]}`;
+    bit.style.cssText=style==='stars'?`position:absolute;left:0;top:0;font-size:${w*2.2}px;line-height:1;color:${PARTY.colors[i%PARTY.colors.length]}`:`position:absolute;left:0;top:0;width:${w}px;height:${w*0.6}px;border-radius:2px;background:${PARTY.colors[i%PARTY.colors.length]}`;
     if(style==='stars') bit.textContent='★';
     layer.append(bit);
     bit.animate([
@@ -1457,20 +1530,23 @@ function smartResult(rows){ if(!smartAtt||!smartOn()) return; const r=rows.find(
   const c=(data.cs[r.key] ||= {a:[]}), last=c.a[c.a.length-1], clean=!!(last&&last.clean&&last.gap<=2500), m=smartAtt.mode, mem=smartAtt.memory&&!smartAtt.peek;
   if(clean&&!smartAtt.peek){ celebrate(); try{ addXP(5); }catch(e){} }
   if(!c.stage) c.stage='new';
-  if(smartAtt.peek&&m!=='show'&&m!=='learn'){ c.stage='learn'; c.good=0; smartMsg='You had a peek at the alg, so this one goes back to Learn.'; }
+  const Q=srsQuality(c,last,smartAtt.peek);
+  if(smartAtt.peek&&m!=='show'&&m!=='learn'){ if(c.s) srsUpdate(c,Q.q,'blank','drill'); c.stage='learn'; c.good=0; smartMsg='You had a peek at the alg, so this one goes back to Learn.'; }
   else if(m==='show'||m==='learn'){ if(mem&&clean){ c.stage='drill'; c.good=1; smartMsg=`Nice, done from memory. On to Drill: 1 of ${reps()}.`; }
     else { c.stage='learn'; c.good=0; smartMsg=mem?'Not quite. Have another go with the moves shown, then hit Ready again.':'When you can do it without reading the moves, hit Ready (or do R four times) before you start.'; } }
-  else if(m==='drill'){ if(clean){ c.good=(c.good||0)+1; if(c.good>=reps()){ c.stage='check'; c.box=0; c.due=Date.now()+INTV[0]; smartMsg=`${reps()}× in a row, nice. It'll come back for a recall check in ${fmtDur(INTV[0])}.`; } else smartMsg=`Clean, that's ${c.good} of ${reps()}.`; }
+  else if(m==='drill'){ if(clean){ c.good=(c.good||0)+1; if(c.good>=reps()){ c.stage='check'; srsInit(c); srsUpdate(c,Q.q,Q.kind,'drill'); smartMsg=`${reps()}× in a row, nice. It'll come back for a recall check in ${fmtDur(c.due-Date.now())}.`; } else smartMsg=`Clean, that's ${c.good} of ${reps()}.`; }
     else { c.stage='learn'; c.good=0; smartMsg='That one slipped, so it goes back to Learn for now.'; } }
-  else if(m==='check'){ if(clean){ c.box=Math.min(INTV.length-1,(c.box||0)+1); c.due=Date.now()+INTV[c.box]; smartMsg=`Remembered it. Next check in ${fmtDur(INTV[c.box])}.`; try{ addXP(10); }catch(e){}; }
-    else { c.stage='learn'; c.good=0; c.box=0; smartMsg='Didn\'t quite stick, so it goes back to Learn.'; } }
-  else { if(!clean){ c.due=Date.now(); smartMsg='A bit shaky, so it\'ll get checked again next.'; } else smartMsg='Clean.'; }
+  else { // check or practice: both go through the memory model, practice just isn't due yet so it barely moves anything
+    const res=srsUpdate(c,Q.q,Q.kind,'drill');
+    if(res==='blank') smartMsg='Didn\'t stick, so it\'ll come back in 10 minutes.';
+    else if(res==='fumble') smartMsg='Fumbled a turn but you knew it, so no harm done. Again in 10 minutes.';
+    else { smartMsg=`${Q.q>=1?'Remembered it, nice and quick.':Q.q>=0.8?'Remembered it, bit slow.':'Got there, but had to think.'} Next check in ${fmtDur(c.due-Date.now())}.`; if(m==='check') try{ addXP(10); }catch(e){} } }
   smartMsg=caseTitle(r.key,data.algs[algKeyFor(r.key)])+': '+smartMsg; smartAtt.done=true; }
 // ========== alg tracker: moves go green as you do them, and a wrong turn tells you how to undo it ==========
 // It checks where the pieces actually are, so doing a U first to line the case up, holding the cube from another side
 // (any y), or a slice move coming through as two face turns all still count as on track.
 let trk=null, undoT=null, vfix=null;
-// In Virtual cube drills your real cube's colours don't matter, so you might be holding it any way up.
+// In Virtual cube drills your real cube's colors don't matter, so you might be holding it any way up.
 // So we try all 24 ways of holding it and stick with whichever one makes your turns follow the alg.
 const ROT_ID=()=>Engine.ROTS.findIndex(r=>r.join()===Engine.ROTS[0].join());
 function vrotPref(){ const v=(data.settings||{}).vrot; return Number.isInteger(v)&&v>=0&&v<24?v:0; }
@@ -1482,7 +1558,7 @@ function vfixMove(m){ vfix.raw.push(m); if(vfix.lock) return {m:vmap(m,vfix.best
     const p=trkProg(st); if(p>bp){ bp=p; best=i; } else if(p===bp&&i===vfix.best) best=i; }
   if(bp<1) best=vfix.best;
   const changed=best!==vfix.best; vfix.best=best;
-  if(bp>=3) vfix.lock=true;   // three moves in under one way of holding it: that's how you're holding it, stop guessing
+  if(bp>=3) vfix.lock=true;   // three moves matching one way of holding it = that's how you're holding it, stop guessing. 3 seemed enough, might need more
   if(bp>=2){ data.settings=data.settings||{}; data.settings.vrot=best; }
   return {m:vmap(m,best),changed,state:sts[best]}; }
 function trackStart(alg,S0){ trk=null; let toks; try{ toks=Engine.parse(alg); }catch(e){ return; } if(!toks.length) return;
@@ -1619,7 +1695,7 @@ function drawCaseProg(){ const el=$('caseprog'), mk=(typeof statMode!=='undefine
   const P=keys.map(k=>({k,p:caseProgress(k)})), cnt=l=>P.filter(x=>x.p.level===l).length;
   const weak=P.filter(x=>x.p.level!=='master').sort((a,b)=>progVal(a.p)-progVal(b.p)).slice(0,4);
   el.innerHTML=`<div class="cpsum"><span><b>${cnt('master')}</b> mastered</span><span><b>${cnt('fluency')}</b> memorised, building fluency and speed</span><span><b>${cnt('learn')}</b> learning</span><span><b>${cnt('new')}</b> not drilled</span><span>of ${keys.length} ${st.toUpperCase()} cases</span></div>
-    <p class="note" style="margin:0 0 6px">Smart order takes each case through Show, Learn (moves shown, then Ready), Drill (${reps()} clean from memory) and Check (recall tests after 10 min, 1 h, 1 day and 3 days). It's 100% memorised after four checks, then fluency and speed are scored.</p>`+
+    <p class="note" style="margin:0 0 6px">Smart order takes each case through Show, Learn (moves shown, then Ready), Drill (${reps()} clean from memory) and Check. In Check each case has a Mastery % (how solid the memory is, 100% takes about a month of remembering it) and a Recall % (how likely you'd get it right now). It comes back for a check right when recall drops to 90%, and doing it in real solves counts too.</p>`+
     (weak.length?`<div class="sub">Least known</div><div class="cases" style="margin-bottom:10px">${weak.map(x=>{ const ak=algKeyFor(x.k), a=data.algs[ak]; return `<div class="cc">${algPic(a)}<p><b>${esc(caseTitle(x.k,a))}</b></p><span class="btns"><button class="btn sm" data-setup="${esc(ak)}">Drill</button></span>${progHTML(x.k)}</div>`; }).join('')}</div>`:''); }
 
 // ========== 3D cube ==========
@@ -1877,7 +1953,7 @@ function finish(t){ pd=null; phase='done'; setTimer(t,''); setStatus('Done!'+(pe
     sess:data.cur, mv:log.map(e=>e.m.label).join(' '), ts:log.map(e=>Math.round(e.t)), st:Engine.toFacelets(startState,wb), wb, or:solveGyro?log.map(e=>e.o==null?-1:e.o):null, gy:solveGyro&&gyLog.length?gyLog.slice():null,
     cube:(SDK&&SDK.getDevice&&SDK.getDevice()&&SDK.getDevice().deviceName)||''};
   data.solves.push(solve);
-  // replays take space, so only the newest 300 keep theirs, plus any you've chosen to keep
+  // replays take space, so only the newest 300 keep theirs, plus any you've starred. 300 is a guess at what's safe for phone storage
   for(let i=0;i<data.solves.length-300;i++){ const o=data.solves[i]; if(!o.keep&&o.mv!=null){ delete o.mv; delete o.ts; delete o.st; delete o.or; delete o.gy; } }
   recordCases(rec.rows, modeKey().startsWith('drill-')?inspMs:null); smartResult(rec.rows);
   let spotted=[]; try{ spotted=spotAlgs(rec.rows); }catch(e){ console.warn('spotAlgs',e); }
@@ -1937,6 +2013,7 @@ function tick(){
 }
 
 // ========== live readout + hints ==========
+// live() runs after EVERY move: asks Analysis where you are, then updates the stage, case name and alg hints on screen
 const STAGES=[['cross','Cross'],['f1','F2L 1'],['f2','F2L 2'],['f3','F2L 3'],['f4','F2L 4'],['oll','OLL'],['pll','PLL']];
 function level(cs){ if(!Analysis.crossDone(cs)) return 0; const p=Analysis.pairsDone(cs).length; if(p<4) return 1+p; if(!Analysis.ollDone(cs)) return 5; return Analysis.allSolved(cs)?7:6; }
 const sw=cols=>cols.map(c=>`<span class="sw" style="background:${COL[c]}"></span>`).join('');
@@ -1979,7 +2056,7 @@ function hintVis(){ const el=$('hint'); if(hintMode==='off'||!hintHTML||phase===
 // In live aid (no timer running) we remember the stage you got to, so an alg that briefly
 // breaks the cross or F2L halfway through (A perm, E perm, G perms, some OLLs) doesn't send the readout back to the cross.
 let sticky={lv:-1,state:null,dip:0};
-const DIP_LIMIT=26;   // longer than any last layer alg; after this many turns below your stage it starts over
+const DIP_LIMIT=26;   // longer than any last layer alg, so after this many turns below your stage it starts over. 26 is a guess with some room
 function resetSticky(){ sticky={lv:-1,state:null,dip:0}; }
 function updateSticky(){ const l=level(cube);
   if(!sticky.state||l>=sticky.lv||sticky.lv>=7){ sticky={lv:l,state:Engine.clone(cube),dip:0}; }
@@ -2044,7 +2121,7 @@ function buildRecon(){
 const STCOL=['#8b5cf6','#5b6ee1','#5b6ee1','#5b6ee1','#5b6ee1','#2f8fd8','#19c37d'];
 let rp={sv:null,states:null,moves:[],i:0,T:0,total:0,play:false,speed:1,raf:0,last:0,del:false};
 const rView=CubeView($('rstage'),$('rcube'));
-// share of the solve spent turning: gaps over 0.3 s between turns count as stops
+// share of the solve spent turning. gaps over 0.3s between turns count as stops (0.3 picked by feel, might be harsh for slower turners)
 function flowOf(sv){ if(!sv.ts||sv.ts.length<2) return null; let idle=0;
   for(let i=1;i<sv.ts.length;i++){ const g=sv.ts[i]-sv.ts[i-1]; if(g>300) idle+=g-300; }
   const T=sv.ts[sv.ts.length-1]; return T>0?Math.max(0,1-idle/T):null; }
@@ -2267,7 +2344,7 @@ const tipsBox=(title,items)=>`<details class="rtips"><summary>${title}</summary>
 const RTIPS={
  f2l:tipsBox('How to recognise F2L cases',[
   ['Find the corner first and look at where its white sticker faces: up, towards you, or to the side. That alone narrows the case down a lot.','the "corner bias" idea, credited to Chris Hardwick'],
-  ['Then check the edge: is its front colour the same as the corner\'s side colour (it will pair) or not (you\'ll need to split or reorient it)?',''],
+  ['Then check the edge: is its front color the same as the corner\'s side color (it will pair) or not (you\'ll need to split or reorient it)?',''],
   ['Plan your first pair during inspection, so you don\'t stop after the cross.','J Perm'],
   ['While you insert one pair, look away from it and find the next pair\'s pieces: "spotting" them first, then "tracking" them as they move.','CubeSkills lookahead framework'],
   ['Each card below says where the corner and edge are in its picture. Read it once, then try to see it on the cube without reading.','']]),
@@ -2280,7 +2357,7 @@ const RTIPS={
   ['Two-sided recognition: from just the two sides you can see, first decide what the corners are doing.','Sarah Strong\'s 2-side PLL guide'],
   ['Headlights on every side means the corners are solved (U, H, Z). Headlights on one side means an adjacent corner swap. No headlights means a diagonal swap (E, N, V, Y).','Sarah Strong\'s 2-side PLL guide'],
   ['Then look at blocks (two matching pieces side by side) and bars to pin down which case it is.',''],
-  ['If you see no headlights but a side whose two corners are opposite colours ("bookends"), the headlights are on the side opposite that one.','Cubelelo\'s two-sided PLL guide'],
+  ['If you see no headlights but a side whose two corners are opposite colors ("bookends"), the headlights are on the side opposite that one.','Cubelelo\'s two-sided PLL guide'],
   ['Each card below describes the bars, headlights and blocks in its picture.','']])};
 const SVGS={};
 const algPic=(a)=>SVGS['A:'+a.stage+a.alg] ||= a.stage==='f2l'?Cases.svgPair(Cases.startState(a.alg),a.slot||'FR'):Cases.svg(Cases.startState(a.alg),a.stage==='oll');
@@ -2484,7 +2561,7 @@ if(grid.nextElementSibling&&!grid.nextElementSibling.id) grid.nextElementSibling
 vTimer.append(modes,opts,$('scr'),$('smart'),grid,recon);
 vStats.append(statsCard); vAlgs.append(algsCard);
 setPanel.hidden=false; setPanel.querySelector('h3').remove();
-const crossSeg=$('cw').parentNode, crossRow=mk('div',{class:'sets',style:'margin-bottom:12px'}); const crossLab=mk('label',{},'<span>Cross colour (the face you solve on the bottom)</span>'); crossLab.append(crossSeg); crossRow.append(crossLab);
+const crossSeg=$('cw').parentNode, crossRow=mk('div',{class:'sets',style:'margin-bottom:12px'}); const crossLab=mk('label',{},'<span>Cross color (the face you solve on the bottom)</span>'); crossLab.append(crossSeg); crossRow.append(crossLab);
 setPanel.prepend(crossRow);
 vSet.append(mk('h2',{class:'vhead'},'Settings'),setPanel,backupCard);
 const focusLab=mk('label',{},'<span>Focus mode while solving</span><select id="sFocus"><option value="on">On: only the time, case and cube</option><option value="off">Off</option></select>');
@@ -2525,7 +2602,7 @@ setInterval(()=>{ applyTheme(); document.body.classList.toggle('focus',set('focu
 {
 const cc=mk('div',{class:'ccheck',hidden:'',role:'dialog','aria-modal':'true','aria-labelledby':'ccT'},
  `<div class="box"><h2 id="ccT">Check your cube</h2>
-  <p>This is how Facet sees your cube right now. Turn a face and the picture should turn with it. If the colours don't match, solve your cube and hit Reset cube.</p>
+  <p>This is how Facet sees your cube right now. Turn a face and the picture should turn with it. If the colors don't match, solve your cube and hit Reset cube.</p>
   <div class="slot" id="ccSlot"></div>
   <div class="orient" id="ccOr"></div>
   <div class="acts"><button class="btn" id="ccReset">Reset cube</button><button class="btn" id="ccCal" hidden>Calibrate gyro</button><button class="btn pri" id="ccOk">Looks right</button></div></div>`);
@@ -2555,10 +2632,10 @@ if(SDK&&SDK.onDeviceChange){ let was=false; SDK.onDeviceChange(d=>{ const now=!!
 const aufLab=mk('label',{},'<span>Virtual cube cases</span><select id="sVauf"><option value="learned">Like the picture while learning, any angle once learned</option><option value="never">Always like the picture</option><option value="always">Always at a random angle</option></select>');
 setPanel.querySelector('.sets').append(aufLab); $('sVauf').value=(data.settings||{}).vauf||'learned';
 $('sVauf').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.vauf=$('sVauf').value; backupOut(); });
-// looks: sticker colours, celebration style, app colour (the cube look itself is the existing Cube look setting)
-for(const [id,label,opts] of [['sCols','Sticker colours',[['','Standard'],['bright','Bright'],['pastel','Pastel'],['neon','Neon'],['muted','Muted']]],
+// looks: sticker colors, celebration style, app color (the cube look itself is the existing Cube look setting)
+for(const [id,label,opts] of [['sCols','Sticker colors',[['','Standard'],['bright','Bright'],['pastel','Pastel'],['neon','Neon'],['muted','Muted']]],
     ['sPartyStyle','Celebration',[['confetti','Confetti'],['stars','Stars'],['ring','Ring'],['burst','Big burst']]],
-    ['sAccent','App colour',[['','Violet'],['teal','Teal'],['amber','Amber'],['rose','Rose'],['blue','Blue'],['green','Green']]]]){
+    ['sAccent','App color',[['','Violet'],['teal','Teal'],['amber','Amber'],['rose','Rose'],['blue','Blue'],['green','Green']]]]){
   const key={sCols:'cols',sPartyStyle:'partyStyle',sAccent:'accent'}[id];
   const l=mk('label',{},`<span>${label}</span><select id="${id}">${opts.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>`); setPanel.querySelector('.sets').append(l);
   $(id).value=(data.settings||{})[key]||opts[0][0];
