@@ -11,7 +11,7 @@
 - The old alg isn't lost. It shows under the case in Algs with a Use this button so you can switch back any time.
 - "Ready when you are." has been replaced with a random line every time. Good luck.
 - Quick drilling from a solve: tap a stage in the breakdown to highlight it, then Show alg next to the case. Do the alg on your cube and the moves go green, it celebrates when you nail it, then starts again with a count of how many you've done (done x2!, and keep going for a few surprises). Just practice, nothing's saved.
-- Do algs on your cube outside a solve and Facet names them. A label floats up over the cube, hangs about for a sec, then fades (up to 3 at once), and each alg gets a little coloured tag underneath with a count (yellow for OLL, green for PLL, pink for triggers like sexy and sledgehammer). Sexy levels up at 10, 25 and 50. More than six tags fold away behind a + button. Longer algs swallow the bits inside them, so a Y-perm doesn't also count a sexy and an OLL.
+- Do algs on your cube outside a solve and Facet names them. A label floats up over the cube, hangs about for a sec, then fades (up to 3 at once), and each alg gets a little coloured tag underneath with a count (yellow for OLL, green for PLL, pink for triggers like sexy and sledgehammer). Sexy levels up at 10, 25 and 50. More than six tags fold away behind a + button. Longer algs swallow the bits inside them, so a Y perm doesn't also count a sexy and an OLL.
 - Alg counts are saved per session. Check them with the Alg count button in Stats, which has its own reset.
 - Added a Reset stats button in Stats. It asks first, and you can reset everything or keep your alg count.
 - Going off the alg hint mid solve now shows the moves to get back onto it in red, in place of the move list. Same in Show alg on the breakdown.
@@ -23,25 +23,25 @@
 - Moved the Reset cube button next to the cube name and battery so you don't have to go looking for it.
 - The cube's battery now shows as a little battery icon next to Calibrate gyro (turns amber under 40% and red under 20%).
 - You can check your cube orientation again at any point from Settings.
-- Fixed solves sometimes not finishing (timer kept going even though the cube was solved). A late reading of the cube's state could sneak in mid-solve and throw the app's copy of the cube out of step.
+- Fixed solves sometimes not finishing (timer kept going even though the cube was solved). A late reading of the cube's state could sneak in mid solve and throw the app's copy of the cube out of step.
 - The gyro remembers its calibration for each cube now, so you only need to calibrate once instead of after every reconnect. There's also an option in Settings to recalibrate after every scramble (off by default).
 - Your solves list in Stats is easier to spot, with a heading, and tapping one opens its replay.
 - Replays now show the cube turning smoothly the way you were holding it, if your cube has a gyro, and each turn animates as it plays instead of jumping.
 - The 3D cube now faces you straight on, so green is clearly the front. Before, it was angled with the corner pointing at you, so green and red looked equally "in front". The old corner view and front on views showing a bit of the right or left side are in Settings under Cube view.
 - Inspection is now off by default, so the timer starts on your first turn. You can turn the 15 seconds back on in Settings.
-- Fixed an issue with 2-look OLL and PLL where the case recognition and alg hint wouldn't update after the first alg. It'll now recognise the new case as soon as you've done it.
+- Fixed an issue with 2 look OLL and PLL where the case recognition and alg hint wouldn't update after the first alg. It'll now recognise the new case as soon as you've done it.
 - Added the move tracker from training to Solve. Moves turn green as you do them and it'll account for any U turns needed to line up the case. If you deviate from the alg it goes back to plain text. Works between solves too, while the next scramble's waiting.
 - Fixed virtual cube drills when holding your cube a different way up. It'll now work out how you're holding it from your first couple of turns, so R no longer shows up as L and every move as a wrong turn.
 - It remembers how you held it last time, and the R×4 / L×4 / D×4 gestures follow it too.
 - Made the drill screen much more compact. During a case you only see the case name, the moves, a bigger cube and a small timer.
 - Up next is folded away during a case, and F2L cases are now numbered so they don't all share the same name.
-- Fixed virtual cube drills sometimes showing every move green but leaving the case unsolved (like doing a U-perm from the wrong side). It also stops second-guessing how you're holding the cube once you're a few moves in.
+- Fixed virtual cube drills sometimes showing every move green but leaving the case unsolved (like doing a U perm from the wrong side). It also stops second guessing how you're holding the cube once you're a few moves in.
 - Added a little celebration when you get a case right. The cube glows green with a small sprinkle of confetti. Can be turned off in Settings.
 - Each case now repeats for however many goes you've set in Repeats, then moves on to the next one by itself.
 - Added Stay on this case and Next case buttons to the drill card, plus which go you're on.
 - The case picture now shows small next to the case name while drilling.
 - Virtual cube cases now show up exactly like their picture while you're learning them, so no surprise U turn needed. Once you've learned a case it shows up at a random angle so you get used to spotting it from any side. You can change this in Settings.
-- Ready now works mid-go too. It restarts the case so you can do it from memory, with a Show the alg button if you get stuck.
+- Ready now works mid go too. It restarts the case so you can do it from memory, with a Show the alg button if you get stuck.
 - Added a Restart case button for Virtual cube drills (D×4 does the same).
 - If you finish all the moves but the case isn't solved, it'll now tell you why instead of just sitting there.
 
@@ -63,7 +63,7 @@
 
 ## 1.11 (9 Dec 2026)
 - You can now drill cases without having to scramble your physical cube each time. The case is generated on the virtual cube and you just use your actual cube to perform the moves, regardless of its current state.
-- Normal scramble-based training is still available.
+- Normal scramble based training is still available.
 
 ## 1.10 (9 Dec 2026)
 - Added smart training with four stages for each case: Show, Learn, Drill and Check.
@@ -84,7 +84,7 @@
 - F2L stats now show the total time as well as the average time per pair.
 
 ## 1.9 (9 Dec 2026)
-- Added proper random-state scrambles using a built-in two-phase solver, similar to WCA scrambles.
+- Added proper random state scrambles using a built in two phase solver, similar to WCA scrambles.
 - Scrambles now account for the current state of your cube, which is particularly useful for the trainers.
 - The next scramble is generated straight after finishing a solve. You can still override this with "I've scrambled".
 - Improved the cube animations, including on phones with reduced motion enabled.
@@ -103,6 +103,6 @@
 - Individual stage timings and solve breakdowns.
 - Gyro support and alg hints using your own algs.
 - Cross, XCross, F2L and individual case trainers.
-- Built-in Cube Academy algs and recognition tips.
+- Built in Cube Academy algs and recognition tips.
 - Added a scramble button for every case.
 - Option to enable or disable the timer when using it as a live recognition aid.

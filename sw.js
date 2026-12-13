@@ -3,7 +3,7 @@
 const VERSION = 'cs-v40';
 const SHELL = ['./', 'index.html', 'app-shim.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'maskable-512.png'];
-const CDN = ['https://esm.sh/'];   // the Bluetooth library and its dependencies (versioned, so cache-first is safe)
+const CDN = ['https://esm.sh/'];   // the Bluetooth library and its dependencies (versioned, so cache first is safe)
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -17,9 +17,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.pathname.endsWith('casespotter-data.json')) return;          // first-run import: always from the network
+  if (url.pathname.endsWith('casespotter-data.json')) return;          // first run import: always from the network
 
-  if (CDN.some(p => req.url.startsWith(p))) {                           // library: cache-first
+  if (CDN.some(p => req.url.startsWith(p))) {                           // library: cache first
     e.respondWith(caches.open(VERSION).then(async c => {
       const hit = await c.match(req); if (hit) return hit;
       const res = await fetch(req); if (res.ok) c.put(req, res.clone()); return res;

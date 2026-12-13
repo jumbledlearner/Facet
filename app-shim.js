@@ -1,5 +1,5 @@
 // This is what lets Facet run on its own. It gives the app the same `acubemy` interface the plugin uses,
-// but talks to the cube over Web Bluetooth using the open-source gan-web-bluetooth library (GAN Gen2/Gen3/Gen4 cubes).
+// but talks to the cube over Web Bluetooth using the open source gan-web-bluetooth library (GAN Gen2/Gen3/Gen4 cubes).
 (function(){
   const LIB_URL='https://esm.sh/gan-web-bluetooth@3.0.2';
   const SOLVED='UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
@@ -69,7 +69,7 @@
     onReady:on('ready'), onMove:on('move'), onGyro:on('gyro'), onStateChange:on('state'), onDeviceChange:on('dev'),
     getDevice:()=>device, getFacelets:()=>facelets, getQuaternion:()=>quat&&rel(quat), isSolved:()=>facelets===SOLVED,
     calibrateGyro:()=>{ if(quat){ cal=quat; try{ localStorage.setItem('cs.cal.'+(device.mac||device.deviceName),JSON.stringify(cal)); }catch(e){} } },
-    // app-only extras
+    // app only extras
     connect, disconnect, preload:()=>loadLib().then(()=>true,()=>false), forgetMacs,
     markSolved:async()=>{ if(conn){ await conn.sendCubeCommand({type:'REQUEST_RESET'}); await conn.sendCubeCommand({type:'REQUEST_FACELETS'}); } },
   };

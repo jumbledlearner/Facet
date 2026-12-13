@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-/* Case Spotter (standalone app, from plugin 1.9): smart-cube timer + trainer. Names each case live, shows your alg for it, logs solves.
+/* Case Spotter (standalone app, from plugin 1.9): smart cube timer + trainer. Names each case live, shows your alg for it, logs solves.
    Same page as the acubemy plugin, with the SDK swapped for app-shim.js (Web Bluetooth). */
 :root{--bg:#121417;--panel:#1b1e23;--panel2:#23272e;--ink:#eef0f3;--soft:#9aa1ac;--line:#2e333b;--blue:#3d8bff;--grn:#19c37d;--amb:#ffb020;--red:#ff5a5f}
 *{box-sizing:border-box;min-width:0}
@@ -176,7 +176,7 @@ textarea{width:100%;min-height:80px;background:var(--panel2);color:var(--ink);bo
 .macbox p{margin:0 0 8px;font-size:14px}
 .macbox input{min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);padding:0 12px;font:16px ui-monospace,monospace;flex:1 1 200px;text-transform:uppercase}
 body{padding-bottom:env(safe-area-inset-bottom)}
-/* phone: case cards get a full-width button row under the alg instead of a narrow side column */
+/* phone: case cards get a full width button row under the alg instead of a narrow side column */
 @media(max-width:600px){
   .cases{grid-template-columns:minmax(0,1fr)}
   .cc{grid-template-columns:56px minmax(0,1fr);gap:8px 10px}
@@ -299,7 +299,7 @@ body.drillc #stage{height:min(78vw,380px)}
 <style>#rcube{transition:transform .12s linear}</style>
 
 <style>
-/* ---------- unlockable cube looks ---------- */
+/* ========== unlockable cube looks ========== */
 .cube.look-carbon .face{background:repeating-linear-gradient(45deg,#16171a 0 3px,#1f2125 3px 6px);padding:calc(var(--s)*.06);border-radius:calc(var(--s)*.08)}
 .cube.look-carbon .face b{border-radius:calc(var(--s)*.12);box-shadow:inset 0 calc(var(--s)*-.05) 0 rgba(0,0,0,.25)}
 .cube.look-neon .face{background:#07070b;padding:calc(var(--s)*.08)}
@@ -309,12 +309,12 @@ body.drillc #stage{height:min(78vw,380px)}
 .cube.look-flat .face b{border-radius:0;box-shadow:none}
 .cube.look-glass .face{background:rgba(255,255,255,.06);padding:calc(var(--s)*.05);border-radius:calc(var(--s)*.12);backdrop-filter:blur(2px)}
 .cube.look-glass .face b{border-radius:calc(var(--s)*.18);opacity:.82;box-shadow:inset calc(var(--s)*.06) calc(var(--s)*.08) calc(var(--s)*.12) rgba(255,255,255,.55),0 0 calc(var(--s)*.1) rgba(255,255,255,.15)}
-/* ---------- unlockable sticker colours ---------- */
+/* ========== unlockable sticker colours ========== */
 body[data-cols=bright]{--c-W:#ffffff;--c-Y:#ffe600;--c-G:#00d26a;--c-B:#1e6bff;--c-R:#ff2d3d;--c-O:#ff7a00}
 body[data-cols=pastel]{--c-W:#fbfaf7;--c-Y:#f7e48a;--c-G:#9ed9b3;--c-B:#9cbcf0;--c-R:#f2a0a6;--c-O:#f7c28f}
 body[data-cols=neon]{--c-W:#e8fbff;--c-Y:#f5ff3b;--c-G:#39ff88;--c-B:#2fd4ff;--c-R:#ff3b8d;--c-O:#ff9a2f}
 body[data-cols=muted]{--c-W:#e9e6df;--c-Y:#d9b84a;--c-G:#4f8a6a;--c-B:#4a6a9a;--c-R:#a8494f;--c-O:#c47a44}
-/* ---------- unlockable app accents ---------- */
+/* ========== unlockable app accents ========== */
 body[data-accent=teal]{--acc:#4FB3AA;--blue:#2E8A82}
 body[data-accent=amber]{--acc:#E0A84A;--blue:#B07C24}
 body[data-accent=rose]{--acc:#E07A93;--blue:#B4506B}
@@ -510,7 +510,7 @@ const Engine = (() => {
   const I = [1,0,0,0,1,0,0,0,1];
   const mul = (a,b) => { const r=[]; for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=a[i*3+k]*b[k*3+j];r.push(s);}return r; };
   const app = (m,v) => [m[0]*v[0]+m[1]*v[1]+m[2]*v[2], m[3]*v[0]+m[4]*v[1]+m[5]*v[2], m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];
-  // rotation by q quarter turns (right-hand) about axis 0/1/2
+  // rotation by q quarter turns (right hand) about axis 0/1/2
   function rot(axis, q){
     q=((q%4)+4)%4; const c=[1,0,-1,0][q], s=[0,1,0,-1][q];
     if(axis===0) return [1,0,0, 0,c,-s, 0,s,c];
@@ -579,13 +579,13 @@ const Engine = (() => {
   }
   const posName = p => ['U','D','F','B','R','L'].filter(f=>{const d=FACEDIR[f];return d.some((v,i)=>v!==0&&v===p[i]);}).join('');
   const cubieAt = (cubies,p)=>cubies.find(c=>pos(c).every((v,i)=>v===p[i]));
-  // the face (in world terms) where a given home-sticker of cubie c is facing now
+  // the face (in world terms) where a given home sticker of cubie c is facing now
   const facing = (c, homeFace) => dirName(app(c.R, FACEDIR[homeFace]));
 
   // all 24 rotations
   const ROTS=(()=>{ const out=[I.slice()], key=m=>m.join(); const seen=new Set([key(I)]); const gens=[rot(0,1),rot(1,1)];
     for(let i=0;i<out.length;i++) for(const g of gens){ const m=mul(g,out[i]); if(!seen.has(key(m))){ seen.add(key(m)); out.push(m);} } return out; })();
-  // Kociemba facelets (URFDLB, white up / green front) -> cubies in our frame.
+  // Kociemba facelets (URFDLB, white up / green front) → cubies in our frame.
   // whiteBottom: view the cube with white on the bottom (z2), else white on top.
   const FGEO={ U:(r,c)=>[[c-1,1,r-1],[0,1,0]], R:(r,c)=>[[1,1-r,1-c],[1,0,0]], F:(r,c)=>[[c-1,1-r,1],[0,0,1]],
                D:(r,c)=>[[c-1,-1,1-r],[0,-1,0]], L:(r,c)=>[[-1,1-r,c-1],[-1,0,0]], B:(r,c)=>[[1-c,1-r,-1],[0,0,-1]] };
@@ -607,13 +607,13 @@ const Engine = (() => {
     return cs;
   }
   const LETTEROF={W:'U',R:'R',G:'F',Y:'D',O:'L',B:'B'};
-  // cubies -> Kociemba facelets (inverse of fromFacelets), so a solve's start state can be stored and replayed
+  // cubies → Kociemba facelets (inverse of fromFacelets), so a solve's start state can be stored and replayed
   function toFacelets(cs, whiteBottom){
     const T=v=>whiteBottom?[-v[0],-v[1],v[2]]:v; let out='';
     for(let i=0;i<54;i++){ const f='URFDLB'[i/9|0], r=(i%9)/3|0, c=i%3; const [p,n]=FGEO[f](r,c);
       out+=LETTEROF[stickerAt(cs,T(p),dirName(T(n)))]||'?'; }
     return out; }
-  // cubies -> facelets whose letters are each sticker's home face (for the solver), in this display frame
+  // cubies → facelets whose letters are each sticker's home face (for the solver), in this display frame
   function toHomeFacelets(cs){ let out='';
     for(let i=0;i<54;i++){ const f='URFDLB'[i/9|0], r=(i%9)/3|0, c=i%3; const [p,n]=FGEO[f](r,c);
       const cb=cubieAt(cs,p); const st=cb&&cb.stickers.find(s=>app(cb.R,s.dir).every((v,k)=>v===n[k])); out+=st?st.face:'?'; }
@@ -692,7 +692,7 @@ const Analysis = ((E) => {
   };
   const trick = m => TRICK[m.label] || "Regrip; no common trick";
 
-  // ---------- state helpers ----------
+  // ========== state helpers ==========
   const COLNAME={W:'white',Y:'yellow',G:'green',B:'blue',R:'red',O:'orange'};
   const centreColor=(cs,f)=>E.stickerAt(cs,E.FACEDIR[f],f);
   const P = n => { const v=[0,0,0]; for(const f of n){ const d=E.FACEDIR[f]; for(let i=0;i<3;i++) if(d[i]) v[i]=d[i]; } return v; };
@@ -714,7 +714,7 @@ const Analysis = ((E) => {
   const allSolved = cs => crossDone(cs)&&pairsDone(cs).length===4&&[...LLC,...LLE].every(n=>solvedAt(cs,n));
   const pairColors = (cs,slot) => { const [a,b]=slot.split(''); return [centreColor(cs,a),centreColor(cs,b)]; };
 
-  // Describes one F2L pair as if its slot was front-right.
+  // Describes one F2L pair as if its slot was front right.
   function describePair(cs, slot){
     const t=E.clone(cs); const k={FR:0,BR:1,BL:2,FL:3}[slot]; for(let i=0;i<k;i++) E.apply(t,Y);
     const D=centreColor(t,'D'), ca=centreColor(t,'F'), cb=centreColor(t,'R');
@@ -814,7 +814,7 @@ const Analysis = ((E) => {
   }
 
 
-  // ---------- case keys (for matching your own algs) ----------
+  // ========== case keys (for matching your own algs) ==========
   const UQ={face:'U',q:1};
   function canon(cs, keyFn){ let best=null, a0=0; const t=E.clone(cs);
     for(let a=0;a<4;a++){ const k=keyFn(t); if(best===null||k<best){ best=k; a0=a; } E.apply(t,UQ); }
@@ -837,7 +837,7 @@ const Analysis = ((E) => {
   }
   const aufLabel=x=>['','U','U2',"U'"][((x%4)+4)%4];
 
-  // ---------- analyse an alg ----------
+  // ========== analyse an alg ==========
   function analyse(moves){
     if(!PLLTABLE) buildTables();
     const cs=E.solved(); for(const m of E.invert(moves)) E.apply(cs,m);
@@ -877,12 +877,12 @@ const Analysis = ((E) => {
 })(typeof Engine!=='undefined'?Engine:require('./engine.js'));
 if (typeof module!=='undefined') module.exports=Analysis;
 
-// Trainer scrambles: exact-length cross / xcross, F2L only, and case drills. Needs Engine (and Analysis for drills).
+// Trainer scrambles: exact length cross / xcross, F2L only, and case drills. Needs Engine (and Analysis for drills).
 const Trainer = ((E) => {
   const FACES='URFDLB';
   const MV=[]; for(const f of FACES) for(const q of [1,2,-1]) MV.push({face:f,q,label:f+(q===2?'2':q===-1?"'":'')});
   const mats=MV.map(m=>{ const s=E.moveSpec(m); return {axis:s.axis,layers:s.layers,M:E.rot(s.axis,s.q)}; });
-  // piece slots = (position, reference-sticker direction)
+  // piece slots = (position, reference sticker direction)
   const vecs=[]; for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++) vecs.push([x,y,z]);
   const EDGE=[], CORN=[];
   for(const p of vecs){ const nz=p.map((v,i)=>v?i:-1).filter(i=>i>=0);
@@ -919,19 +919,19 @@ const Trainer = ((E) => {
   const AXI={U:0,D:0,R:1,L:1,F:2,B:2};
   function merge(ms){ const out=[];
     for(const m of ms){ let j=out.length-1;
-      if(j>=0 && out[j].face!==m.face && AXI[out[j].face]===AXI[m.face] && out[j-1] && out[j-1].face===m.face) j--;   // R L R -> R2 L
+      if(j>=0 && out[j].face!==m.face && AXI[out[j].face]===AXI[m.face] && out[j-1] && out[j-1].face===m.face) j--;   // R L R → R2 L
       const p=out[j];
       if(p&&p.face===m.face){ let q=((p.q+m.q)%4+4)%4; if(q===0) out.splice(j,1); else { if(q===3) q=-1; out[j]=mv(p.face,q); } }
       else out.push(m); }
     return out; }
-  // random moves that keep the cross (and, with keepFR, the front-right pair) solved
+  // random moves that keep the cross (and, with keepFR, the front right pair) solved
   function preserving(n,faces){ const out=[]; for(let i=0;i<n;i++){ const f=faces[rnd(faces.length)], s=Math.random()<.5?1:-1, k=[1,2,-1][rnd(3)];
       out.push(mv('U',[1,2,-1][rnd(3)]), mv(f,s), mv('U',k), mv(f,-s)); } return merge(out); }
   function randomMoves(n,lastFace){ const out=[]; let lf=lastFace, plf=null;
     while(out.length<n){ const f=FACES[rnd(6)]; if(f===lf) continue; const AX={U:0,D:0,R:1,L:1,F:2,B:2}; if(lf&&AX[f]===AX[lf]&&f>lf) continue;
       out.push(mv(f,[1,2,-1][rnd(3)])); plf=lf; lf=f; } return out; }
   const midx=m=>FACES.indexOf(m.face)*3+[1,2,-1].indexOf(m.q);
-  // exact-N cross: pre-scramble keeps cross, then N moves; check optimal == N
+  // exact N cross: pre scramble keeps cross, then N moves; check optimal == N
   function cross(N){ if(!CD) buildCross();
     for(let tries=0;tries<500;tries++){ const pre=preserving(6,['R','L','F','B']); const tail=randomMoves(N,pre[pre.length-1]?.face);
       let c=crossHome.slice(); for(const m of tail){ const i=midx(m); c=c.map(e=>ET[i][e]); }
@@ -965,7 +965,7 @@ const Trainer = ((E) => {
 })(typeof Engine!=='undefined'?Engine:require('./engine.js'));
 if (typeof module!=='undefined') module.exports=Trainer;
 
-// Two-phase (Kociemba) solver for the random-state scrambles. Doesn't need anything else.
+// Two phase (Kociemba) solver for the random state scrambles. Doesn't need anything else.
 // Cubies: corners URF,UFL,ULB,UBR,DFR,DLF,DBL,DRB; edges UR,UF,UL,UB,DR,DF,DL,DB,FR,FL,BL,BR. Moves: face*3+k, faces URFDLB, k 0=quarter 1=half 2=prime.
 const Solver = (() => {
   const ID=()=>({cp:[0,1,2,3,4,5,6,7],co:[0,0,0,0,0,0,0,0],ep:[0,1,2,3,4,5,6,7,8,9,10,11],eo:[0,0,0,0,0,0,0,0,0,0,0,0]});
@@ -988,7 +988,7 @@ const Solver = (() => {
   const mvIdx=(face,q)=>FACES.indexOf(face)*3+(q===2||q===-2?1:q===-1||q===3?2:0);
   const fromMoves=(ms,start)=>ms.reduce((c,m)=>mul(c,MV[mvIdx(m.face,m.q)]),start||ID());
 
-  // facelets (Kociemba order, letters = home face of each sticker) <-> cubies
+  // facelets (Kociemba order, letters = home face of each sticker) <→ cubies
   const CF=[[8,9,20],[6,18,38],[0,36,47],[2,45,11],[29,26,15],[27,44,24],[33,53,42],[35,17,51]];
   const EF=[[5,10],[7,19],[3,37],[1,46],[32,16],[28,25],[30,43],[34,52],[23,12],[21,41],[50,39],[48,14]];
   const CC=['URF','UFL','ULB','UBR','DFR','DLF','DBL','DRB'], EC=['UR','UF','UL','UB','DR','DF','DL','DB','FR','FL','BL','BR'];
@@ -1119,7 +1119,7 @@ const Cases = ((E,A) => {
     const out=[];
     for(const [alg,name] of Object.values(A.NAMED)){ if(!/-perm$/.test(name)) continue;
       const ms=E.parse(alg); const s=E.solved(); for(const m of E.invert(ms)) E.apply(s,m);
-      // undo whole-cube rotations so yellow is up and green in front for the picture
+      // undo whole cube rotations so yellow is up and green in front for the picture
       out.push({key:A.pllKey(s), state:s, name, group:'PLL'}); }
     out.sort((a,b)=>a.name.localeCompare(b.name)); PLL=out; return out;
   }
@@ -1143,7 +1143,7 @@ const Cases = ((E,A) => {
   // F2L picture: top face, front face and the side face of the slot (right or left), only the pair coloured
   function svgPair(cs0, slot){
     const cs=E.clone(cs0); const turn={FR:0,BR:1,BL:2,FL:3}[slot]; const side=(slot==='FR'||slot==='BR')?'R':'L';
-    const k=side==='R'?turn:(turn+1)%4; for(let i=0;i<k;i++) E.apply(cs,{face:'y',q:1});   // pair now at front-right or front-left
+    const k=side==='R'?turn:(turn+1)%4; for(let i=0;i<k;i++) E.apply(cs,{face:'y',q:1});   // pair now at front right or front left
     const cen=f=>E.stickerAt(cs,E.FACEDIR[f],f); const D=cen('D'), ca=cen('F'), cb=cen(side);
     const pair=new Set(cs.filter(p=>{ const cols=p.stickers.map(s=>s.color);
       return (cols.length===3&&[D,ca,cb].every(x=>cols.includes(x)))||(cols.length===2&&[ca,cb].every(x=>cols.includes(x))); }).map(p=>E.posName(E.pos(p))));
@@ -1159,7 +1159,7 @@ const Cases = ((E,A) => {
   }
   const startState=alg=>{ const ms=E.parse(alg); const cs=E.solved(); for(const m of E.invert(ms)) E.apply(cs,m); return cs; };
 
-  // ---- recognition tips worked out from the sticker pattern ----
+  // ==== recognition tips worked out from the sticker pattern ====
   const SIDES=[['F','front',[[-1,1,1],[0,1,1],[1,1,1]]],['R','right',[[1,1,1],[1,1,0],[1,1,-1]]],['B','back',[[1,1,-1],[0,1,-1],[-1,1,-1]]],['L','left',[[-1,1,-1],[-1,1,0],[-1,1,1]]]];
   const list=a=>a.length===1?a[0]:a.length===2?a[0]+' and '+a[1]:a.slice(0,-1).join(', ')+' and '+a[a.length-1];
   function pllTip(cs){
@@ -1186,7 +1186,7 @@ const Cases = ((E,A) => {
 })(typeof Engine!=='undefined'?Engine:require('./engine.js'), typeof Analysis!=='undefined'?Analysis:require('./analysis.js'));
 if (typeof module!=='undefined') module.exports=Cases;
 
-// The built-in algs: standard ones the cubing community shares. Brackets kept as written.
+// The built in algs: standard ones the cubing community shares. Brackets kept as written.
 const CA_ALGS={
 f2l:[
 "U (R U' R')","U (R' F R F')","U' (L' U L)","U' (L F' L' F)","(R U R')","(L' U' L)",
@@ -1248,7 +1248,7 @@ const TARGET={full:7,cross:1,xcross:2,f2l:5,'drill-f2l':5,'drill-oll':6,'drill-p
 const modeKey=()=>mode==='drill'?'drill-'+drill:mode;
 const MODENAME={full:'Full solve',cross:'Cross',xcross:'XCross',f2l:'F2L','drill-f2l':'F2L drill','drill-oll':'OLL drill','drill-pll':'PLL drill'};
 
-// ---------- data (algs + solves) ----------
+// ========== data (algs + solves) ==========
 let data={v:1,algs:{},solves:[],settings:{}};
 const DEFSET={setup:'virt',order:'smart',reps:'3',speed:'std',hold:'off',timer:'on',auto:'on',anim:'on',tshow:'on',look:'toon',insp:'off',delay:'1500',now:'on',pics:'on',cube:'on',len:'rs',wake:'on'};
 const set=k=>(data.settings&&data.settings[k]!=null)?data.settings[k]:DEFSET[k];
@@ -1264,9 +1264,9 @@ function addAlg(text,def){
 }
 
 
-// ---------- case progress: memorised (0-100%), then fluency and speed ----------
+// ========== case progress: memorised (0 100%), then fluency and speed ==========
 // Memorised looks at your last N attempts (N = "Repeats"). A clean one with no hint on screen counts as 1, with the hint 1/3,
-// with a stop over 1.5 s mid-alg 1/2, and a messy one (way over the alg's move count) 0. Once a case hits 100% it moves on to
+// with a stop over 1.5 s mid alg 1/2, and a messy one (way over the alg's move count) 0. Once a case hits 100% it moves on to
 // fluency (how much of the alg you spend actually turning) and speed (recognition time and TPS vs the target in Settings).
 const SPEEDT={easy:{tps:4,rec:1500},std:{tps:6,rec:1000},fast:{tps:8,rec:600}};
 const reps=()=>Math.max(1,Math.min(5,+set('reps')||3));
@@ -1274,9 +1274,9 @@ const caseOfKey=k=>k.includes('@')?k.split('@')[0]:k;
 const algKeyFor=ck=>data.algs[ck]?ck:(Object.keys(data.algs).find(x=>x.startsWith(ck+'@'))||null);
 const algLen=a=>{ try{ return Trainer.merge(Trainer.faceTurns(Engine.parse(a.alg))).length; }catch(e){ return null; } };
 const attScore=x=>!x.clean?0:x.help?1/3:x.gap>1500?0.5:1;
-// Stages, same idea as acubemy's smart training: show (first time) -> learn (moves shown, then Ready) -> drill (from memory,
-// "Repeats" clean in a row) -> check (spaced recall tests after 10 min, 1 h, 1 day, 3 days, 7 days, 21 days).
-// Memorisation %: show 0, learn 10, drill 20-60, check 60 plus 10 for each check you pass (so 100% after four).
+// Stages, same idea as acubemy's smart training: show (first time) → learn (moves shown, then Ready) → drill (from memory,
+// "Repeats" clean in a row) → check (spaced recall tests after 10 min, 1 h, 1 day, 3 days, 7 days, 21 days).
+// Memorisation %: show 0, learn 10, drill 20 60, check 60 plus 10 for each check you pass (so 100% after four).
 const INTV=[10*60e3,3600e3,86400e3,3*86400e3,7*86400e3,21*86400e3];
 function caseProgress(ck){ const c=data.cs&&data.cs[ck], a=c?c.a:[], stg=c&&c.stage||'new';
   const memo=stg==='check'?Math.min(100,60+10*(c.box||0)):stg==='drill'?20+Math.round(40*Math.min(1,(c.good||0)/reps())):stg==='learn'?10:0;
@@ -1293,7 +1293,7 @@ function progHTML(ck){ const p=caseProgress(ck);
   const st=`${p.n} attempt${p.n===1?'':'s'}${p.rec!=null?` · recognition ${(p.rec/1000).toFixed(2)}s`:''}${p.tps!=null?` · ${p.tps.toFixed(1)} TPS`:''}`;
   if(p.level==='learn') return `<div class="prog"><b>${{new:'Not started',show:'Show',learn:'Learning',drill:'Drilling',check:'Checking'}[p.stage]||'Learning'} · memorised ${p.memo}%</b>${bar(p.memo,'var(--amb)')}<span class="sub">${st}</span></div>`;
   return `<div class="prog"><b>${p.level==='master'?'Mastered ✓':'Memorised ✓'}</b><span>Fluency ${p.flu}%</span>${bar(p.flu,'#60a5fa')}<span>Speed ${p.speed}%</span>${bar(p.speed,'var(--grn)')}<span class="sub">${st}</span></div>`; }
-// store one attempt per case-stage of a finished solve (drills and full solves alike)
+// store one attempt per case stage of a finished solve (drills and full solves alike)
 function recordCases(rows,firstRec){ data.cs ||= {}; let first=true;
   for(const r of rows){ if(r.name==='Already solved') continue; const isFirst=first; first=false; if(!r.key) continue;
     const mv=log.slice(r.i0,r.i1+1); if(!mv.length) continue;
@@ -1316,9 +1316,9 @@ function smartQueue(st){ const now=Date.now();
 function beginAttempt(ak){ const ck=caseOfKey(ak), c=(data.cs||{})[ck], stg=c&&c.stage||'new';
   const m=stg==='new'?'show':stg==='check'&&(c.due||0)>Date.now()?'practice':stg;
   smartAtt={ck,ak,mode:m,memory:forceMem||!(m==='show'||m==='learn'),peek:false}; forceMem=false; smartProg=0; drawSmart(); }
-let forceMem=false;   // set when you hit Ready or Restart mid-go, so the fresh go starts from memory
+let forceMem=false;   // set when you hit Ready or Restart mid go, so the fresh go starts from memory
 const fmtDur=ms=>ms<3600e3?Math.round(ms/60e3)+' minutes':ms<86400e3?Math.round(ms/3600e3)+' hour'+(ms<7200e3?'':'s'):Math.round(ms/86400e3)+' day'+(ms<2*86400e3?'':'s');
-// ---------- the little line under the timer ----------
+// ========== the little line under the timer ==========
 // One of these shows at random whenever Facet's waiting for you. Add your own: just put a new line in the list,
 // in quotes, with a comma at the end.
 const QUIPS=[
@@ -1342,7 +1342,7 @@ const QUIPS=[
 ];
 let lastQuip=-1;
 function quip(){ let i; do{ i=Math.floor(Math.random()*QUIPS.length); }while(QUIPS.length>1&&i===lastQuip); lastQuip=i; return QUIPS[i]; }   // never the same one twice in a row
-// ---------- experience and unlocks ----------
+// ========== experience and unlocks ==========
 // You earn XP for solves, clean training goes and practising on a streak of days. Levels unlock cube looks,
 // sticker colours, celebrations and app colours. Everything starts locked apart from the originals.
 // To add a new unlock: add a line to UNLOCKS with the level, the kind and the value, and make sure the option exists.
@@ -1384,7 +1384,7 @@ function applyLooks(){ const st=data.settings||{};
   document.body.dataset.cols=unlocked('cols',st.cols)?(st.cols||''):''; document.body.dataset.accent=unlocked('accent',st.accent)?(st.accent||''):'';
   if(!unlocked('look',set('look'))){ data.settings.look='toon'; }
   try{ lookClass($('cube')); lookClass($('rcube')); }catch(e){} }
-// ---------- alg spotting outside solves ----------
+// ========== alg spotting outside solves ==========
 // Do algs on your cube when you're not solving and Facet names them: a label floats up over the cube,
 // and each one gets a little coloured tag under it with a count. Yellow = OLL, green = PLL, pink = triggers.
 const TRIGGERS=[['sexy',"R U R' U'"],['inverse sexy',"U R U' R'"],['sledgehammer',"R' F R F'"],['hedgeslammer',"F R' F' R"],['sune',"R U R' U R U2 R'"],['antisune',"R U2 R' U' R U' R'"]];
@@ -1404,7 +1404,7 @@ function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spo
   for(const e of spotLibrary()){ if(buf.length<e.len) continue; if(ftKey(buf.slice(-e.len))!==e.key) continue;
     // where this alg started, in moves since the app opened
     let j=spotBuf.length-1; while(j>0&&Trainer.merge(spotBuf.slice(j)).length<e.len) j--; const start=spotN-(spotBuf.length-j);
-    // a longer alg swallows the shorter ones done inside it (the sexy and the OLL bit inside a Y-perm)
+    // a longer alg swallows the shorter ones done inside it (the sexy and the OLL bit inside a Y perm)
     spotEv=spotEv.filter(ev=>{ if(ev.start>=start&&e.len>ev.len){ const c=counts[ev.name]; if(c){ c.n--; if(c.n<=0) delete counts[ev.name]; } if(ev.el) ev.el.remove(); return false; } return ev.start>spotN-60; });
     const c=(counts[e.name]||{n:0,kind:e.kind}); c.n++; counts[e.name]=c;
     spotEv.push({name:e.name,start,len:e.len,el:spotFloat(spotName(e.name,c.n),e.kind)}); drawSpots(); backupOut();
@@ -1421,7 +1421,7 @@ function drawSpots(){ const el=$('spots'); if(!el) return; const items=Object.en
   if(!items.length){ el.hidden=true; $('cubenote').hidden=false; return; } el.hidden=false; $('cubenote').hidden=true;
   const MAX=6, show=spotOpen?items:items.slice(0,MAX);
   el.innerHTML=show.map(([n,c])=>`<span class="spot k-${c.kind}">${esc(spotName(n,c.n))} <b>×${c.n}</b></span>`).join('')+(items.length>MAX?`<button class="spot more" id="spotMore">${spotOpen?'less':'+'+(items.length-MAX)}</button>`:''); }
-// ---------- celebration ----------
+// ========== celebration ==========
 // A little burst of confetti from the cube when you nail a case.
 // Want to change it? Tweak PARTY below (colours, how many bits, how far they fly, how long it lasts),
 // or swap out the whole celebrate() function for your own thing. It gets called once per clean case.
@@ -1466,7 +1466,7 @@ function smartResult(rows){ if(!smartAtt||!smartOn()) return; const r=rows.find(
     else { c.stage='learn'; c.good=0; c.box=0; smartMsg='Didn\'t quite stick, so it goes back to Learn.'; } }
   else { if(!clean){ c.due=Date.now(); smartMsg='A bit shaky, so it\'ll get checked again next.'; } else smartMsg='Clean.'; }
   smartMsg=caseTitle(r.key,data.algs[algKeyFor(r.key)])+': '+smartMsg; smartAtt.done=true; }
-// ---------- alg tracker: moves go green as you do them, and a wrong turn tells you how to undo it ----------
+// ========== alg tracker: moves go green as you do them, and a wrong turn tells you how to undo it ==========
 // It checks where the pieces actually are, so doing a U first to line the case up, holding the cube from another side
 // (any y), or a slice move coming through as two face turns all still count as on track.
 let trk=null, undoT=null, vfix=null;
@@ -1581,7 +1581,7 @@ function smartAct(a){ if(!smartOn()) return; if(a==='reset'&&virt) a='restart';
 $('smart').addEventListener('click',e=>{ const b=e.target.closest('[data-sm]'); if(b){ smartAct(b.dataset.sm); return; }
   const li=e.target.closest('[data-peek]'); if(li){ peekK=peekK===li.dataset.peek?null:li.dataset.peek; drawSmart(); if(peekK) peekShow(peekK); } });
 $('smart').addEventListener('keydown',e=>{ const li=e.target.closest('[data-peek]'); if(li&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); li.click(); } });
-// ---------- peek at a case in Up next: its alg, played on a little cube ----------
+// ========== peek at a case in Up next: its alg, played on a little cube ==========
 var peekK=null, peekRun=0;
 function peekShow(ck){ const box=$('peekBox'), ak=algKeyFor(ck), a=ak&&data.algs[ak]; if(!box||!a) return;
   box.innerHTML=`<div class="peekc"><div class="stage3d peekst"><div class="cube" id="peekCube"></div></div><div><div class="mv peekalg">${esc(a.alg)}</div><button class="btn sm" id="peekAgain">Play again</button></div></div>`;
@@ -1622,7 +1622,7 @@ function drawCaseProg(){ const el=$('caseprog'), mk=(typeof statMode!=='undefine
     <p class="note" style="margin:0 0 6px">Smart order takes each case through Show, Learn (moves shown, then Ready), Drill (${reps()} clean from memory) and Check (recall tests after 10 min, 1 h, 1 day and 3 days). It's 100% memorised after four checks, then fluency and speed are scored.</p>`+
     (weak.length?`<div class="sub">Least known</div><div class="cases" style="margin-bottom:10px">${weak.map(x=>{ const ak=algKeyFor(x.k), a=data.algs[ak]; return `<div class="cc">${algPic(a)}<p><b>${esc(caseTitle(x.k,a))}</b></p><span class="btns"><button class="btn sm" data-setup="${esc(ak)}">Drill</button></span>${progHTML(x.k)}</div>`; }).join('')}</div>`:''); }
 
-// ---------- 3D cube ----------
+// ========== 3D cube ==========
 const stage=$('stage'), cubeEl=$('cube'); let S=40, els=[];
 const FACES=[['F','translateZ'],['B','rotateY(180deg) translateZ'],['R','rotateY(90deg) translateZ'],['L','rotateY(-90deg) translateZ'],['U','rotateX(90deg) translateZ'],['D','rotateX(-90deg) translateZ']];
 function build(){ cubeEl.innerHTML=''; els=[];
@@ -1674,7 +1674,7 @@ function CubeView(stageEl,cubeEl){ let vels=[],vS=30,cur=null;
         if(t<1) self._raf=requestAnimationFrame(step); else { self._raf=0; cur=to; put(); } };
       this._raf=requestAnimationFrame(step); } }; }
 
-// ---------- gyro ----------
+// ========== gyro ==========
 let gyroM=null, gyroSeen=false, lastO=null, solveGyro=false, gyroRaf=0, gyLog=[], gyLast=-1e9;
 // keeps a light record of how you held the cube during a solve, so the replay can show it
 function recGyro(){ if(phase!=='solving'||!solveGyro||!gyroM) return; const t=performance.now()-t0; if(t-gyLast<100) return; gyLast=t;
@@ -1710,7 +1710,7 @@ function showGyro(){ gyroRaf=0; const base=viewBase();
 showGyro();
 $('cal').onclick=()=>{ try{ SDK.calibrateGyro(); $('cal').textContent='Calibrated'; setTimeout(()=>$('cal').textContent='Calibrate gyro',1500); }catch(e){} };
 
-// ---------- scrambles ----------
+// ========== scrambles ==========
 let pendingSetup=null;   // {T: target position (solver cubies), note}
 const drillNote=()=>set('hold')==='on'?'Staying on this case.':`Attempt ${(drillCur?drillCur.done:0)+1} of ${reps()}.`;
 function startCaseScramble(key){ const a=data.algs[key]; if(!a) return;
@@ -1720,8 +1720,8 @@ function startCaseScramble(key){ const a=data.algs[key]; if(!a) return;
   const nm=a.stage==='f2l'?`${a.name} (${SLOTNAME[a.slot]})`:a.name;
   pendingSetup={T:Solver.fromMoves(moves), note:`Sets up ${a.stage.toUpperCase()}: ${nm}. ${drillNote()}`};
   setMode('drill'); drill=a.stage; $('dSel').value=a.stage; stats(); startScramble(false); window.scrollTo({top:0,behavior:'smooth'}); }
-// Random-state targets: any piece the trainer doesn't need solved gets put somewhere completely random,
-// then the two-phase solver finds a short way to get there (about 20 moves).
+// Random state targets: any piece the trainer doesn't need solved gets put somewhere completely random,
+// then the two phase solver finds a short way to get there (about 20 moves).
 const FIXCROSS=[4,5,6,7];
 const toEng=c=>Engine.fromFacelets(Solver.toFacelets(c),false);
 function xcrossIdx(cs){ const ctr=f=>Engine.stickerAt(cs,Engine.FACEDIR[f],f), Dc=ctr('D'), Fc=ctr('F'), Rc=ctr('R'), c=[];
@@ -1756,7 +1756,7 @@ function genTarget(){
 }
 let scrTok=0;
 // Scrambles start from wherever the cube is right now, so you never need to solve it in between trainer rounds.
-// ---- Virtual cube: the case goes on the on-screen cube and you solve it there. The real cube's state doesn't matter ----
+// ==== Virtual cube: the case goes on the on screen cube and you solve it there. The real cube's state doesn't matter ====
 const setupMode=()=>set('setup')==='scr'?'scr':'virt';
 let virt=false;
 function leaveVirtual(){ if(!virt) return; virt=false; const f=SDK&&SDK.getFacelets?SDK.getFacelets():null, p=f&&Engine.fromFacelets(f,wb); if(p){ cube=p; render(); } }
@@ -1807,7 +1807,7 @@ function startScramble(auto){ resetSticky();
   const tok=++scrTok, fromSolved=Solver.same(C,Solver.ID());
   scramble=moves.map(m=>({face:m.face,q:m.q,label:lab(m.face,m.q)})); scrIdx=0; offStack=[]; halfAt=-1; scrNote=g.note||'';
   curScr=fromSolved?scramble.map(toCubeLabel).join(' '):'';
-  // for the record, also work out the same position as a scramble from solved (shareable, re-usable)
+  // for the record, also work out the same position as a scramble from solved (shareable, re usable)
   if(!fromSolved&&g.T){ const T=g.T; setTimeout(()=>{ if(tok!==scrTok) return; const p=Solver.path(Solver.ID(),T,{good:21,ms:200}); if(p&&tok===scrTok) curScr=p.map(m=>toCubeLabel(m)).join(' '); },80); }
   render();
   const s=Engine.clone(cube); scrStates=[Engine.clone(s)]; scrHalf=[];
@@ -1847,7 +1847,7 @@ function toReady(){ if(scramble.length&&mode!=='drill'&&gyroSeen&&(data.settings
   phase='ready'; inspStart=performance.now(); const on=set('insp')!=='off';
   showScr(`<span class="msg">${scramble.length?'Scrambled. ':''}${on?'Inspection time. The':'The'} timer starts on your first turn.${scrNote?' '+esc(scrNote):''}</span>`); setStatus(on?'Inspection':'Ready: start turning'); if(!on) setTimer(0,''); live(); tick(); }
 
-// ---------- solving ----------
+// ========== solving ==========
 function solveMove(m,raw){
   const now=performance.now();
   if(phase==='ready'){ phase='solving'; t0=now; log=[]; startState=Engine.clone(cube); solveGyro=!!gyroM; lastO=gyroM?snap(gyroM,null):null; stageT=0; gyLog=[]; gyLast=-1e9; recGyro();
@@ -1886,7 +1886,7 @@ function finish(t){ pd=null; phase='done'; setTimer(t,''); setStatus('Done!'+(pe
   showRecon(solve); stats(); if(!editKey) drawAlgs(); drawSmart(); backupOut();
   if(spotted.length) setTimeout(()=>setStatus(`Spotted you using a different alg, so it's your alg now. ${spotted.join(' · ')}. You can switch back in Algs.`),400);
   if(set('auto')==='on') setTimeout(()=>{ if(phase==='done') startScramble(true); },virt&&smartOn()?900:350); }
-// ---------- spotting the algs you actually use ----------
+// ========== spotting the algs you actually use ==========
 // After each solve we look at how you did OLL and PLL. If you use a different alg to the one saved for that case
 // twice in a row (done cleanly), it becomes your alg for that case. The old one is kept in Algs so you can switch back.
 const yRot=Engine.rot(1,-1);
@@ -1936,7 +1936,7 @@ function tick(){
   if(phase==='ready'||phase==='solving'){ hintVis(); requestAnimationFrame(tick); }
 }
 
-// ---------- live readout + hints ----------
+// ========== live readout + hints ==========
 const STAGES=[['cross','Cross'],['f1','F2L 1'],['f2','F2L 2'],['f3','F2L 3'],['f4','F2L 4'],['oll','OLL'],['pll','PLL']];
 function level(cs){ if(!Analysis.crossDone(cs)) return 0; const p=Analysis.pairsDone(cs).length; if(p<4) return 1+p; if(!Analysis.ollDone(cs)) return 5; return Analysis.allSolved(cs)?7:6; }
 const sw=cols=>cols.map(c=>`<span class="sw" style="background:${COL[c]}"></span>`).join('');
@@ -1977,9 +1977,9 @@ function hintVis(){ const el=$('hint'); if(hintMode==='off'||!hintHTML||phase===
   const since=phase==='solving'?performance.now()-t0-stageT:phase==='ready'?performance.now()-inspStart:99999;
   const show=hintMode==='now'||since>+set('delay'); if(show&&(phase==='ready'||phase==='solving')) helpLv.add(bLevel); if(show&&!el.innerHTML){ el.innerHTML=hintHTML; htrShow(); } if(!show&&el.innerHTML) el.innerHTML=''; }
 // In live aid (no timer running) we remember the stage you got to, so an alg that briefly
-// breaks the cross or F2L halfway through (A-perm, E-perm, G-perms, some OLLs) doesn't send the readout back to the cross.
+// breaks the cross or F2L halfway through (A perm, E perm, G perms, some OLLs) doesn't send the readout back to the cross.
 let sticky={lv:-1,state:null,dip:0};
-const DIP_LIMIT=26;   // longer than any last-layer alg; after this many turns below your stage it starts over
+const DIP_LIMIT=26;   // longer than any last layer alg; after this many turns below your stage it starts over
 function resetSticky(){ sticky={lv:-1,state:null,dip:0}; }
 function updateSticky(){ const l=level(cube);
   if(!sticky.state||l>=sticky.lv||sticky.lv>=7){ sticky={lv:l,state:Engine.clone(cube),dip:0}; }
@@ -2021,7 +2021,7 @@ function fmtMoves(ms){ const mm=merge(ms); const trg=Analysis.findTriggers(mm); 
   return h; }
 const fmtStr=str=>str?fmtMoves(str.split(' ').map(l=>({face:l[0],q:l.endsWith('2')?2:l.endsWith("'")?-1:1}))):'';
 
-// ---------- reconstruction ----------
+// ========== reconstruction ==========
 function buildRecon(){
   const s=Engine.clone(startState); let mx=level(s), prevEnd=-1; const rows=[]; let prevState=Engine.clone(s);
   for(let L=1;L<=mx;L++) rows.push({L,name:'Already solved',cols:null,mv:'',n:0,rots:0,pause:0,time:0});
@@ -2059,7 +2059,7 @@ function drawRK(sv){ const f=flowOf(sv);
 function drawRActs(){ const sv=rp.sv;
   $('racts').innerHTML=`<button class="btn sm ${sv.pen==='+2'?'on':''}" data-r="+2" aria-pressed="${sv.pen==='+2'}">+2</button><button class="btn sm ${sv.pen==='DNF'?'on':''}" data-r="DNF" aria-pressed="${sv.pen==='DNF'}">DNF</button><button class="btn sm ${sv.keep?'on':''}" data-r="keep" aria-pressed="${!!sv.keep}">${sv.keep?'★ Kept':'☆ Keep replay'}</button><button class="btn sm" data-r="del" style="color:var(--red)">${rp.del?'Tap again to delete':'Delete'}</button><button class="btn sm" data-r="close" style="margin-left:auto">Close</button>`; }
 function closeRecon(){ rpStop(); rp.sv=null; rp.states=null; $('recon').hidden=true; }
-var pd=null;   // the quick post-solve drill, when one is open
+var pd=null;   // the quick post solve drill, when one is open
 function showRecon(sv){
   rpStop(); Object.assign(rp,{sv,states:null,moves:[],i:0,T:0,total:0,del:false});
   const rows=sv.rows||[], maxPause=Math.max(0,...rows.filter(r=>r.L>1).map(r=>r.pause));
@@ -2107,7 +2107,7 @@ $('rctl').addEventListener('click',e=>{ const b=e.target.closest('[data-p]'); if
   if(a==='play') return rpPlay(); rpStop();
   if(a==='start') rpSeek(0); else if(a==='end') rpSeek(rp.moves.length); else if(a==='prev') rpSeek(rp.i-1); else if(a==='next') rpSeek(rp.i+1); });
 $('rspeed').onchange=e=>{ rp.speed=+e.target.value; };
-// ---------- quick drill from a solve: Show alg on a case, do it on your cube as many times as you like ----------
+// ========== quick drill from a solve: Show alg on a case, do it on your cube as many times as you like ==========
 // Nothing here is saved. Moves go green as you do them; when the alg's done it celebrates and starts again.
 function pdOpen(k){ const r=rp.sv.rows[k], ak=r&&algKeyFor(r.key), a=ak&&data.algs[ak]; if(!a) return;
   pd={k,alg:a.alg,n:0,T:tkNew(a.alg,cube)}; redrawSteps(); pdDraw(); }
@@ -2137,7 +2137,7 @@ $('racts').addEventListener('click',e=>{ const b=e.target.closest('[data-r]'); i
 $('rscr').addEventListener('click',async e=>{ const sv=rp.sv; if(!sv) return;
   if(e.target.id==='rcopy'){ const b=e.target; try{ await navigator.clipboard.writeText(sv.scr); b.textContent='Copied'; }catch(_){ b.textContent='Copy blocked'; } setTimeout(()=>{ b.textContent='Copy'; },1500); }
   if(e.target.id==='ruse') useScramble(sv); });
-// re-run a past scramble (it is stored in the cube's own white-top frame)
+// re run a past scramble (it is stored in the cube's own white top frame)
 function useScramble(sv){ let T=null;
   if(sv.st){ const e=Engine.fromFacelets(sv.st,sv.wb!==false); if(e) T=Solver.fromFacelets(Engine.toHomeFacelets(e)); }
   if(!T&&sv.scr){ try{ T=Solver.fromMoves(Engine.parse(sv.scr).map(m=>({face:wb?FMAP[m.face]:m.face,q:m.q}))); }catch(e){} }
@@ -2146,7 +2146,7 @@ function useScramble(sv){ let T=null;
   pendingSetup={T,note:`Same position as your ${fmt(eff(sv))} solve (${sv.d}).`}; stats(); startScramble(false); window.scrollTo({top:0,behavior:'smooth'}); }
 const openRecon=sv=>{ showRecon(sv); if(typeof placeRecon==='function') placeRecon(true); $('recon').scrollIntoView({behavior:'smooth',block:'start'}); };
 
-// ---------- statistics ----------
+// ========== statistics ==========
 const eff=s=>s.pen==='DNF'?Infinity:s.t+(s.pen==='+2'?2000:0);
 function aoN(list,n){ if(list.length<n) return null; const a=list.slice(-n).map(eff).sort((x,y)=>x-y); const k=Math.max(1,Math.ceil(n*0.05)); const mid=a.slice(k,n-k); return mid.includes(Infinity)?Infinity:mid.reduce((x,y)=>x+y,0)/mid.length; }
 function bestAo(list,n){ let b=null; for(let i=n;i<=list.length;i++){ const v=aoN(list.slice(i-n,i),n); if(v!=null&&(b==null||v<b)) b=v; } return b; }
@@ -2238,7 +2238,7 @@ function stats(){
     ['ao5',fmtN(aoN(list,5))],['ao12',fmtN(aoN(list,12))],['ao50',fmtN(aoN(list,50))],['ao100',fmtN(aoN(list,100))],['Best ao5',fmtN(bestAo(list,5))],['Best ao12',fmtN(bestAo(list,12))],['Best ao100',fmtN(bestAo(list,100))]];
   $('kpis').innerHTML=kp.map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
   drawChart(list);
-  // per stage: Cross, F2L in total (all four pairs) with the per-pair average, OLL, PLL
+  // per stage: Cross, F2L in total (all four pairs) with the per pair average, OLL, PLL
   const last=list.slice(-12), agg={}; const add=(k,t,p)=>{ (agg[k] ||= {t:0,p:0,n:0}); agg[k].t+=t; agg[k].p+=p; agg[k].n++; };
   for(const sv of last){ let ft=0, fp=0, fn=0;
     for(const r of sv.rows){ if(r.name==='Already solved') continue;
@@ -2261,7 +2261,7 @@ const fmtN=v=>v==null?'–':fmt(v);
 $('hist').addEventListener('click',e=>{ const del=e.target.closest('[data-del]'); if(del){ const sv=data.solves[+del.dataset.del]; if(sv&&sv===rp.sv) closeRecon(); data.solves.splice(+del.dataset.del,1); stats(); backupOut(); return; }
   const tr=e.target.closest('tr[data-i]'); if(tr) openRecon(data.solves[+tr.dataset.i]); });
 
-// ---------- algs UI ----------
+// ========== algs UI ==========
 let algTab='f2l', editKey=null, editErr='';
 const tipsBox=(title,items)=>`<details class="rtips"><summary>${title}</summary><ul>${items.map(([t,by])=>`<li>${t}${by?` <span class="by">(${by})</span>`:''}</li>`).join('')}</ul></details>`;
 const RTIPS={
@@ -2329,7 +2329,7 @@ function doAdd(){ const v=$('algIn').value.trim(); const r=addAlg(v,false); cons
   algTab=r.ok.stage; for(const x of $('algTab').children) x.setAttribute('aria-pressed',String(x.dataset.s===algTab)); drawAlgs(); backupOut(); }
 $('algAdd').onclick=doAdd; $('algIn').addEventListener('keydown',e=>{ if(e.key==='Enter') doAdd(); });
 
-// ---------- backup ----------
+// ========== backup ==========
 const STORE='cs.data.v1'; let saveT=null, storeOk=true;
 function backupOut(){ const j=JSON.stringify(data); $('bOut').value=j;
   clearTimeout(saveT); saveT=setTimeout(()=>{ saveT=null; try{ localStorage.setItem(STORE,j); storeOk=true; }catch(e){ if(storeOk){ storeOk=false; $('loadNote').textContent='Couldn\'t save to this phone (storage full or blocked). Copy the backup code to keep your data.'; } } },300); }
@@ -2338,7 +2338,7 @@ $('bCopy').onclick=async()=>{ const t=$('bOut'); try{ await navigator.clipboard.
 function loadData(obj){ if(!obj||typeof obj!=='object'||!obj.algs||!Array.isArray(obj.solves)) throw new Error('That doesn\'t look like a Facet backup.');
   data={v:1,algs:Object.assign({},data.algs,obj.algs),solves:obj.solves,settings:Object.assign({},data.settings,obj.settings||{}),sessions:obj.sessions,cur:obj.cur,cs:Object.assign({},data.cs,obj.cs||{}),xp:obj.xp||data.xp,algUse:obj.algUse||data.algUse,algCount:obj.algCount||data.algCount}; applySettings(); drawAlgs(); stats(); backupOut(); }
 $('bLoad').onclick=()=>{ const m=$('bMsg'); try{ loadData(JSON.parse($('bIn').value)); m.className='msgline ok'; m.textContent=`Loaded ${Object.keys(data.algs).length} algs and ${data.solves.length} solves.`; $('bIn').value=''; }catch(e){ m.className='msgline err'; m.textContent=e.message; } };
-// Start-up: whatever's saved on this phone wins. On the very first run, grab the plugin's casespotter-data.json (repo root) if there is one.
+// Start up: whatever's saved on this phone wins. On the very first run, grab the plugin's casespotter-data.json (repo root) if there is one.
 function initData(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem(STORE)||'null'); }catch(e){}
   if(saved&&saved.algs&&Array.isArray(saved.solves)){ data={v:1,algs:saved.algs,solves:saved.solves,settings:saved.settings||{},sessions:saved.sessions,cur:saved.cur,cs:saved.cs||{},xp:saved.xp,algUse:saved.algUse,algCount:saved.algCount}; applySettings(); drawAlgs(); stats(); backupOut(); return; }
@@ -2346,7 +2346,7 @@ function initData(){
     $('loadNote').textContent=`First run: imported ${Object.keys(data.algs).length} algs and ${data.solves.length} solves from your plugin's casespotter-data.json. From now on everything saves to this phone automatically.`; }).catch(()=>{});
 }
 
-// ---------- modes ----------
+// ========== modes ==========
 function setMode(m,...rest){ statMode=null; return setModeX(m,...rest); }
 function setModeX(m){ if(m!==mode||m!=='drill') leaveVirtual(); mode=m; for(const b of $('modeSeg').children) b.setAttribute('aria-pressed',String(b.dataset.m===m));
   $('nWrap').hidden=!(m==='cross'||m==='xcross'); $('dWrap').hidden=m!=='drill'; for(const id of ['dOptWrap','dOrdWrap','dRepWrap','holdBtn']) $(id).hidden=m!=='drill';
@@ -2365,14 +2365,14 @@ $('holdBtn').onclick=()=>{ data.settings=data.settings||{}; data.settings.hold=s
 $('caseprog').addEventListener('click',e=>{ const b=e.target.closest('[data-setup]'); if(b) startCaseScramble(b.dataset.setup); });
 $('hintSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; hintMode=b.dataset.h; for(const x of $('hintSeg').children) x.setAttribute('aria-pressed',String(x===b)); $('hint').innerHTML=''; hintVis(); });
 
-// ---------- timer on/off ----------
+// ========== timer on/off ==========
 function drawTimerSeg(){ for(const b of $('timerSeg').children) b.setAttribute('aria-pressed',String(b.dataset.t===set('timer'))); }
 $('timerSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; data.settings=data.settings||{}; data.settings.timer=b.dataset.t; drawTimerSeg(); backupOut();
   if(b.dataset.t==='off'&&(phase==='ready'||phase==='solving')){ phase='idle'; setTimer(0,''); setStatus('Live aid (timer off)'); live(); }
   else if(b.dataset.t==='off'&&phase==='idle') setStatus('Live aid (timer off)');
   else if(b.dataset.t==='on'&&phase==='idle') setStatus(quip()); });
 
-// ---------- settings ----------
+// ========== settings ==========
 const SETIDS={order:'sOrder',reps:'sReps',speed:'sSpeed',auto:'sAuto',anim:'sAnim',tshow:'sTshow',look:'sLook',insp:'sInsp',delay:'sDelay',now:'sNow',pics:'sPics',cube:'sCube',len:'sLen',wake:'sWake'};
 function applySettings(){ drawTimerSeg(); drawSetupSeg(); for(const [k,id] of Object.entries(SETIDS)) $(id).value=set(k);
   document.body.classList.toggle('nopics',set('pics')==='off'); document.body.classList.toggle('nocube',set('cube')==='off');
@@ -2380,7 +2380,7 @@ function applySettings(){ drawTimerSeg(); drawSetupSeg(); for(const [k,id] of Ob
 for(const [k,id] of Object.entries(SETIDS)) $(id).addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings[k]=$(id).value; applySettings(); backupOut(); if(k==='order'){ drillCur=null; drawSmart(); } if(k==='reps'||k==='speed'){ if(!editKey) drawAlgs(); stats(); } if(k==='insp'&&phase==='ready') toReady(); });
 $('setBtn').onclick=()=>{ const p=$('setPanel'); p.hidden=!p.hidden; $('setBtn').setAttribute('aria-expanded',String(!p.hidden)); };
 
-// ---------- events ----------
+// ========== events ==========
 function onMove(face,prime){ lastMoveAt=performance.now();
   if(smartOn()&&phase!=='ready'&&phase!=='solving'){ const dm=virt?vmap(toFrame(face,prime),vrotPref()):toFrame(face,prime), g=gestureOf(dm.face,dm.q); if(g&&GEST[g]) setTimeout(()=>smartAct(GEST[g]),0); }
   if(pd&&phase!=='ready'&&phase!=='solving'){ const pm=toFrame(face,prime); Engine.apply(cube,pm); anim(pm); pdMove(pm); return; }
@@ -2410,7 +2410,7 @@ $('mine').onclick=()=>{ leaveVirtual(); scrTok++; scramble=[]; curScr=''; scrNot
 for(const a of DEFAULT_ALGS) addAlg(a,true);
 build(); applySettings(); setMode('full'); drawAlgs(); initData(); backupOut(); if(!$('status').textContent) setStatus(quip());
 
-// ---------- app: connect, wake lock, install, offline ----------
+// ========== app: connect, wake lock, install, offline ==========
 var wakeLock=null, connecting=false;
 async function wakeSync(){ const want=set('wake')==='on'&&SDK&&SDK.getDevice().connected&&document.visibilityState==='visible';
   try{ if(want&&!wakeLock&&navigator.wakeLock){ wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{ wakeLock=null; }); }
@@ -2457,7 +2457,7 @@ else {
     if(!gyroRaf) gyroRaf=requestAnimationFrame(showGyro); });
 }
 
-// ---------- Facet app shell: views, bottom tabs, settings view, light/dark, focus mode ----------
+// ========== Facet app shell: views, bottom tabs, settings view, light/dark, focus mode ==========
 {
 const mk=(t,a={},h='')=>{ const e=document.createElement(t); for(const k in a) e.setAttribute(k,a[k]); e.innerHTML=h; return e; };
 const IC={
@@ -2521,7 +2521,7 @@ setInterval(()=>{ applyTheme(); document.body.classList.toggle('focus',set('focu
   document.body.classList.toggle('drillc',view==='train'&&smartOn()&&!!smartAtt); $('cancelBtn').hidden=!(phase==='solving'&&!smartOn()); const sc=$('scr'); if(sc) sc.classList.toggle('virt',!!virt||setupMode&&setupMode()==='virt');
   if(view==='solve'&&mode==='drill') showView('train'); else if(view==='train'&&mode!=='drill') showView('solve'); },150);
 
-// ---------- Check your cube pop-up the first time you connect, plus the Reset cube button ----------
+// ========== Check your cube pop up the first time you connect, plus the Reset cube button ==========
 {
 const cc=mk('div',{class:'ccheck',hidden:'',role:'dialog','aria-modal':'true','aria-labelledby':'ccT'},
  `<div class="box"><h2 id="ccT">Check your cube</h2>
@@ -2577,7 +2577,7 @@ $('sAutocal').addEventListener('change',()=>{ data.settings=data.settings||{}; d
 const partyLab=mk('label',{},'<span>Confetti when you nail a case</span><select id="sParty"><option value="on">On</option><option value="off">Off</option></select>');
 setPanel.querySelector('.sets').append(partyLab); $('sParty').value=(data.settings||{}).party==='off'?'off':'on';
 $('sParty').addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings.party=$('sParty').value; backupOut(); });
-// a way back to the pop-up from Settings
+// a way back to the pop up from Settings
 const ckLab=mk('label',{},'<span>Cube check</span><button class="btn" type="button" id="ccOpen">Check cube orientation</button>');
 setPanel.querySelector('.sets').append(ckLab); $('ccOpen').onclick=()=>{ if(SDK.getDevice().connected){ showView&&showView('solve'); openCheck(); } else setStatus('Connect your cube first.'); };
 }
