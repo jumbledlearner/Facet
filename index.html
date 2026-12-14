@@ -387,6 +387,8 @@ body.htr-off #mvs{display:none}
 .cc .more{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--panel2)}.cc .more .alt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cc .more code{font-size:14px}.cc .more>.sub{font-size:12px}
 /* the secret + next to the funny lines: opens the form to suggest your own. faint on purpose, it's a little reward for spotting it */
 .statusrow{display:flex;align-items:baseline;gap:8px}#quipAdd{color:var(--mut);opacity:.28;text-decoration:none;font-size:15px;font-weight:600;padding:0 4px;transition:opacity .2s}#quipAdd:hover,#quipAdd:focus-visible{opacity:.9}#quipAdd[hidden]{display:none}
+.recog{margin-top:6px;font-size:13px;color:var(--ink);display:flex;gap:6px;flex-wrap:wrap;align-items:center}.recog a{color:var(--mut);font-size:12px}
+.recogIn{font:inherit;font-size:14px;flex:1 1 200px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.cc-recog{grid-column:1/-1}
 .spot .sx{font-style:normal;font-size:10px;margin-left:6px;opacity:.45;cursor:pointer;padding:2px}.spot .sx:hover{opacity:1}
 .spothint a{color:var(--mut)}.spothint{flex-basis:100%;text-align:center;font-size:12px;color:var(--mut);margin-top:2px}
 </style>
@@ -2261,7 +2263,20 @@ const turnTo=(from,to)=>YLAB[((CYC.indexOf(to)-CYC.indexOf(from))%4+4)%4];
 const match=(x,txt)=>{ const l=Analysis.aufLabel(x); return l?`Turn <i>${l}</i> to match the picture${txt||''}`:`Matches the picture${txt||''}`; };
 // the name for the practice box, from the hint heading: 'PLL · Ua-perm' gives Ua-perm, an F2L one gives the pair
 const pracNameFrom=h=>{ const p=String(h).replace(/<[^>]*>/g,'').split(' · ').map(x=>x.trim()); return /^(PLL|OLL)/.test(p[0])&&p[1]?p[1]:p[0]; };
-function hintBlock(picHTML,head,line,alg,extra){ return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div style="flex:1"><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${esc(alg)}</div><button class="btn sm pracq" data-pq="${esc(alg)}" data-pn="${esc(pracNameFrom(head))}">Practice this</button></div>${extra||''}</div>`; }
+function hintBlock(picHTML,head,line,alg,extra,rk){ return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div style="flex:1"><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${esc(alg)}</div><button class="btn sm pracq" data-pq="${esc(alg)}" data-pn="${esc(pracNameFrom(head))}">Practice this</button>${rk?recogHTML(rk):''}</div>${extra||''}</div>`; }
+// ---- your own recognition hints ----
+// a note per OLL or PLL in your own words (like "no bar on the back, edge isn't the opposite color of the corner, so not a T perm").
+// shows under the alg once the case is spotted, and on the case in Algs. tap add / edit to change it
+function recogHTML(k){ const t=((data.recog||{})[k]||'').trim();
+  return `<div class="recog" data-rk="${esc(k)}">${t?`<span>💡 ${esc(t)}</span> `:''}<a href="#" class="recogEd">${t?'edit hint':'+ add recognition hint'}</a></div>`; }
+document.addEventListener('click',e=>{
+  const ed=e.target.closest('.recog .recogEd'); if(ed){ e.preventDefault(); const box=ed.closest('.recog'), k=box.dataset.rk, t=((data.recog||{})[k]||'');
+    box.innerHTML=`<input class="recogIn" value="${esc(t)}" placeholder="How you spot this one" maxlength="200" aria-label="Recognition hint"><button class="btn sm pri" data-rsave="1">Save</button><button class="btn sm" data-rcancel="1">Cancel</button>`;
+    const i=box.querySelector('input'); i.focus(); i.onkeydown=ev=>{ if(ev.key==='Enter') box.querySelector('[data-rsave]').click(); if(ev.key==='Escape') box.querySelector('[data-rcancel]').click(); }; return; }
+  const sv=e.target.closest('.recog [data-rsave]'), cn=e.target.closest('.recog [data-rcancel]'); if(!sv&&!cn) return;
+  const box=e.target.closest('.recog'), k=box.dataset.rk;
+  if(sv){ const v=box.querySelector('input').value.trim(); data.recog=data.recog||{}; if(v) data.recog[k]=v; else delete data.recog[k]; backupOut(); }
+  hintHTML=''; bLevel=-1; try{ live(); }catch(_){} if(!editKey) try{ drawAlgs(); }catch(_){} });
 // which U turn to do before the alg, worked out from the side you're actually looking at (gyro, or green in front without one).
 // just tries all 4 and sees which one the alg actually solves. used to go off the picture, which broke when you held the cube a different way
 function aufLine(v,alg,ok){ let ms; try{ ms=Engine.parse(alg); }catch(e){ return 'Turn the top until it matches the picture'; }
@@ -2281,10 +2296,10 @@ function hintsFor(bs,lv){
         (rot?`Rotate <i>${rot}</i>, then `:'')+match(key.a-a.a), a.alg, iso3d(bs,s,64))); } }   // 3D one on the right shows your actual cube right now (that pair turned to face you), the flat one shows the alg's case
   else if(lv===5){ let v=Engine.clone(bs); for(let i=0;i<(k||0);i++) Engine.apply(v,{face:'y',q:1});
     const key=Analysis.ollKey(v), a=data.algs[key.key];
-    if(a) out.push(hintBlock(algPic(a), 'OLL · '+esc(a.name), k!=null?aufLine(v,a.alg,Analysis.ollDone):'Turn the top until it matches the picture', a.alg)); }
+    if(a) out.push(hintBlock(algPic(a), 'OLL · '+esc(caseName(key.key)||a.name), k!=null?aufLine(v,a.alg,Analysis.ollDone):'Turn the top until it matches the picture', a.alg, '', key.key)); }
   else if(lv===6){ const a=data.algs[Analysis.pllKey(bs)]; let v=Engine.clone(bs); for(let i=0;i<(k||0);i++) Engine.apply(v,{face:'y',q:1});
     const llDone=t=>[0,1,2,-1].some(q=>{ const c=Engine.clone(t); if(q) Engine.apply(c,{face:'U',q}); return Analysis.allSolved(c); });
-    if(a) out.push(hintBlock(algPic(a), 'PLL · '+esc(a.name), k!=null?aufLine(v,a.alg,llDone):'Turn the top until it matches the picture', a.alg)); }
+    if(a) out.push(hintBlock(algPic(a), 'PLL · '+esc(a.name), k!=null?aufLine(v,a.alg,llDone):'Turn the top until it matches the picture', a.alg, '', Analysis.pllKey(bs))); }
   return out.length?`<div class="hint">${out.join('<div style="height:10px"></div>')}</div>`:'';
 }
 let helpLv=new Set();   // stages whose alg hint was on screen during this solve
@@ -2799,7 +2814,7 @@ function moreHTML(c){ const mine=data.algs[c.key], have=new Set([mine&&mine.alg,
     <span class="sub">Got a different one? Hit ${mine?'Edit':'Add'} and paste it in, or find loads more on <a href="https://speedcube.quest/algorithms/3x3/${algTab}" target="_blank" rel="noopener">speedcube.quest</a>.</span></div>`; }
 function caseCard(c){ const a=data.algs[c.key], ed=editKey===c.key;
   return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a?`<code>${esc(a.alg)}</code>${a.def?' <span class="sub">(standard alg)</span>':a.spotted?' <span class="sub">(spotted in your solves)</span>':''}`:'<span class="none">No alg yet</span>'}${a&&a.alts&&a.alts.length?`<span class="alts">${a.alts.map((x,i)=>`<span class="alt"><code>${esc(x)}</code><button class="btn sm" data-alt="${esc(c.key)}" data-i="${i}">Use this</button></span>`).join('')}</span>`:''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a?'Edit':'Add'}</button>${a?`<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case">Drill</button>`:''}${algTab!=='f2l'?`<button class="btn sm" data-more="${esc(c.key)}" aria-expanded="${moreKey===c.key}">${moreKey===c.key?'Hide algs':'More algs'}</button>`:''}</span>`}${moreKey===c.key&&algTab!=='f2l'?moreHTML(c):''}
-  ${tipLine(tipFor(algTab,a&&a.alg,null,c.state))}${a?progHTML(c.key):''}
+  ${tipLine(tipFor(algTab,a&&a.alg,null,c.state))}${algTab!=='f2l'?`<div class="cc-recog">${recogHTML(c.key)}</div>`:''}${a?progHTML(c.key):''}
   ${ed?`<div class="ed"><input id="edIn" value="${esc(a?a.alg:'')}" placeholder="Your alg for this case" spellcheck="false" aria-label="Alg for ${esc(c.name)}"><button class="btn sm pri" data-save="${esc(c.key)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button>${a?`<button class="btn sm" data-clear="${esc(c.key)}">Remove</button>`:''}</div>${editErr?`<div class="err">${esc(editErr)}</div>`:''}`:''}</div>`; }
 function drawAlgs(){ spotLib=null;
   if(algTab==='f2l'){ const pre=RTIPS.f2l; const list=Object.entries(data.algs).filter(([,a])=>a.stage==='f2l').sort((x,y)=>(x[1].slot||'').localeCompare(y[1].slot||'')||x[1].name.localeCompare(y[1].name));
@@ -2844,7 +2859,7 @@ function backupOut(){ const j=JSON.stringify(data); $('bOut').value=j;
 addEventListener('pagehide',()=>{ if(saveT){ clearTimeout(saveT); saveT=null; try{ localStorage.setItem(STORE,JSON.stringify(data)); }catch(e){} } });
 $('bCopy').onclick=async()=>{ const t=$('bOut'); try{ await navigator.clipboard.writeText(t.value); $('bCopy').textContent='Copied'; }catch(e){ t.focus(); t.select(); $('bCopy').textContent='Selected: press Ctrl+C'; } setTimeout(()=>$('bCopy').textContent='Copy',2500); };
 function loadData(obj){ if(!obj||typeof obj!=='object'||!obj.algs||!Array.isArray(obj.solves)) throw new Error('That doesn\'t look like a FaceT backup.');
-  data={v:1,algs:Object.assign({},data.algs,obj.algs),solves:obj.solves,settings:Object.assign({},data.settings,obj.settings||{}),sessions:obj.sessions,cur:obj.cur,cs:Object.assign({},data.cs,obj.cs||{}),xp:obj.xp||data.xp,algUse:obj.algUse||data.algUse,algCount:obj.algCount||data.algCount}; applySettings(); drawAlgs(); stats(); backupOut(); }
+  data={v:1,algs:Object.assign({},data.algs,obj.algs),solves:obj.solves,settings:Object.assign({},data.settings,obj.settings||{}),sessions:obj.sessions,cur:obj.cur,cs:Object.assign({},data.cs,obj.cs||{}),xp:obj.xp||data.xp,algUse:obj.algUse||data.algUse,algCount:obj.algCount||data.algCount,recog:Object.assign({},data.recog,obj.recog||{})}; applySettings(); drawAlgs(); stats(); backupOut(); }
 $('bLoad').onclick=()=>{ const m=$('bMsg'); try{ loadData(JSON.parse($('bIn').value)); m.className='msgline ok'; m.textContent=`Loaded ${Object.keys(data.algs).length} algs and ${data.solves.length} solves.`; $('bIn').value=''; }catch(e){ m.className='msgline err'; m.textContent=e.message; } };
 // Start up: whatever's saved on this phone wins. On the very first run, grab the plugin's casespotter-data.json (repo root) if there is one.
 // OLLs got their official names (Kite (OLL 9) instead of L-shape 13 · 1 corner up), so move your alg counts and saved names over to the new ones
@@ -2854,7 +2869,7 @@ function ollRename(){ Cases.setOllStyle(set('ollnames')); const map={}; for(cons
   try{ for(const [o,n] of Object.entries(map)) if(spotBase[o]!=null){ spotBase[n]=(spotBase[n]||0)+spotBase[o]; delete spotBase[o]; } }catch(e){} }   // the tags under the cube too
 function initData(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem(STORE)||'null'); }catch(e){}
-  if(saved&&saved.algs&&Array.isArray(saved.solves)){ data={v:1,algs:saved.algs,solves:saved.solves,settings:saved.settings||{},sessions:saved.sessions,cur:saved.cur,cs:saved.cs||{},xp:saved.xp,algUse:saved.algUse,algCount:saved.algCount}; ollRename(); applySettings(); drawAlgs(); stats(); backupOut(); return; }
+  if(saved&&saved.algs&&Array.isArray(saved.solves)){ data={v:1,algs:saved.algs,solves:saved.solves,settings:saved.settings||{},sessions:saved.sessions,cur:saved.cur,cs:saved.cs||{},xp:saved.xp,algUse:saved.algUse,algCount:saved.algCount,recog:saved.recog||{}}; ollRename(); applySettings(); drawAlgs(); stats(); backupOut(); return; }
   fetch('../casespotter-data.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{ loadData(j);
     $('loadNote').textContent=`First run: imported ${Object.keys(data.algs).length} algs and ${data.solves.length} solves from your plugin's casespotter-data.json. From now on everything saves to this phone automatically.`; }).catch(()=>{});
 }
