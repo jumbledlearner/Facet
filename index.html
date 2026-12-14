@@ -385,6 +385,8 @@ body.htr-off #mvs{display:none}
 #lastAlg{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--panel2);font-size:13px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #lastAlg b{color:var(--ink)}#lastAlg .btn{min-height:28px;padding:0 10px;font-size:12px}#lastAlg[hidden]{display:none}
 .cc .more{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--panel2)}.cc .more .alt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cc .more code{font-size:14px}.cc .more>.sub{font-size:12px}
+/* the secret + next to the funny lines: opens the form to suggest your own. faint on purpose, it's a little reward for spotting it */
+.statusrow{display:flex;align-items:baseline;gap:8px}#quipAdd{color:var(--mut);opacity:.28;text-decoration:none;font-size:15px;font-weight:600;padding:0 4px;transition:opacity .2s}#quipAdd:hover,#quipAdd:focus-visible{opacity:.9}#quipAdd[hidden]{display:none}
 .spot .sx{font-style:normal;font-size:10px;margin-left:6px;opacity:.45;cursor:pointer;padding:2px}.spot .sx:hover{opacity:1}
 .spothint a{color:var(--mut)}.spothint{flex-basis:100%;text-align:center;font-size:12px;color:var(--mut);margin-top:2px}
 </style>
@@ -465,7 +467,7 @@ body.htr-off #mvs{display:none}
     <section class="card">
       <div class="timer" id="timer">0.00</div>
       <button class="btn sm" id="cancelBtn" hidden>Cancel solve</button>
-      <div class="status" id="status"></div>
+      <div class="statusrow"><div class="status" id="status"></div><a id="quipAdd" hidden href="https://docs.google.com/forms/d/1tq1BsRylxN5JMIDQkzGziTIdtjgOwCcWFGJHgB5nytk/viewform" target="_blank" rel="noopener" title="Suggest a line" aria-label="Suggest your own line for here">+</a></div>
       <div class="chips" id="chips"></div>
       <div id="pracBox" hidden></div>
       <div class="now" id="now"></div>
@@ -2198,7 +2200,7 @@ function spotAlgs(rows){ const out=[]; data.algUse=data.algUse||{};
   return out; }
 function setTimer(ms,cls){ $('timer').textContent=fmt(ms); $('timer').className='timer '+cls; }
 const fmt=ms=>{ if(ms===Infinity) return 'DNF'; const s=ms/1000; return s>=60?Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0'):s.toFixed(2); };
-function setStatus(t){ $('status').textContent=t; }
+function setStatus(t){ $('status').textContent=t; const q=$('quipAdd'); if(q) q.hidden=!QUIPS.includes(t); }   // the tiny + only shows next to a funny line
 function tick(){
   if(phase==='ready'&&set('insp')!=='off'){ const s=(performance.now()-inspStart)/1000; $('timer').textContent=s<15?String(15-Math.floor(s)):s<17?'+2':'DNF'; $('timer').className='timer insp'; }
   if(phase==='solving'){ if(set('tshow')==='off'){ if($('timer').className!=='timer hid'){ $('timer').textContent='Solving…'; $('timer').className='timer hid'; } } else setTimer(performance.now()-t0,''); }
