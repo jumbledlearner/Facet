@@ -3497,12 +3497,12 @@ how.addEventListener('click',e=>{ if(e.target===how) howCloseFn(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!how.hidden) howCloseFn(); });
 window.facetMoreAct=a=>{ if(a==='fast') fastStart(); else if(a==='howto') howOpen(); };
 
-// ========== ao5 / ao12 under the timer, in place of the stage chips (Cross, F2L 1… PLL) ==========
+// ========== last, PB, ao5, ao100 under the timer, in place of the stage chips (Cross, F2L 1… PLL) ==========
 { const al=mk('div',{class:'aoline',id:'aoLine'}); $('chips').after(al);
-  window.drawAoLine=()=>{ const list=data.solves.filter(s=>s.mode===modeKey()&&s.sess===data.cur), a5=aoN(list,5), a12=aoN(list,12);
+  window.drawAoLine=()=>{ const list=data.solves.filter(s=>s.mode===modeKey()&&s.sess===data.cur), a5=aoN(list,5), a100=aoN(list,100);
     // last = your last solve in this session, PB = your all time best for this mode (same record the PB pop up uses)
     const ok=data.solves.filter(s=>s.mode===modeKey()&&s.pen!=='DNF').map(eff).filter(t=>t!==Infinity), pb=(data.pbs||{})[modeKey()]??(ok.length?Math.min(...ok):null);
-    al.innerHTML=`<span>last <b>${list.length?fmt(eff(list[list.length-1])):'–'}</b></span><span>ao5 <b>${fmtN(a5)}</b></span><span>ao12 <b>${fmtN(a12)}</b></span><span>PB <b>${fmtN(pb)}</b></span>`; };
+    al.innerHTML=`<span>last <b>${list.length?fmt(eff(list[list.length-1])):'–'}</b></span><span>PB <b>${fmtN(pb)}</b></span><span>ao5 <b>${fmtN(a5)}</b></span><span>ao100 <b>${fmtN(a100)}</b></span>`; };
   drawAoLine(); }
 
 // ========== overall PB: beat your all time best for a mode (every session counts, so a fresh session can't farm it) ==========
@@ -3533,7 +3533,7 @@ window.pbCheck=sv=>{ if(!sv||sv.pen==='DNF'||String(sv.mode).startsWith('drill-'
       const body=txt.slice(m.index+m[0].length).split(/^## /m)[0], items=body.split('\n').filter(l=>/^\s*[-*] /.test(l)).map(l=>l.replace(/^\s*[-*] /,''));
       if(!items.length) return;
       const pop=mk('div',{class:'ccheck notespop',role:'dialog','aria-modal':'true','aria-labelledby':'notesT'},
-        `<div class="box"><h2 id="notesT">What's new in FaceT ${esc(ver.split(' ')[0])}</h2><ul class="notesl">${items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><div class="acts"><a class="btn" href="https://github.com/jumbledlearner/Facet/blob/main/CHANGELOG.md" target="_blank" rel="noopener">All patch notes</a><button class="btn pri" id="notesOk">Nice one</button></div></div>`);
+        `<div class="box"><h2 id="notesT">What's new in FaceT ${esc(ver.split(' ')[0])}</h2><ul class="notesl">${items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><div class="acts"><a class="btn" href="https://github.com/jumbledlearner/Facet/blob/main/CHANGELOG.md" target="_blank" rel="noopener">All patch notes</a><button class="btn pri" id="notesOk">${['Nice one','Cool','Yaldi','Swish','Dope','Minted'][Math.floor(Math.random()*6)]}</button></div></div>`);
       document.body.append(pop); const close=()=>pop.remove(); $('notesOk').onclick=close; pop.addEventListener('click',e=>{ if(e.target===pop) close(); }); $('notesOk').focus();
     }).catch(()=>{}); },1200); }
 
