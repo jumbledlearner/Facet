@@ -2162,7 +2162,7 @@ function scrambleMove(rawFace,prime){
   const hits=spotHits; updateSticky(); try{ htrMove(m); }catch(e){} live(); try{ spotMove(m); }catch(e){}   // htrMove first so live() knows if you've just finished the alg
   // way off the scramble (10 moves is a guess), or doing algs while off it? then the undo list is pointless, so wipe it and make a fresh scramble from where the cube is now.
   // only counts algs once you're already off track, so a sune that happens to be inside the scramble never sets it off
-  if(offStack.length>=10||(offStack.length&&spotHits>hits)){ try{ startScramble(false); setStatus("You went off the scramble, so here's a fresh one from where your cube is now."); }catch(e){} return; }
+  if(offStack.length>=10||(offStack.length&&spotHits>hits)){ try{ startScramble(false); }catch(e){} return; }   // quietly swaps in a fresh scramble, with a normal funny line
   drawScr();
 }
 let inspMs=null;
