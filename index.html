@@ -397,7 +397,7 @@ body.htr-off #mvs{display:none}
 .statusrow{display:flex;align-items:baseline;gap:8px}#quipAdd{color:var(--mut);opacity:.28;text-decoration:none;font-size:15px;font-weight:600;padding:0 4px;transition:opacity .2s}#quipAdd:hover,#quipAdd:focus-visible{opacity:.9}#quipAdd[hidden]{display:none}
 .trigtog{font-size:12px;color:var(--mut);margin-left:10px}
 .halg,#pracBox .pa{white-space:nowrap;overflow-x:auto;scrollbar-width:none}.halg::-webkit-scrollbar,#pracBox .pa::-webkit-scrollbar{display:none}
-.halg.long,#pracBox .pa.long{font-size:.86em}.halg.xlong,#pracBox .pa.xlong{font-size:.74em}
+
 .tgrp{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:baseline;line-height:1.15}.tgm{white-space:nowrap}
 .tgl{position:relative;display:block;margin-top:1px;padding:1px 4px;border-radius:4px;background:rgba(242,160,196,.55);overflow:hidden;text-align:center;line-height:1.25;white-space:nowrap}
 .tgl i{position:absolute;left:0;top:0;bottom:0;background:#e86aa3;transition:width .15s}.tgl em{position:relative;display:block;font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.02em;color:#1b1820;font-family:system-ui,sans-serif}
@@ -1833,13 +1833,17 @@ function trigWrap(html,labels,done){ if(set('trig')==='off') return html.join(' 
 // little show / hide triggers link, only on algs that have triggers in them. same as the setting
 const trigToggle=alg=>{ let L=[]; try{ L=Engine.parse(alg).map(m=>m.label); }catch(e){} return trigGroups(L).length?`<a href="#" class="trigtog">${set('trig')==='off'?'show triggers':'hide triggers'}</a>`:''; };
 document.addEventListener('click',e=>{ if(!e.target.closest('.trigtog')) return; e.preventDefault(); data.settings=data.settings||{}; data.settings.trig=set('trig')==='off'?'on':'off'; applySettings(); backupOut(); hintHTML=''; bLevel=-1; try{ live(); pracDraw(); }catch(_){} });
+// fits each alg on one line: starts at the normal size and only shrinks as much as it has to (never below 11px)
+function fitAlgs(){ for(const el of document.querySelectorAll('.halg,#pracBox .pa')){ el.style.fontSize=''; if(!el.clientWidth) continue;
+    let f=parseFloat(getComputedStyle(el).fontSize); while(el.scrollWidth>el.clientWidth+1&&f>11){ f-=1; el.style.fontSize=f+'px'; } } }
+addEventListener('resize',()=>fitAlgs());
 const tokLen=alg=>{ try{ return Engine.parse(alg).length; }catch(e){ return 0; } };   // long algs get a smaller font so they fit on one line
 const algGroupHTML=alg=>{ try{ const L=Engine.parse(alg).map(m=>m.label); return trigWrap(L.map(esc),L); }catch(e){ return esc(alg); } };
 let htr=[];
 function htrStart(){ htr=[]; if(!hintHTML) return; const re=/data-alg="([^"]*)"/g; let m;
   const un=x=>x.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
   while((m=re.exec(hintHTML))) htr.push(tkNew(un(m[1]),cube)); }
-function htrShow(){ const els=document.querySelectorAll('#hint .halg'); els.forEach((el,i)=>{ const T=htr[i]; if(T) el.innerHTML=tkHTML(T); });
+function htrShow(){ const els=document.querySelectorAll('#hint .halg'); els.forEach((el,i)=>{ const T=htr[i]; if(T) el.innerHTML=tkHTML(T); }); fitAlgs();
   // you'd started the alg (2+ moves in) and then went off it: show how to get back, in red, in place of the move list
   let undo=''; if(els.length&&!scrambling()) for(const T of htr) if(T&&T.off&&T.k>=2){ undo=tkUndo(T); if(undo) break; }
   const u=$('htrUndo'); if(u){ u.innerHTML=undo?`<span class="undo2">${undo}</span>`:''; } document.body.classList.toggle('htr-off',!!undo); }
@@ -2339,7 +2343,7 @@ const turnTo=(from,to)=>YLAB[((CYC.indexOf(to)-CYC.indexOf(from))%4+4)%4];
 const match=(x,txt)=>{ const l=Analysis.aufLabel(x); return l?`Turn <i>${l}</i> to match the picture${txt||''}`:`Matches the picture${txt||''}`; };
 // the name for the practice box, from the hint heading: 'PLL · Ua-perm' gives Ua-perm, an F2L one gives the pair
 const pracNameFrom=h=>{ const p=String(h).replace(/<[^>]*>/g,'').split(' · ').map(x=>x.trim()); return /^(PLL|OLL)/.test(p[0])&&p[1]?p[1]:p[0]; };
-function hintBlock(picHTML,head,line,alg,extra,rk){ return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div style="flex:1"><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg${tokLen(alg)>12?' long':''}${tokLen(alg)>16?' xlong':''}" data-alg="${esc(alg)}">${algGroupHTML(alg)}</div><button class="btn sm pracq" data-pq="${esc(alg)}" data-pn="${esc(pracNameFrom(head))}">Practice this</button>${trigToggle(alg)}${rk?recogHTML(rk):''}</div>${extra||''}</div>`; }
+function hintBlock(picHTML,head,line,alg,extra,rk){ return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div style="flex:1"><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${algGroupHTML(alg)}</div><button class="btn sm pracq" data-pq="${esc(alg)}" data-pn="${esc(pracNameFrom(head))}">Practice this</button>${trigToggle(alg)}${rk?recogHTML(rk):''}</div>${extra||''}</div>`; }
 // ---- trigger notes ----
 // breaks an alg into the bits you already know: "Fat sexy · M' · Reverse sexy". the leftover moves show as they are
 // (r' R and friends get called M, since that's what they are). nothing shown if there are no triggers in it
@@ -2593,8 +2597,8 @@ function pracClose(){ if(!prac) return; prac=null; $('pracBox').hidden=true; $('
 function pracDraw(){ const el=$('pracBox'); if(!prac){ el.hidden=true; return; } el.hidden=false;
   const back=prac.T&&prac.T.off?tkUndo(prac.T):'';
   el.innerHTML=`<div class="ph">Practising <b>${esc(prac.name)}</b>${prac.n?`<span class="pcount">×${prac.n}</span>`:''}<button class="btn sm" id="pracRe" style="margin-left:auto">Restart</button><button class="btn sm pri" id="pracDone">Done</button></div>
-    <div class="pa${tokLen(prac.alg)>12?' long':''}${tokLen(prac.alg)>16?' xlong':''}">${prac.T?tkHTML(prac.T):algGroupHTML(prac.alg)}</div>${trigToggle(prac.alg)}${back?`<div><span class="undo2">${back}</span></div>`:''}
-    <div class="sub">${prac.n?`<span class="pn">${esc(doneMsg(prac.n))}</span>`:'Do it on your cube, any angle. Nothing gets saved, just practice.'}</div>`; }
+    <div class="pa">${prac.T?tkHTML(prac.T):algGroupHTML(prac.alg)}</div>${trigToggle(prac.alg)}${back?`<div><span class="undo2">${back}</span></div>`:''}
+    <div class="sub">${prac.n?`<span class="pn">${esc(doneMsg(prac.n))}</span>`:'Do it on your cube, any angle. Nothing gets saved, just practice.'}</div>`; fitAlgs(); }
 function pracMove(m){ if(!prac||!prac.T) return; tkStep(prac.T,m); const last=prac.T.best.st.length-1;
   if(!prac.T.off&&prac.T.k>=last){ prac.n++; prac.T=tkNew(prac.alg,cube); pracDraw(); try{ celebrate($('pracBox')); }catch(e){} }   // starts the next go straight away, so going again fast doesn't count as mistakes
   else pracDraw(); }
