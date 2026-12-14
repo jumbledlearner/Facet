@@ -247,7 +247,7 @@ details.opts summary{font-size:13px;font-weight:600;color:var(--soft);cursor:poi
 details.opts[open] summary{margin-bottom:8px}
 details.opts .row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 details.opts label{font-size:13px;color:var(--soft);display:flex;gap:6px;align-items:center}
-@media(max-width:600px){ .modes .acts{margin-left:0;width:100%} .modes .acts .btn{flex:1} .bar .dev{order:5;width:100%} }
+@media(max-width:600px){ .modes .acts{margin-left:0;width:100%;flex-wrap:wrap} .modes .acts .btn{flex:1} .bar .dev{order:5;width:100%} .modes .sessq{width:100%} .modes .pmwrap{flex:1 1 100%} .modes .pmwrap input{width:100%} }
 /* bottom tabs */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{flex:1;max-width:170px;min-height:62px;border:0;background:none;color:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:600;position:relative}
@@ -336,7 +336,8 @@ body[data-accent=green]{--acc:#6CC08A;--blue:#3E8E5C}
 select option:disabled{color:#888}
 </style>
 <style>.nseg{display:inline-flex;align-items:center}.nseg .nlab{font-size:13px;color:var(--mut);padding:0 8px}.nseg[hidden]{display:none}
-#sessQuick{font:inherit;font-size:13px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);max-width:130px}
+.sessq{display:inline-flex;align-items:center;gap:6px}.sessq span{font-size:12px;color:var(--mut)}
+#sessQuick,#sessNew{font:inherit;font-size:13px;height:40px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);max-width:150px}
 .xwrap{position:relative;display:inline-flex}.xbtn{font:inherit;font-size:13px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}.xbtn.on{background:var(--acc);color:#fff;border-color:transparent}
 .xmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:200px;max-height:65vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;flex-direction:column}
 .xmenu .xi{font:inherit;font-size:14px;text-align:left;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer;display:flex;justify-content:space-between}.xmenu .xi:hover,.xmenu .xi.cur{background:var(--panel2)}
@@ -477,7 +478,7 @@ body.htr-off #mvs{display:none}
     <button class="btn sm" id="holdBtn" hidden aria-pressed="false" title="Keeps you on the same case until you tap it again">Stay on this case</button>
     <label>Timer <span class="seg" role="group" aria-label="Timer" id="timerSeg"><button data-t="on" aria-pressed="true">On</button><button data-t="off" aria-pressed="false">Off (live aid)</button></span></label>
     <label>Alg hints <span class="seg" role="group" aria-label="Alg hints" id="hintSeg"><button data-h="now" aria-pressed="true">Right away</button><button data-h="pause" aria-pressed="false" id="hPause">After 1.5s</button><button data-h="off" aria-pressed="false">Off</button></span></label>
-    <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><select id="sessQuick" class="xmode" aria-label="Session" title="Session"></select><span class="pmwrap"><input id="pracSearch" class="pracsearch" placeholder="Practice an alg…" aria-label="Find an alg to practice" autocomplete="off"><div id="pracMenu" class="pmenu" hidden></div></span><datalist id="pracList"></datalist><button class="btn" id="mine">I've scrambled</button><button class="btn pri" id="newscr">New scramble</button></span>
+    <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><label class="sessq"><span>Session</span><select id="sessQuick" aria-label="Session"></select><input id="sessNew" placeholder="New session name" maxlength="40" hidden aria-label="New session name"></label><span class="pmwrap"><input id="pracSearch" class="pracsearch" placeholder="Practice an alg…" aria-label="Find an alg to practice" autocomplete="off"><div id="pracMenu" class="pmenu" hidden></div></span><datalist id="pracList"></datalist><button class="btn" id="mine">I've scrambled</button><button class="btn pri" id="newscr">New scramble</button></span>
   </div>
   <div class="scr" id="scr"><span class="msg">Pick a mode and hit <b style="font-size:inherit">New scramble</b>. Or scramble it your own way and tap "I've scrambled".</span></div>
 
@@ -2691,7 +2692,7 @@ function drawSess(){ const cur=data.sessions.find(x=>x.id===data.cur), n=data.so
       ${!items.length?'<div class="spots"><span class="sub">None yet. Do some algs on your cube outside a solve.</span></div>':algView==='tags'?`<div class="spots">${items.map(([n,c])=>`<span class="spot k-${c.kind}">${esc(n)} <b>×${c.n}</b></span>`).join('')}</div>`:algView==='pie'?algPie(items):algBars(items)}
       <div class="row">${items.length?`<span class="seg" role="group" aria-label="Show as">${[['graph','Graph'],['pie','Pie'],['tags','Tags']].map(([v,l])=>`<button data-s="av-${v}" aria-pressed="${algView===v}">${l}</button>`).join('')}</span>`:''}${sessUI==='algreset'?`<span class="sub">Reset the alg count for this session?</span><button class="btn sm" data-s="algresetyes" style="border-color:var(--red);color:var(--red)">Reset alg count</button><button class="btn sm" data-s="algs">Cancel</button>`:`${items.length?'<button class="btn sm" data-s="algreset">Reset alg count</button>':''}<button class="btn sm" data-s="cancel">Close</button>`}</div></div>`; }
   else h=`<label class="sub" style="display:flex;gap:6px;align-items:center">Session <select id="sessSel">${data.sessions.map(x=>`<option value="${esc(x.id)}"${x.id===data.cur?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button class="btn sm" data-s="new">New</button><button class="btn sm" data-s="ren">Rename</button>${data.sessions.length>1?'<button class="btn sm" data-s="del">Delete</button>':''}<button class="btn sm" data-s="algs">Alg count</button><button class="btn sm" data-s="reset">Reset stats</button><span class="sub">${n} solve${n===1?'':'s'} in this session, all modes</span>`;
-  const q=$('sessQuick'); if(q) q.innerHTML=data.sessions.map(x=>`<option value="${esc(x.id)}"${x.id===data.cur?' selected':''}>${esc(x.name)}</option>`).join('');   // the session picker next to Practice an alg
+  const q=$('sessQuick'); if(q) q.innerHTML=data.sessions.map(x=>`<option value="${esc(x.id)}"${x.id===data.cur?' selected':''}>${esc(x.name)}</option>`).join('')+'<option value="__new">+ New session</option>';   // the session picker next to Practice an alg
   $('sessbar').innerHTML=h; const inp=$('sessName'); if(inp){ inp.focus(); inp.onkeydown=e=>{ if(e.key==='Enter') sessAct('save'); if(e.key==='Escape') sessAct('cancel'); }; } }
 // alg count as a graph: one bar per alg, longest first, colored like the tags (yellow OLL, green PLL, pink triggers).
 // top 12 to start so it doesn't go on forever, Show all for the rest
@@ -2723,7 +2724,14 @@ function sessAct(a){
   if(a==='delyes'){ const id=data.cur; data.solves=data.solves.filter(x=>x.sess!==id); data.sessions=data.sessions.filter(x=>x.id!==id); data.cur=data.sessions[0].id;
     sessUI=''; closeRecon(); stats(); backupOut(); } }
 $('sessbar').addEventListener('click',e=>{ const b=e.target.closest('[data-s]'); if(b) sessAct(b.dataset.s); });
-$('sessQuick').addEventListener('change',e=>{ data.cur=e.target.value; sessUI=''; closeRecon(); stats(); drawSess(); backupOut(); });
+$('sessQuick').addEventListener('change',e=>{ if(e.target.value==='__new'){ e.target.hidden=true; const i=$('sessNew'); i.hidden=false; i.value=''; i.focus(); return; }
+  data.cur=e.target.value; sessUI=''; closeRecon(); stats(); drawSess(); backupOut(); });
+// + New session: type a name, Enter to make it (Esc or clicking away cancels)
+{ const done=make=>{ const i=$('sessNew'), v=i.value.trim().slice(0,40); i.hidden=true; $('sessQuick').hidden=false;
+    if(make&&v){ const id='s'+Date.now().toString(36); data.sessions.push({id,name:v}); data.cur=id; closeRecon(); backupOut(); }
+    sessUI=''; stats(); drawSess(); };
+  $('sessNew').addEventListener('keydown',e=>{ if(e.key==='Enter') done(true); if(e.key==='Escape') done(false); });
+  $('sessNew').addEventListener('blur',()=>{ if(!$('sessNew').hidden) done(true); }); }
 $('sessbar').addEventListener('change',e=>{ if(e.target.id==='sessSel'){ data.cur=e.target.value; closeRecon(); stats(); backupOut(); } });
 let chartMode='single';
 // stage time for one solve (includes the pause before it, like the breakdown); null if that stage wasn't done
