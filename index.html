@@ -1620,10 +1620,12 @@ function pauseAlg(ms){ let best=null, bs=-1; const core=stripAuf(ms);
 function spotPause(){ if(phase==='solving'||phase==='ready'||smartOn()||pd) return;
   if(!(Analysis.crossDone(cube)&&Analysis.pairsDone(cube).length===4)) return;   // F2L still broken, prob mid alg, keep collecting
   const seg=spotSeg, start=spotSegStart, had=spotSegLL; spotSeg=[]; spotSegStart=spotN; spotSegLL=false;
-  if(had) return;                                  // already named this one from your list
   const ms=Trainer.merge(seg); if(ms.length<7) return;
   let c=null; try{ c=Analysis.caseOfAlg(ms); }catch(e){} if(!c||(c.stage!=='oll'&&c.stage!=='pll')) return;
   const name=caseName(c.key)||c.name, counts=spotCounts();
+  // already named bits of this from your list (like Key then Sune)? if all the moves together are one different case, done in one go,
+  // it was really one alg (your City), so that wins and swallows the bits. if it's just the same case as what got named, leave it
+  if(had){ const inside=spotEv.filter(ev=>ev.start>=start).map(ev=>ev.name); if(inside.length===1&&inside[0]===name) return; if(inside.includes(name)&&inside.length===1) return; }
   spotEv=spotEv.filter(ev=>{ if(ev.start>=start){ const k=counts[ev.name]; if(k){ k.n--; if(k.n<=0) delete counts[ev.name]; } if(ev.el) ev.el.remove(); return false; } return true; });   // swallow triggers done inside it
   const k=(counts[name]||{n:0,kind:c.stage}); k.n++; counts[name]=k;
   spotHits++; spotLastName=name; spotLastKind=c.stage; try{ lastSet(name); swapOffer({kind:c.stage,mine:false,ck:c.key,name,alg:pauseAlg(ms)}); }catch(_){} spotEv.push({name,start,len:ms.length,el:spotFloat(name,c.stage)}); drawSpots(); backupOut(); }
