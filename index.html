@@ -430,6 +430,8 @@ body.htr-off #mvs{display:none}
       <label><span>"After pause" hint delay</span><select id="sDelay"><option value="1000">1 second</option><option value="1500">1.5 seconds</option><option value="2000">2 seconds</option><option value="3000">3 seconds</option></select></label>
       <label><span>Best cross and live case readout</span><select id="sNow"><option value="on">Show</option><option value="off">Hide (case still shows after the solve)</option></select></label>
       <label><span>Perfect cross counts</span><select id="sPerf"><option value="mine">Your cross color only</option><option value="any">Best cross on any color</option></select></label>
+      <label><span>Calibrate gyro when the cube connects</span><select id="sConnCal"><option value="on">On (hold it white on top, green in front)</option><option value="off">Off: use the last calibration</option></select></label>
+      <label><span>Ask when you use a different alg</span><select id="sSwap"><option value="on">On: offer to make it your default</option><option value="off">Off</option></select></label>
       <label><span>Spot 2 look OLL and PLL</span><select id="sTwo"><option value="on">On: offer the 1 look alg after</option><option value="off">Off</option></select></label>
       <label><span>Case pictures</span><select id="sPics"><option value="on">Show</option><option value="off">Hide</option></select></label>
       <label><span>Live 3D cube</span><select id="sCube"><option value="on">Show</option><option value="off">Hide</option></select></label>
@@ -1317,7 +1319,7 @@ const MODENAME={full:'Full solve',cross:'Cross',xcross:'XCross',f2l:'F2L',ll:'La
 
 // ========== data (algs + solves) ==========
 let data={v:1,algs:{},solves:[],settings:{}};
-const DEFSET={setup:'virt',order:'smart',reps:'3',speed:'std',hold:'off',timer:'on',auto:'on',anim:'on',tshow:'on',look:'toon',insp:'off',delay:'1500',now:'on',pics:'on',cube:'on',len:'rs',wake:'on',perf:'mine',two:'on',ollnames:'names'};
+const DEFSET={setup:'virt',order:'smart',reps:'3',speed:'std',hold:'off',timer:'on',auto:'on',anim:'on',tshow:'on',look:'toon',insp:'off',delay:'1500',now:'on',pics:'on',cube:'on',len:'rs',wake:'on',perf:'mine',two:'on',swap:'on',conncal:'on',ollnames:'names'};
 const set=k=>(data.settings&&data.settings[k]!=null)?data.settings[k]:DEFSET[k];
 const DEFAULT_ALGS=[...CA_ALGS.f2l,...CA_ALGS.oll,...CA_ALGS.pll];
 function addAlg(text,def){
@@ -1528,6 +1530,7 @@ function applyLooks(){ const st=data.settings||{};
 // and each one gets a little colored tag under it with a count. Yellow = OLL, green = PLL, pink = triggers.
 const TRIGGERS=[['sexy',"R U R' U'"],['inverse sexy',"U R U' R'"],['sledgehammer',"R' F R F'"],['hedgeslammer',"F R' F' R"],['sune',"R U R' U R U2 R'"],['antisune',"R U2 R' U' R U' R'"],
   ['fat sexy',"r U R' U'"],['fat sledge',"r' F R F'"]];   // add more here: ['name',"moves"]. careful, each one also counts from every side, so a left sexy would clash with anti sexy
+let connCal=false;   // true from connecting until the first gyro reading
 let spotHits=0, spotLastName='';   // goes up every time an alg gets named, so the scramble can tell you're spamming algs
 let spotBuf=[], spotOpen=false, spotLib=null, spotN=0, spotEv=[], spotFl=[];
 let spotCur=null, spotWasConn=false;
@@ -1537,11 +1540,12 @@ function spotCounts(){ data.algCount=data.algCount||{}; return data.algCount[dat
 // sexy levels up the more you do it in one go. goes by the count since the tags last reset, so it starts from plain sexy again each time
 function spotName(n,c){ if(n!=='sexy') return n; return c>=50?'HAWT':c>=25?'amazingly sexy':c>=10?'super sexy':'sexy'; }
 function spotLibrary(){ if(spotLib) return spotLib; const L=[];
-  const add=(name,kind,alg)=>{ let ft; try{ ft=Trainer.merge(Trainer.faceTurns(Engine.parse(alg))); if(kind!=='trig') ft=stripAuf(ft); }catch(e){ return; } if(ft.length<4) return;
-    for(let n=0;n<4;n++){ const v=Trainer.merge(yTurn(ft,n)); L.push({name,kind,key:ftKey(v),len:v.length}); } };
-  for(const [k,a] of Object.entries(data.algs||{})) if(a&&(a.stage==='oll'||a.stage==='pll')){ const nm=caseName(caseOfKey(k))||a.name; add(nm,a.stage,a.alg); for(const x of a.alts||[]) add(nm,a.stage,x); }   // your alg plus any old ones you've swapped out
+  const add=(name,kind,alg,key,mine)=>{ let ft; try{ ft=Trainer.merge(Trainer.faceTurns(Engine.parse(alg))); if(kind!=='trig') ft=stripAuf(ft); }catch(e){ return; } if(ft.length<4) return;
+    for(let n=0;n<4;n++){ const v=Trainer.merge(yTurn(ft,n)); L.push({name,kind,key:ftKey(v),len:v.length,alg,ck:key,mine:!!mine}); } };   // alg + ck (the case) + mine, so we can tell when you've done one that isn't your usual
+  for(const [k,a] of Object.entries(data.algs||{})) if(a&&(a.stage==='oll'||a.stage==='pll')){ const nm=caseName(caseOfKey(k))||a.name; add(nm,a.stage,a.alg,k,true); for(const x of a.alts||[]) add(nm,a.stage,x,k,false); }   // your alg plus any old ones you've swapped out
   // plus every built in OLL and PLL, so a case gets named even if you use a different alg to the saved one
-  for(const st of ['oll','pll']) for(const alg of CA_ALGS[st]){ let c=null; try{ c=Analysis.caseOfAlg(Engine.parse(Analysis.expand(alg))); }catch(e){} if(c) add(caseName(c.key)||c.name,st,alg); }
+  for(const st of ['oll','pll']) for(const alg of CA_ALGS[st]){ let c=null; try{ c=Analysis.caseOfAlg(Engine.parse(Analysis.expand(alg))); }catch(e){} if(c) add(caseName(c.key)||c.name,st,alg,c.key,false); }
+  for(const [k,list] of Object.entries(algLib())) for(const a of list) add(caseName(k)||k,k.startsWith('PLL:')?'pll':'oll',a,k,false);   // plus every alg in the More algs library
   for(const [n,a] of TRIGGERS) add(n,'trig',a);
   L.sort((a,b)=>b.len-a.len); return spotLib=L; }
 function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spotBuf=[]; spotEv=[]; spotSeg=[]; spotSegLL=false; clearTimeout(spotT); return; }
@@ -1554,7 +1558,7 @@ function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spo
     // a longer alg swallows the shorter ones done inside it (the sexy and the OLL bit inside a Y perm)
     spotEv=spotEv.filter(ev=>{ if(ev.start>=start&&e.len>ev.len){ const c=counts[ev.name]; if(c){ c.n--; if(c.n<=0) delete counts[ev.name]; } if(ev.el) ev.el.remove(); return false; } return ev.start>spotN-60; });
     const c=(counts[e.name]||{n:0,kind:e.kind}); c.n++; counts[e.name]=c;
-    spotHits++; spotLastName=e.name; try{ lastSet(e.name); }catch(_){} spotEv.push({name:e.name,start,len:e.len,el:spotFloat(spotName(e.name,c.n-(spotBase[e.name]||0)),e.kind)}); drawSpots(); backupOut();
+    spotHits++; spotLastName=e.name; try{ lastSet(e.name); swapOffer(e); }catch(_){} spotEv.push({name:e.name,start,len:e.len,el:spotFloat(spotName(e.name,c.n-(spotBase[e.name]||0)),e.kind)}); drawSpots(); backupOut();
     if(e.kind!=='trig'){ spotBuf=[]; spotSegLL=true; } break; } }
 // backup plan for algs that aren't in your list (a Ub done a different way, an alg you've not saved yet):
 // when you stop turning for a sec and F2L is back in one piece, look at what the moves since last time actually DID.
@@ -2488,14 +2492,22 @@ document.addEventListener('click',e=>{
 // it offers the 1 look alg instead. doing another alg swaps it back to showing that one
 let lastCard=null;
 function lastDraw(){ const el=$('lastAlg'); if(!el) return; const c=lastCard; if(!c){ el.hidden=true; el.innerHTML=''; return; } el.hidden=false;
-  if(c.two) el.innerHTML=`<span>2 looked ${c.two.map(x=>`<b>${esc(x.name)}</b>`).join(' and ')}. Practice ${c.two.length>1?'them':'it'}?</span>`+c.two.map((x,i)=>`<button class="btn pri" data-two="${i}">${esc(x.name)}</button>`).join('')+`<button class="btn" data-two="no">Not now</button><button class="btn" data-two="stop">Stop asking</button>`;
+  if(c.swap) el.innerHTML=c.swap.done?`<span><b>${esc(c.swap.alg)}</b> is your alg for ${esc(c.swap.name)} now. Your old one's under it in Algs.</span>`
+    :`<span>${c.swap.had?`That's not your usual alg for <b>${esc(c.swap.name)}</b>. Want to switch?`:`No alg saved for <b>${esc(c.swap.name)}</b> yet. Use this one?`} <code>${esc(c.swap.alg)}</code></span><button class="btn pri" data-two="swapyes">Yes, use it</button><button class="btn" data-two="no">No</button><button class="btn" data-two="swapstop">Stop asking</button>`;
+  else if(c.two) el.innerHTML=`<span>2 looked ${c.two.map(x=>`<b>${esc(x.name)}</b>`).join(' and ')}. Practice ${c.two.length>1?'them':'it'}?</span>`+c.two.map((x,i)=>`<button class="btn pri" data-two="${i}">${esc(x.name)}</button>`).join('')+`<button class="btn" data-two="no">Not now</button><button class="btn" data-two="stop">Stop asking</button>`;
   else el.innerHTML=`<span>Last alg: <b>${esc(c.name)}</b></span>${c.alg?`<button class="btn" data-two="last">Practice this</button>`:''}`; }
+// you did an OLL or PLL with an alg that isn't your saved one: offer to make it your default (Yes / No / Stop asking)
+function swapOffer(e){ if(e.kind==='trig'||e.mine||!e.ck||set('swap')==='off') return; const mine=data.algs[e.ck], alg=algNorm(e.alg); if(!alg) return;
+  if(mine&&algNorm(mine.alg)===alg) return;
+  lastCard={swap:{key:e.ck,name:e.name,alg,had:!!mine}}; lastDraw(); }
 function lastSet(name){ const a=pracFind(name); lastCard={name,alg:a?a.alg:null,pn:a?a.name:name}; lastDraw(); }
 function lastTwo(rows){ if(set('two')!=='on') return; const two=[];
   for(const r of rows||[]) if(r.two){ const ak=algKeyFor(r.key), a=ak&&data.algs[ak]; if(a) two.push({name:r.name,alg:a.alg}); }
   if(two.length){ lastCard={two}; lastDraw(); } }
 document.addEventListener('click',e=>{ const b=e.target.closest('#lastAlg [data-two]'); if(!b||!lastCard) return; const v=b.dataset.two;
   if(v==='no'){ lastCard=null; lastDraw(); }
+  else if(v==='swapyes'&&lastCard.swap){ useLib(lastCard.swap.key,lastCard.swap.alg); lastCard.swap.done=true; lastDraw(); }
+  else if(v==='swapstop'){ data.settings=data.settings||{}; data.settings.swap='off'; applySettings(); backupOut(); lastCard=null; lastDraw(); }
   else if(v==='stop'){ data.settings=data.settings||{}; data.settings.two='off'; applySettings(); backupOut(); lastCard=null; lastDraw(); }
   else if(v==='last'){ if(lastCard.alg) pracOpen(lastCard.alg,lastCard.pn); }
   else { const x=lastCard.two&&lastCard.two[+v]; if(x) pracOpen(x.alg,x.name); } });
@@ -2870,7 +2882,7 @@ $('timerSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); 
   else if(b.dataset.t==='on'&&phase==='idle') setStatus(quip()); });
 
 // ========== settings ==========
-const SETIDS={order:'sOrder',reps:'sReps',speed:'sSpeed',auto:'sAuto',anim:'sAnim',tshow:'sTshow',look:'sLook',insp:'sInsp',delay:'sDelay',now:'sNow',perf:'sPerf',two:'sTwo',pics:'sPics',cube:'sCube',len:'sLen',wake:'sWake'};
+const SETIDS={order:'sOrder',reps:'sReps',speed:'sSpeed',auto:'sAuto',anim:'sAnim',tshow:'sTshow',look:'sLook',insp:'sInsp',delay:'sDelay',now:'sNow',perf:'sPerf',two:'sTwo',swap:'sSwap',conncal:'sConnCal',pics:'sPics',cube:'sCube',len:'sLen',wake:'sWake'};
 function applySettings(){ drawTimerSeg(); drawSetupSeg(); for(const [k,id] of Object.entries(SETIDS)) $(id).value=set(k);
   document.body.classList.toggle('nopics',set('pics')==='off'); document.body.classList.toggle('nocube',set('cube')==='off');
   $('hPause').textContent='After '+(+set('delay')/1000)+'s'; cubeEl.classList.toggle('toon',set('look')==='toon'); lookClass(cubeEl); try{ drawXP(); refreshLocks(); applyLooks(); showGyro(); }catch(e){} if(typeof wakeSync==='function') wakeSync(); }
@@ -2949,7 +2961,7 @@ if(!navigator.bluetooth){ $('dev').textContent='No Web Bluetooth here: open this
 
 if(!SDK){ $('dev').textContent='The app shim did not load.'; }
 else {
-  SDK.onDeviceChange(d=>{ if(d.connected&&!spotWasConn){ try{ spotClearView(); }catch(e){} } spotWasConn=!!d.connected; $('dev').textContent=devText(d); drawBatt(d); $('cal').hidden=!(d.connected&&(d.hasGyro||gyroSeen));
+  SDK.onDeviceChange(d=>{ if(d.connected&&!spotWasConn){ try{ spotClearView(); }catch(e){} connCal=true; } spotWasConn=!!d.connected; $('dev').textContent=devText(d); drawBatt(d); $('cal').hidden=!(d.connected&&(d.hasGyro||gyroSeen));
     $('connBtn').textContent=d.connected?'Disconnect':'Connect cube'; $('connBtn').classList.toggle('pri',!d.connected); $('solvedBtn').hidden=!d.connected;
     if(!d.connected&&phase==='solving'){ setStatus('Cube disconnected. Reconnect it, then hit Reset cube or "I\'ve scrambled" to carry on.'); }
     wakeSync(); });
@@ -2959,7 +2971,8 @@ else {
   SDK.onMove(e=>onMove(e.face,!!e.prime));
   SDK.onStateChange(onState);
   if(SDK.calibrateGyro){ const _cal=SDK.calibrateGyro; SDK.calibrateGyro=(...a)=>{ yawFix=0; return _cal(...a); }; }   // fresh calibration = drift fix starts from zero
-  if(SDK.onGyro) SDK.onGyro(q=>{ if(!q) return; gyroM=driftFix(qToM(q)); recGyro(); if(!gyroSeen){ gyroSeen=true; $('cal').hidden=false;
+  // the gyro calibrates itself on the first reading after the cube connects (Settings to turn off). assumes you're holding it white on top, green in front
+  if(SDK.onGyro) SDK.onGyro(q=>{ if(!q) return; if(connCal){ connCal=false; if(set('conncal')!=='off') try{ SDK.calibrateGyro(); setStatus('Gyro calibrated. If the cube on screen looks off, hold it white on top, green in front and tap calibrate.'); }catch(e){} return; } gyroM=driftFix(qToM(q)); recGyro(); if(!gyroSeen){ gyroSeen=true; $('cal').hidden=false;
       $('cubenote').innerHTML='Your cube, if it looks off hold white on top green in front, and hit <a href="#" id="calLink">calibrate</a>';
       $('calLink').onclick=e=>{ e.preventDefault(); $('cal').click(); }; }   // the link does the same as the Calibrate gyro button
     if(!gyroRaf) gyroRaf=requestAnimationFrame(showGyro); });
