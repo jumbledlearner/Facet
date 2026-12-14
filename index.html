@@ -254,7 +254,7 @@ nav.tabs button{flex:1;max-width:170px;min-height:62px;border:0;background:none;
 nav.tabs button svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs button[aria-current=page]{color:var(--acc)}
 nav.tabs button[aria-current=page]::before{content:"";position:absolute;top:0;left:32%;right:32%;height:2px;border-radius:2px;background:var(--acc)}
-body[data-view=train] #modeSeg,body[data-view=train] #xMode{display:none}
+body[data-view=train] #modeSeg,body[data-view=train] .xwrap{display:none}
 /* focus mode while solving: just the time, the case and the cube */
 body.focus .bar,body.focus nav.tabs,body.focus .modes,body.focus details.opts,body.focus #scr,body.focus #recon,body.focus #macBox,
 body.focus .sm-case,body.focus .status,body.focus .sm-grid>div:last-child,body.focus .sm-btns,body.focus #cubenote{display:none!important}
@@ -337,6 +337,10 @@ select option:disabled{color:#888}
 </style>
 <style>.nseg{display:inline-flex;align-items:center}.nseg .nlab{font-size:13px;color:var(--mut);padding:0 8px}.nseg[hidden]{display:none}
 #sessQuick{font:inherit;font-size:13px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);max-width:130px}
+.xwrap{position:relative;display:inline-flex}.xbtn{font:inherit;font-size:13px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}.xbtn.on{background:var(--acc);color:#fff;border-color:transparent}
+.xmenu{position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:200px;max-height:65vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;flex-direction:column}
+.xmenu .xi{font:inherit;font-size:14px;text-align:left;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer;display:flex;justify-content:space-between}.xmenu .xi:hover,.xmenu .xi.cur{background:var(--panel2)}
+.xmenu .xg{font-weight:600}.xmenu .xg span{color:var(--mut)}.xmenu .xsub{padding-left:10px;display:flex;flex-direction:column}.xmenu[hidden]{display:none}
 #xMode{font:inherit;font-size:13px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}#xMode.on{background:var(--acc);color:#fff;border-color:transparent}
 #stMode{font:inherit;font-weight:600;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px 6px;margin-left:2px}</style>
 <style>.histh{margin:0 0 6px;font-size:15px;font-weight:600}.histh .sub{font-weight:400}#hist tr[data-i]{cursor:pointer}</style>
@@ -462,7 +466,8 @@ body.htr-off #mvs{display:none}
     <div class="seg" role="group" aria-label="Mode" id="modeSeg">
       <button data-m="full" aria-pressed="true">Full solve</button><button data-m="cross" aria-pressed="false">Cross</button><button data-m="xcross" aria-pressed="false">XCross</button><button data-m="f2l" aria-pressed="false">F2L</button><button data-m="drill" aria-pressed="false">Case drill</button>
     </div>
-    <select id="xMode" class="xmode" aria-label="More practice scrambles"><option value="">More…</option><option value="ecross">Easy cross</option><option value="excross">Easy xcross</option><option value="ll">Last layer</option><option value="lsll">Last slot + LL</option><option value="ru">RU gen</option><option value="lu">LU gen</option><option value="ruf">RUF gen</option><option value="mu">MU gen</option><optgroup label="Patterns"><option value="pat:checker">Checkerboard</option><option value="pat:cubeincube">Cube in a cube</option><option value="pat:cube3">Cube in a cube in a cube</option><option value="pat:superflip">Superflip</option><option value="pat:sixspots">Six spots</option><option value="pat:tetris">Tetris</option><option value="pat:python">Python</option><option value="pat:wire">Wire</option></optgroup></select>
+    <span class="xwrap"><button id="xBtn" class="xbtn" aria-haspopup="true" aria-expanded="false">More… ▾</button><div id="xMenu" class="xmenu" hidden></div></span>
+    <select id="xMode" class="xmode" hidden aria-label="More practice scrambles"><option value="">More…</option><option value="ecross">Easy cross</option><option value="excross">Easy xcross</option><option value="ll">Last layer</option><option value="lsll">Last slot + LL</option><option value="ru">RU gen</option><option value="lu">LU gen</option><option value="ruf">RUF gen</option><option value="mu">MU gen</option><optgroup label="Patterns"><option value="pat:checker">Checkerboard</option><option value="pat:cubeincube">Cube in a cube</option><option value="pat:cube3">Cube in a cube in a cube</option><option value="pat:superflip">Superflip</option><option value="pat:sixspots">Six spots</option><option value="pat:tetris">Tetris</option><option value="pat:python">Python</option><option value="pat:wire">Wire</option></optgroup></select>
     <label id="nWrap" hidden>Moves <select id="nSel"></select></label>
     <div id="nSeg" class="seg nseg" role="group" aria-label="How many moves" hidden></div>
     <label id="dWrap" hidden>Drill <select id="dSel"><option value="f2l">My F2L algs</option><option value="oll">My OLL algs</option><option value="pll">My PLL algs</option></select></label>
@@ -2950,8 +2955,20 @@ function setModeX(m){ if(m!==mode||m!=='drill') leaveVirtual(); mode=m; for(cons
   const opts=m==='cross'?['any',1,2,3,4,5,6,7]:m==='ecross'?[1,2,3,4,5,6,7]:[2,3,4,5,6,7];
   $('nSel').innerHTML=opts.map(o=>`<option value="${o}">${o==='any'?'Any (random)':o}</option>`).join('');
   if(!opts.map(String).includes(String(nMoves))) nMoves=m==='cross'?4:4; $('nSel').value=String(nMoves); drawNSeg();
+  setTimeout(()=>{ try{ xDraw(); }catch(e){} },0);
   const xm=$('xMode'); if(xm){ xm.value=m==='pattern'?'pat:'+patSel:['ecross','excross','ll','lsll','ru','lu','ruf','mu'].includes(m)?m:''; xm.classList.toggle('on',!!xm.value); }
   phase='idle'; scramble=[]; showScr('<span class="msg">Hit New scramble to start.</span>'); setTimer(0,''); live(); stats(); }
+// the More… button: a little menu built from the hidden dropdown, so Patterns can fold away
+let xPatOpen=false;
+function xDraw(){ const xm=$('xMode'), b=$('xBtn'), el=$('xMenu'); if(!xm||!b) return; const sel=xm.selectedOptions[0];
+  b.textContent=(xm.value&&sel?sel.textContent:'More…')+' ▾'; b.classList.toggle('on',!!xm.value);
+  const item=o=>`<button class="xi${o.value===xm.value?' cur':''}" data-xv="${esc(o.value)}">${esc(o.textContent)}</button>`;
+  const top=[...xm.children].filter(o=>o.tagName==='OPTION'&&o.value), pats=[...xm.querySelectorAll('optgroup option')];
+  el.innerHTML=top.map(item).join('')+`<button class="xi xg" data-xg="1">Patterns <span>${xPatOpen?'▾':'▸'}</span></button>`+(xPatOpen?`<div class="xsub">${pats.map(item).join('')}</div>`:''); }
+$('xBtn').addEventListener('click',e=>{ e.stopPropagation(); const el=$('xMenu'); el.hidden=!el.hidden; $('xBtn').setAttribute('aria-expanded',String(!el.hidden)); if(!el.hidden){ xPatOpen=$('xMode').value.startsWith('pat:'); xDraw(); } });
+$('xMenu').addEventListener('click',e=>{ e.stopPropagation(); if(e.target.closest('[data-xg]')){ xPatOpen=!xPatOpen; xDraw(); return; }
+  const b=e.target.closest('[data-xv]'); if(!b) return; const xm=$('xMode'); xm.value=b.dataset.xv; xm.dispatchEvent(new Event('change')); $('xMenu').hidden=true; xDraw(); });
+document.addEventListener('click',()=>{ const el=$('xMenu'); if(el&&!el.hidden){ el.hidden=true; $('xBtn').setAttribute('aria-expanded','false'); } });
 // the More… menu: practice scrambles (last layer, last slot, move gens). same as picking a mode, scramble's ready straight away
 $('xMode').addEventListener('change',e=>{ let v=e.target.value; if(!v) return setMode('full'); if(v.startsWith('pat:')){ patSel=v.slice(4); v='pattern'; } setMode(v); try{ lastSolve=v; }catch(_){} try{ startScramble(false); }catch(_){} });
 // picking a mode gets a scramble ready straight away, so you never need New scramble unless you want a different one
