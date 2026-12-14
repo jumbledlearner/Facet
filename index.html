@@ -1684,7 +1684,7 @@ function drawSpots(){ const el=$('spots'); if(!el) return; spotSync();
   const items=Object.entries(spotCounts()).map(([n,c])=>[n,{...c,n:c.n-(spotBase[n]||0),tot:c.n}]).filter(([,c])=>c.n>0).sort((a,b)=>b[1].n-a[1].n);
   if(!items.length){ el.hidden=true; $('cubenote').hidden=false; spotPrev={}; return; } el.hidden=false; $('cubenote').hidden=true;
   if((data.settings||{}).spotHide){ const off=(data.settings||{}).floatStyle==='off';
-    el.innerHTML=`<button class="spot clr" id="spotHide" title="Show the tags">show tags (${items.length})</button><div class="spothint"><a href="#" id="popToggle">${off?'Bring the popups back':'Stop these infernal popups'}</a></div>`; spotPrev=Object.fromEntries(items.map(([n,c])=>[n,c.n])); return; }   // tucked away: counts keep going
+    el.innerHTML=`<button class="spot clr" id="spotHide" title="Show the tags">show tags (${items.length})</button><div class="spothint"><a href="#" id="popToggle">${off?'Bring the floating bubbles back':'Stop these infernal floating bubbles!'}</a></div>`; spotPrev=Object.fromEntries(items.map(([n,c])=>[n,c.n])); return; }   // tucked away: counts keep going
   const MAX=6, show=spotOpen?items:items.slice(0,MAX);
   el.innerHTML=show.map(([n,c])=>`<span class="spot k-${c.kind}" data-n="${esc(n)}">${esc(spotName(n,c.n))} <b>×${c.n}</b><i class="sx" data-x="${esc(n)}" role="button" aria-label="Remove ${esc(n)}" title="Remove">✕</i></span>`).join('')+(items.length>MAX?`<button class="spot more" id="spotMore">${spotOpen?'less':'+'+(items.length-MAX)}</button>`:'')+`<button class="spot clr" id="spotHide" title="Hide the tags">hide</button><button class="spot clr" id="spotClr" aria-label="Clear these tags" title="Clear">✕</button><div class="spothint">Tap a case to practice</div>`;
   for(const t of el.querySelectorAll('.spot[data-n]')){ const n=t.dataset.n, c=items.find(x=>x[0]===n)[1]; if(spotPrev[n]!=null&&c.n>spotPrev[n]){ t.classList.remove('bump'); void t.offsetWidth; t.classList.add('bump'); } }   // count went up: little bounce
@@ -2411,7 +2411,7 @@ function hintVis(){ const el=$('hint'); if(hintMode==='off'||!hintHTML||phase===
 // breaks the cross or F2L halfway through (A perm, E perm, G perms, some OLLs) doesn't send the readout back to the cross.
 let sticky={lv:-1,state:null,dip:0};
 const DIP_LIMIT=26;   // longer than any last layer alg, so after this many turns below your stage it starts over. 26 is a guess with some room
-function resetSticky(){ sticky={lv:-1,state:null,dip:0}; }
+function resetSticky(){ try{ sticky={lv:level(cube),state:Engine.clone(cube),dip:0}; }catch(e){ sticky={lv:-1,state:null,dip:0}; } }   // starts from where the cube is now, so the first turn of an alg doesn't throw the case away
 function updateSticky(){ const l=level(cube);
   if(!sticky.state||l>=sticky.lv||sticky.lv>=7){ sticky={lv:l,state:Engine.clone(cube),dip:0}; }
   else if(++sticky.dip>DIP_LIMIT){ sticky={lv:l,state:Engine.clone(cube),dip:0}; } }
