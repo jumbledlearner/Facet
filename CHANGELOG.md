@@ -1,7 +1,7 @@
 # Facet patch notes
 
 ## (14 Dec 2026)
-- Test branch has been added, so there will be less updates here, patches will come through when features are more solidified rather than whenever I have added, removed, added again, or changed something
+- Test branch has been added, so there will be less updates here, patches will come through when features are more solidified rather than whenever I have added, removed, added again, removed, added yet again, then decided to ultimately remove,  or changed something
 - 
 ## 1.14 (13 Dec 2026)
 - Added smart training with four stages for each case: Show, Learn, Drill and Check.
