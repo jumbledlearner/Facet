@@ -2129,7 +2129,9 @@ function startScramble(auto){ resetSticky();
     if(m.q===2){ const a=Engine.clone(s); Engine.apply(a,{face:m.face,q:1}); const b=Engine.clone(s); Engine.apply(b,{face:m.face,q:-1}); scrHalf.push([a,b]); }
     else scrHalf.push(null);
     Engine.apply(s,m); scrStates.push(Engine.clone(s)); }
-  phase='scrambling'; if(!auto){ setStatus(mode==='drill'||SOLVE_FRAME.includes(mode)?`Do the scramble holding the cube how you solve: ${wb?'yellow':'white'} on top, green in front.`:'Do the scramble with white on top and green in front, like a normal scramble.'); setTimer(0,''); }
+  // a funny line under the timer. modes you hold differently get the how to hold it tip in the small text under the scramble instead
+  if((mode==='drill'||SOLVE_FRAME.includes(mode))&&!/on top/.test(scrNote)) scrNote=(scrNote?scrNote+' ':'')+`Hold it ${wb?'yellow':'white'} on top, green in front.`;
+  phase='scrambling'; if(!auto){ setStatus(quip()); setTimer(0,''); }
   // auto next scramble: leave the line under the timer as it is, the new scramble showing up says it all
   drawScr();
 }
