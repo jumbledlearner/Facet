@@ -2882,7 +2882,7 @@ $('algAdd').onclick=doAdd; $('algIn').addEventListener('keydown',e=>{ if(e.key==
 const STORE='cs.data.v1'; let saveT=null, storeOk=true;
 function backupOut(){ const j=JSON.stringify(data); $('bOut').value=j;
   clearTimeout(saveT); saveT=setTimeout(()=>{ saveT=null; try{ localStorage.setItem(STORE,j); storeOk=true; }catch(e){ if(storeOk){ storeOk=false; $('loadNote').textContent='Couldn\'t save to this phone (storage full or blocked). Copy the backup code to keep your data.'; } } },300); }
-addEventListener('pagehide',()=>{ if(saveT){ clearTimeout(saveT); saveT=null; try{ localStorage.setItem(STORE,JSON.stringify(data)); }catch(e){} } });
+addEventListener('pagehide',()=>{ if(saveT&&data){ clearTimeout(saveT); saveT=null; try{ localStorage.setItem(STORE,JSON.stringify(data)); }catch(e){} } });
 $('bCopy').onclick=async()=>{ const t=$('bOut'); try{ await navigator.clipboard.writeText(t.value); $('bCopy').textContent='Copied'; }catch(e){ t.focus(); t.select(); $('bCopy').textContent='Selected: press Ctrl+C'; } setTimeout(()=>$('bCopy').textContent='Copy',2500); };
 function loadData(obj){ if(!obj||typeof obj!=='object'||!obj.algs||!Array.isArray(obj.solves)) throw new Error('That doesn\'t look like a FaceT backup.');
   data={v:1,algs:Object.assign({},data.algs,obj.algs),solves:obj.solves,settings:Object.assign({},data.settings,obj.settings||{}),sessions:obj.sessions,cur:obj.cur,cs:Object.assign({},data.cs,obj.cs||{}),xp:obj.xp||data.xp,algUse:obj.algUse||data.algUse,algCount:obj.algCount||data.algCount,recog:Object.assign({},data.recog,obj.recog||{})}; applySettings(); drawAlgs(); stats(); backupOut(); }
@@ -3059,6 +3059,16 @@ setPanel.hidden=false; setPanel.querySelector('h3').remove();
 const crossSeg=$('cw').parentNode, crossRow=mk('div',{class:'sets',style:'margin-bottom:12px'}); const crossLab=mk('label',{},'<span>Cross color (the face you solve on the bottom)</span>'); crossLab.append(crossSeg); crossRow.append(crossLab);
 setPanel.prepend(crossRow);
 vSet.append(mk('h2',{class:'vhead'},'Settings'),setPanel,backupCard);
+// dev options: reset your level, or wipe everything back to a fresh install. each button needs a second tap to actually do it
+const devCard=mk('section',{class:'card'},`<h3>Dev options</h3><p class="note" style="margin-top:0">For testing. Copy your backup code above first if you might want anything back.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="devLv">Reset level</button><button class="btn sm" id="devAll" style="color:var(--red);border-color:var(--red)">Reset everything</button></div><p class="note" id="devMsg"></p>`);
+vSet.append(devCard);
+{ let armed=null, armT=0; const arm=(id,txt)=>{ armed=id; $(id).textContent=txt; clearTimeout(armT); armT=setTimeout(()=>{ armed=null; $('devLv').textContent='Reset level'; $('devAll').textContent='Reset everything'; },4000); };
+  $('devLv').onclick=()=>{ if(armed!=='devLv') return arm('devLv','Tap again to reset level');
+    data.xp={total:0,streak:0,day:''}; armed=null; $('devLv').textContent='Reset level'; drawXP(); refreshLocks(); applySettings(); backupOut(); $('devMsg').textContent='Level reset to 1. Unlocks are locked again.'; };
+  $('devAll').onclick=()=>{ if(armed!=='devAll') return arm('devAll','Tap again: wipes solves, algs, alg counts, levels, settings, everything');
+    clearTimeout(saveT); saveT=null; try{ localStorage.removeItem(STORE); }catch(e){} data=null; location.reload(); };   // data=null so nothing saves itself back on the way out
+}
 const focusLab=mk('label',{},'<span>Focus mode while solving</span><select id="sFocus"><option value="on">On: only the time, case and cube</option><option value="off">Off</option></select>');
 setPanel.querySelector('.sets').append(focusLab);
 DEFSET.focus='on'; $('sFocus').value=set('focus');
