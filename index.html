@@ -2032,6 +2032,7 @@ function genTarget(){
     while(ms.length<25){ const f=GEN[Math.random()*GEN.length|0]; if(f===last) continue; const q=[1,2,-1][Math.random()*3|0]; ms.push(f+(q===2?'2':q===-1?"'":'')); last=f; if(f==='M') mq+=q; }
     if(k==='mu'){ const left=((-mq)%4+4)%4; if(left) ms.push(last==='M'?'U':'', 'M'+(left===2?'2':left===1?'':"'")); }   // M moves the centres, so top it up to a full turn to put them back
     const ft=Trainer.faceTurns(Engine.parse(ms.filter(Boolean).join(' ')));
+    if(k!=='mu'&&Analysis.allSolved(cube)) return {moves:ft, note:`${MODENAME[k]}: hold it yellow on top, green in front and do these, then solve it with just ${GEN.join(' and ').replace(/ and (?=.* and)/,', ')}.`};   // cube's solved, so the scramble itself is just those moves. not MU: M turns the centres, so it can't be followed as M and U, it gets a normal scramble instead
     return {T:Solver.fromMoves(ft), note:`${MODENAME[k]}: solve it with just ${GEN.join(' and ').replace(/ and (?=.* and)/,', ')} moves, holding it how you solve.`}; }
   if(k==='f2l'){ for(let i=0;i<60;i++){ const c=R([],FIXCROSS); if(![[4,8],[5,9],[6,10],[7,11]].some(([a,b])=>Solver.solvedPiece(c,a,b))) return {T:c, note:'Cross is solved: time your F2L.'}; } return {}; }
   const st=k.slice(6), list=Object.entries(data.algs).filter(([,a])=>a.stage===st);
@@ -2105,13 +2106,14 @@ function startScramble(auto){ resetSticky();
     if(m.q===2){ const a=Engine.clone(s); Engine.apply(a,{face:m.face,q:1}); const b=Engine.clone(s); Engine.apply(b,{face:m.face,q:-1}); scrHalf.push([a,b]); }
     else scrHalf.push(null);
     Engine.apply(s,m); scrStates.push(Engine.clone(s)); }
-  phase='scrambling'; if(!auto){ setStatus(mode==='drill'?`Do the scramble holding the cube how you solve: ${wb?'yellow':'white'} on top, green in front.`:'Do the scramble with white on top and green in front, like a normal scramble.'); setTimer(0,''); }
+  phase='scrambling'; if(!auto){ setStatus(mode==='drill'||SOLVE_FRAME.includes(mode)?`Do the scramble holding the cube how you solve: ${wb?'yellow':'white'} on top, green in front.`:'Do the scramble with white on top and green in front, like a normal scramble.'); setTimer(0,''); }
   // auto next scramble: leave the line under the timer as it is, the new scramble showing up says it all
   drawScr();
 }
 let scrNote='';
+const SOLVE_FRAME=['ll','lsll','ru','lu','ruf','mu'];   // practice scrambles shown how you solve (yellow on top), not WCA style
 function drawScr(){
-  const solveFrame=mode==='drill', lb=m=>solveFrame?m.label:toCubeLabel(m), rawLb=f=>solveFrame&&wb?FMAP[f]:f;
+  const solveFrame=mode==='drill'||SOLVE_FRAME.includes(mode), lb=m=>solveFrame?m.label:toCubeLabel(m), rawLb=f=>solveFrame&&wb?FMAP[f]:f;
   let h=scramble.map((m,i)=>`<b class="${i<scrIdx?'done':i===halfAt?'half':i===scrIdx?'next':''}">${esc(lb(m))}</b>`).join('');
   if(offStack.length) h+=`<span class="msg">${offStack.length>=5?'Scrambling your own way? Just tap "I\'ve scrambled" when you\'re done. ':''}Off track. To undo: <span class="undo">${esc(offStack.slice().reverse().slice(0,12).map(m=>rawLb(m.face)+(m.q===1?"'":'')).join(' '))}${offStack.length>12?` … (+${offStack.length-12} more)`:''}</span></span>`;
   else if(scrNote) h+=`<span class="msg">${esc(scrNote)}</span>`;
