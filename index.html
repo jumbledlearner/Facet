@@ -1173,7 +1173,7 @@ const Cases = ((E,A) => {
     const num={}; OLL_STD.forEach((a,i)=>{ try{ const c=A.caseOfAlg(E.parse(A.expand(a))); if(c&&c.stage==='oll') num[c.key]=i+1; }catch(e){} });
     // olds = names it's had before (the shape ones, then plain OLL 9 for a bit), so alg counts can move over
     for(const c of out){ const n=num[c.key]; if(!n) continue; c.num=n; c.olds=[c.name,/^(Dot|Line|L-shape|All corners up) \d/.test(c.name)?'OLL '+n:c.name.replace(' (OCLL)','')+' (OLL '+n+')',OLL_NAMES[n-1]+' (OLL '+n+')'];
-      c.name=OLL_KEEP[n]?OLL_KEEP[n]+' (OLL '+n+')':'OLL '+n; }
+      c.nNum=OLL_KEEP[n]?OLL_KEEP[n]+' (OLL '+n+')':'OLL '+n; c.nNick=OLL_NAMES[n-1]+' (OLL '+n+')'; c.olds.push(c.nNum,c.nNick); c.name=ollStyle==='names'?c.nNick:c.nNum; }
     OLL=out; return out;
   }
   function buildPLL(){
@@ -1243,7 +1243,9 @@ const Cases = ((E,A) => {
       else if(y[0]||y[1]||y[2]) bits.push(y.filter(Boolean).length+' yellow on the '+name); }
     return bits.length?'Side stickers in this picture: '+bits.join('; ')+'. Cases with the same top look are told apart by these.':'No yellow on the sides.';
   }
-  return {oll:()=>OLL||buildOLL(), pll:()=>PLL||buildPLL(), svg, svgPair, startState, pllTip, ollTip};
+  // OLL naming: 'names' = every case gets its name with the number after, Kite (OLL 9). 'num' = mostly just numbers (not used right now, no setting for it)
+  let ollStyle='names'; const setOllStyle=st=>{ ollStyle=st==='names'?'names':'num'; if(OLL) for(const c of OLL) if(c.nNum) c.name=ollStyle==='names'?c.nNick:c.nNum; };
+  return {setOllStyle, oll:()=>OLL||buildOLL(), pll:()=>PLL||buildPLL(), svg, svgPair, startState, pllTip, ollTip};
 })(typeof Engine!=='undefined'?Engine:require('./engine.js'), typeof Analysis!=='undefined'?Analysis:require('./analysis.js'));
 if (typeof module!=='undefined') module.exports=Cases;
 
@@ -1312,7 +1314,7 @@ const MODENAME={full:'Full solve',cross:'Cross',xcross:'XCross',f2l:'F2L',ll:'La
 
 // ========== data (algs + solves) ==========
 let data={v:1,algs:{},solves:[],settings:{}};
-const DEFSET={setup:'virt',order:'smart',reps:'3',speed:'std',hold:'off',timer:'on',auto:'on',anim:'on',tshow:'on',look:'toon',insp:'off',delay:'1500',now:'on',pics:'on',cube:'on',len:'rs',wake:'on',perf:'mine',two:'on'};
+const DEFSET={setup:'virt',order:'smart',reps:'3',speed:'std',hold:'off',timer:'on',auto:'on',anim:'on',tshow:'on',look:'toon',insp:'off',delay:'1500',now:'on',pics:'on',cube:'on',len:'rs',wake:'on',perf:'mine',two:'on',ollnames:'names'};
 const set=k=>(data.settings&&data.settings[k]!=null)?data.settings[k]:DEFSET[k];
 const DEFAULT_ALGS=[...CA_ALGS.f2l,...CA_ALGS.oll,...CA_ALGS.pll];
 function addAlg(text,def){
@@ -2801,9 +2803,10 @@ function loadData(obj){ if(!obj||typeof obj!=='object'||!obj.algs||!Array.isArra
 $('bLoad').onclick=()=>{ const m=$('bMsg'); try{ loadData(JSON.parse($('bIn').value)); m.className='msgline ok'; m.textContent=`Loaded ${Object.keys(data.algs).length} algs and ${data.solves.length} solves.`; $('bIn').value=''; }catch(e){ m.className='msgline err'; m.textContent=e.message; } };
 // Start up: whatever's saved on this phone wins. On the very first run, grab the plugin's casespotter-data.json (repo root) if there is one.
 // OLLs got their official names (Kite (OLL 9) instead of L-shape 13 · 1 corner up), so move your alg counts and saved names over to the new ones
-function ollRename(){ const map={}; for(const c of Cases.oll()) for(const o of c.olds||[]) if(o!==c.name) map[o]=c.name; if(!Object.keys(map).length) return;
+function ollRename(){ Cases.setOllStyle(set('ollnames')); const map={}; for(const c of Cases.oll()) for(const o of c.olds||[]) if(o!==c.name) map[o]=c.name; if(!Object.keys(map).length) return;
   for(const sess of Object.values(data.algCount||{})) for(const [o,n] of Object.entries(map)) if(sess[o]){ if(sess[n]) sess[n].n+=sess[o].n; else sess[n]=sess[o]; delete sess[o]; }
-  for(const a of Object.values(data.algs||{})) if(a&&a.stage==='oll'&&map[a.name]) a.name=map[a.name]; }
+  for(const a of Object.values(data.algs||{})) if(a&&a.stage==='oll'&&map[a.name]) a.name=map[a.name];
+  try{ for(const [o,n] of Object.entries(map)) if(spotBase[o]!=null){ spotBase[n]=(spotBase[n]||0)+spotBase[o]; delete spotBase[o]; } }catch(e){} }   // the tags under the cube too
 function initData(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem(STORE)||'null'); }catch(e){}
   if(saved&&saved.algs&&Array.isArray(saved.solves)){ data={v:1,algs:saved.algs,solves:saved.solves,settings:saved.settings||{},sessions:saved.sessions,cur:saved.cur,cs:saved.cs||{},xp:saved.xp,algUse:saved.algUse,algCount:saved.algCount}; ollRename(); applySettings(); drawAlgs(); stats(); backupOut(); return; }
@@ -2846,7 +2849,7 @@ const SETIDS={order:'sOrder',reps:'sReps',speed:'sSpeed',auto:'sAuto',anim:'sAni
 function applySettings(){ drawTimerSeg(); drawSetupSeg(); for(const [k,id] of Object.entries(SETIDS)) $(id).value=set(k);
   document.body.classList.toggle('nopics',set('pics')==='off'); document.body.classList.toggle('nocube',set('cube')==='off');
   $('hPause').textContent='After '+(+set('delay')/1000)+'s'; cubeEl.classList.toggle('toon',set('look')==='toon'); lookClass(cubeEl); try{ drawXP(); refreshLocks(); applyLooks(); showGyro(); }catch(e){} if(typeof wakeSync==='function') wakeSync(); }
-for(const [k,id] of Object.entries(SETIDS)) $(id).addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings[k]=$(id).value; applySettings(); backupOut(); if(k==='order'){ drillCur=null; drawSmart(); } if(k==='reps'||k==='speed'){ if(!editKey) drawAlgs(); stats(); } if(k==='insp'&&phase==='ready') toReady(); });
+for(const [k,id] of Object.entries(SETIDS)) $(id).addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings[k]=$(id).value; applySettings(); backupOut(); if(k==='order'){ drillCur=null; drawSmart(); } if(k==='reps'||k==='speed'){ if(!editKey) drawAlgs(); stats(); } if(k==='insp'&&phase==='ready') toReady(); if(k==='ollnames'){ ollRename(); spotLib=null; spotPrev={}; drawAlgs(); stats(); live(); /* switched OLL names: move counts over and redraw */ } });
 $('setBtn').onclick=()=>{ const p=$('setPanel'); p.hidden=!p.hidden; $('setBtn').setAttribute('aria-expanded',String(!p.hidden)); };
 
 // ========== events ==========
