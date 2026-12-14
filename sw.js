@@ -1,6 +1,8 @@
 // FaceT's service worker. This is what lets the app open and work offline.
 // Bump VERSION whenever the app files change so phones grab the new copy.
-const VERSION = 'cs-v57';
+// the same file runs the real app and the test copy (/Facet/test/). each one keeps its own cache and only looks after its own pages
+const TEST = self.location.pathname.includes('/test/');
+const VERSION = (TEST ? 'test-' : 'cs-') + 'v58';
 const SHELL = ['./', 'index.html', 'app-shim.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'maskable-512.png'];
 const CDN = ['https://esm.sh/'];   // the Bluetooth library and its dependencies (versioned, so cache first is safe)
@@ -9,7 +11,7 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(TEST ? 'test-' : 'cs-') && k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -28,6 +30,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;
+  if (!TEST && url.pathname.includes('/test/')) return;               // the real app leaves the test copy alone
 
   // the page itself: always try the network first so updates show on the next open; cached copy when offline
   if (req.mode === 'navigate') {
