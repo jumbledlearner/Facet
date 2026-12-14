@@ -391,7 +391,7 @@ body.htr-off #mvs{display:none}
 .recogIn{font:inherit;font-size:14px;flex:1 1 200px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.cc-recog{grid-column:1/-1}
 .lvpop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:20px}
 .lvcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;min-width:260px;max-width:360px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
-.lvname{font-size:20px;font-weight:600;color:var(--ink);text-align:center;margin-bottom:4px}.lvcard .sub{text-align:center}
+.lvsoon{font-size:11px;color:var(--mut);text-align:center;opacity:.8}.lvname{font-size:20px;font-weight:600;color:var(--ink);text-align:center;margin-bottom:4px}.lvcard .sub{text-align:center}
 .lvbig{font-size:28px;font-weight:700;color:var(--acc);text-align:center}.lvrow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;color:var(--ink)}.lvcard>.btn.pri{margin-top:6px}
 .spot .sx{font-style:normal;font-size:10px;margin-left:6px;opacity:.45;cursor:pointer;padding:2px}.spot .sx:hover{opacity:1}
 .spothint a{color:var(--mut)}.spothint{flex-basis:100%;text-align:center;font-size:12px;color:var(--mut);margin-top:2px}
@@ -1530,7 +1530,7 @@ const UNLOCK_SET={look:'look',accent:'accent',cols:'cols',party:'partyStyle',flo
 // shows one unlock at a time: Nice! moves on to the next one if you jumped more than one level
 function lvPopup(L,got){ document.getElementById('lvPop')?.remove(); const d=document.createElement('div'); d.id='lvPop'; d.className='lvpop'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Level up');
   let i=0; const show=()=>{ const u=got[i];
-    d.innerHTML=`<div class="lvcard"><div class="lvbig">Level ${u?u.lv:L}!</div>${u?`<div class="sub">You unlocked</div><div class="lvname">${esc(u.name)}</div><button class="btn" data-lvtry="1">Try it</button>`:'<div class="sub" style="text-align:center">Nothing new this time, keep going!</div>'}<button class="btn pri" data-lvok="1">${i<got.length-1?'Next':'Nice!'}</button></div>`;
+    d.innerHTML=`<div class="lvcard"><div class="lvbig">Level ${u?u.lv:L}!</div>${u?`<div class="sub">You unlocked</div><div class="lvname">${esc(u.name)}</div><button class="btn" data-lvtry="1">Try it</button>`:'<div class="sub" style="text-align:center">Nothing new this time, keep going!</div>'}<button class="btn pri" data-lvok="1">${i<got.length-1?'Next':'Nice!'}</button><div class="lvsoon">Level unlocks will soon be replaced with an earnable points system.</div></div>`;
     try{ celebrate(d.querySelector('.lvcard')); }catch(e){} };
   document.body.append(d); show();
   d.addEventListener('click',e=>{ const t=e.target.closest('[data-lvtry]'); if(t){ const u=got[i], k=UNLOCK_SET[u.kind]; if(k){ data.settings=data.settings||{}; data.settings[k]=u.v; applySettings(); backupOut(); t.textContent='On ✓'; t.disabled=true; } return; }
