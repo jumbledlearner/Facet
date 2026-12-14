@@ -1141,6 +1141,8 @@ const Cases = ((E,A) => {
   const GENS=["U","R U R' U R U2 R'","F R U R' U' F'","R U2 R' U' R U' R'","F R U R' U' R U R' U' F'"].map(a=>E.parse(a));
   const rawOri=cs=>{ const U=E.stickerAt(cs,[0,1,0],'U'); return [...LLE,...LLC].map(n=>n.split('').find(f=>E.stickerAt(cs,P(n),f)===U)).join(''); };
   let OLL=null, PLL=null;
+  // one standard alg for each official OLL, 1 to 57 in order. only used to work out the numbers, not as your algs
+  const OLL_STD=["R U2 R2 F R F' U2 R' F R F'", "F R U R' U' F' f R U R' U' f'", "f R U R' U' f' U' F R U R' U' F'", "f R U R' U' f' U F R U R' U' F'", "r' U2 R U R' U r", "r U2 R' U' R U' r'", "r U R' U R U2 r'", "l' U' L U' L' U2 l", "R U R' U' R' F R2 U R' U' F'", "R U R' U R' F R F' R U2 R'", "r U R' U R' F R F' R U2 r'", "M' R' U' R U' R' U2 R U' M", "F U R U' R2 F' R U R U' R'", "R' F R U R' F' R F U' F'", "l' U' l L' U' L U l' U l", "r U r' R U R' U' r U' r'", "R U R' U R' F R F' U2 R' F R F'", "r U R' U R U2 r2 U' R U' R' U2 r", "M U R U R' U' M' R' F R F'", "r U R' U' M2 U R U' R' U' M'", "R U2 R' U' R U R' U' R U' R'", "R U2 R2 U' R2 U' R2 U2 R", "R2 D' R U2 R' D R U2 R", "r U R' U' r' F R F'", "F' r U R' U' r' F R", "R U2 R' U' R U' R'", "R U R' U R U2 R'", "r U R' U' r' R U R U' R'", "R U R' U' R U' R' F' U' F R U R'", "F R' F R2 U' R' U' R U R' F2", "R' U' F U R U' R' F' R", "L U F' U' L' U L F L'", "R U R' U' R' F R F'", "R U R2 U' R' F R U R U' F'", "R U2 R2 F R F' R U2 R'", "L' U' L U' L' U L U L F' L' F", "F R' F' R U R U' R'", "R U R' U R U' R' U' R' F R F'", "L F' L' U' L U F U' L'", "R' F R U R' U' F' U R", "R U R' U R U2 R' F R U R' U' F'", "R' U' R U' R' U2 R F R U R' U' F'", "F' U' L' U L F", "F U R U' R' F'", "F R U R' U' F'", "R' U' R' F R F' U R", "R' U' R' F R F' R' F R F' U R", "F R U R' U' R U R' U' F'", "r U' r2 U r2 U r2 U' r", "r' U r2 U' r2 U' r2 U r'", "F U R U' R' U R U' R' F'", "R U R' U R U' B U' B' R'", "l' U2 L U L' U' L U L' U l", "r U2 R' U' R U R' U' R U' r'", "R' F R U R U' R2 F' R2 U' R' U R U R'", "r' U' r U' R' U R U' R' U R r' U r", "R U R' U' M' U R U' r'"];
   function buildOLL(){
     const seen=new Map(); const q=[E.solved()]; seen.set(rawOri(q[0]),q[0]);
     while(q.length){ const s=q.shift(); for(const g of GENS){ const t=E.clone(s); for(const m of g) E.apply(t,m); const k=rawOri(t); if(!seen.has(k)){ seen.set(k,t); q.push(t); } } }
@@ -1162,6 +1164,10 @@ const Cases = ((E,A) => {
     const order=['Corners only (OCLL)','All corners up','Dot','Line','L-shape'];
     out.sort((x,y)=>order.indexOf(x.group)-order.indexOf(y.group)||x.co-y.co||x.key.localeCompare(y.key));
     const cnt={}; for(const c of out){ cnt[c.group]=(cnt[c.group]||0)+1; if(c.group!=='Corners only (OCLL)') c.name=c.group+' '+cnt[c.group]+' · '+c.co+' corner'+(c.co===1?'':'s')+' up'; }
+    // official names: the standard OLL 1 to 57 numbering. works out which case each number is by running a standard alg for it backwards,
+    // so it doesn't matter what order FaceT found them in. ones with a proper name keep it, with the number after (Sune (OLL 27))
+    const num={}; OLL_STD.forEach((a,i)=>{ try{ const c=A.caseOfAlg(E.parse(A.expand(a))); if(c&&c.stage==='oll') num[c.key]=i+1; }catch(e){} });
+    for(const c of out){ const n=num[c.key]; if(!n) continue; c.old=c.name; c.num=n; c.name=/^(Dot|Line|L-shape|All corners up) \d/.test(c.name)?'OLL '+n:c.name.replace(' (OCLL)','')+' (OLL '+n+')'; }
     OLL=out; return out;
   }
   function buildPLL(){
@@ -2788,9 +2794,13 @@ function loadData(obj){ if(!obj||typeof obj!=='object'||!obj.algs||!Array.isArra
   data={v:1,algs:Object.assign({},data.algs,obj.algs),solves:obj.solves,settings:Object.assign({},data.settings,obj.settings||{}),sessions:obj.sessions,cur:obj.cur,cs:Object.assign({},data.cs,obj.cs||{}),xp:obj.xp||data.xp,algUse:obj.algUse||data.algUse,algCount:obj.algCount||data.algCount}; applySettings(); drawAlgs(); stats(); backupOut(); }
 $('bLoad').onclick=()=>{ const m=$('bMsg'); try{ loadData(JSON.parse($('bIn').value)); m.className='msgline ok'; m.textContent=`Loaded ${Object.keys(data.algs).length} algs and ${data.solves.length} solves.`; $('bIn').value=''; }catch(e){ m.className='msgline err'; m.textContent=e.message; } };
 // Start up: whatever's saved on this phone wins. On the very first run, grab the plugin's casespotter-data.json (repo root) if there is one.
+// OLLs got their official names (OLL 9 instead of L-shape 13 · 1 corner up), so move your alg counts and saved names over to the new ones
+function ollRename(){ const map={}; for(const c of Cases.oll()) if(c.old&&c.old!==c.name) map[c.old]=c.name; if(!Object.keys(map).length) return;
+  for(const sess of Object.values(data.algCount||{})) for(const [o,n] of Object.entries(map)) if(sess[o]){ if(sess[n]) sess[n].n+=sess[o].n; else sess[n]=sess[o]; delete sess[o]; }
+  for(const a of Object.values(data.algs||{})) if(a&&a.stage==='oll'&&map[a.name]) a.name=map[a.name]; }
 function initData(){
   let saved=null; try{ saved=JSON.parse(localStorage.getItem(STORE)||'null'); }catch(e){}
-  if(saved&&saved.algs&&Array.isArray(saved.solves)){ data={v:1,algs:saved.algs,solves:saved.solves,settings:saved.settings||{},sessions:saved.sessions,cur:saved.cur,cs:saved.cs||{},xp:saved.xp,algUse:saved.algUse,algCount:saved.algCount}; applySettings(); drawAlgs(); stats(); backupOut(); return; }
+  if(saved&&saved.algs&&Array.isArray(saved.solves)){ data={v:1,algs:saved.algs,solves:saved.solves,settings:saved.settings||{},sessions:saved.sessions,cur:saved.cur,cs:saved.cs||{},xp:saved.xp,algUse:saved.algUse,algCount:saved.algCount}; ollRename(); applySettings(); drawAlgs(); stats(); backupOut(); return; }
   fetch('../casespotter-data.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{ loadData(j);
     $('loadNote').textContent=`First run: imported ${Object.keys(data.algs).length} algs and ${data.solves.length} solves from your plugin's casespotter-data.json. From now on everything saves to this phone automatically.`; }).catch(()=>{});
 }
