@@ -453,6 +453,8 @@ body.htr-off #mvs{display:none}
 .gbar.near i{background:var(--amb)}.gbar.pb i{background:var(--grn)}.gpc{font:600 12px ui-monospace,monospace;color:var(--soft);min-width:34px}.gnear{font-size:12px;color:var(--amb);font-weight:700;white-space:nowrap}
 .pbpop .box{text-align:center}.pbpop .pbbig{font:800 34px system-ui;color:var(--acc);margin:4px 0}.pbpop .pbt{font:700 28px ui-monospace,monospace}.pbpop .acts{justify-content:center;margin-top:14px}
 .pbpop .box{animation:pbIn .5s cubic-bezier(.2,1.6,.4,1)}@keyframes pbIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.chips{display:none!important}   /* stage chips hidden for now, the ao line replaces them */
+.aoline{display:flex;gap:16px;font-size:14px;color:var(--soft);margin:4px 0 8px}.aoline b{font:700 15px ui-monospace,monospace;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -2489,7 +2491,7 @@ function live(){
   $('chips').innerHTML=STAGES.map(([,n],i)=>`<span class="chip ${i>=tgt?'off':i<lv?'ok':i===lv?'on':''}">${n}</span>`).join('');
   const st=Analysis.stageOf(bState);
   let h='';
-  if(lv>=tgt&&(!loose||lv>=7)) h=(phase==='solving'||phase==='done')?`<h2>${esc(MODENAME[modeKey()])} done</h2>`:'<h2>Cube solved</h2><div class="pair"><p>Hit New scramble to start.</p></div>';
+  if(lv>=tgt&&(!loose||lv>=7)) h=(phase==='solving'||phase==='done')?`<h2>${esc(MODENAME[modeKey()])} done</h2>`:'<h2>Cube solved</h2>';
   else if(st.stage==='cross') h=`<h2>Cross</h2><div class="pair"><p>${esc(st.detail)}</p></div>`;
   else if(st.stage==='f2l') h=`<h2>${esc(st.label)}</h2>`+st.pairs.map(p=>`<div class="pair" style="display:flex;gap:10px;align-items:center">${iso3d(bState,p.slot,58)}${Cases.svgPair(bState,p.slot)}<div>${sw(p.cols)} <strong>${esc(p.pair)}</strong> · ${esc(p.name)}<p>${esc(p.detail.join(' '))}</p></div></div>`).join('')+'<p class="note">The pictures show each pair turned to face the front.</p>';
   else if(st.stage==='oll'||st.stage==='pll'){ const kk=viewY(); let v=Engine.clone(bState); for(let i=0;i<(kk||0);i++) Engine.apply(v,{face:'y',q:1});
@@ -2955,6 +2957,7 @@ function stats(){
   $('savedWrap').hidden=!sv2.length;
   $('saved').innerHTML=sv2.map(([s,i])=>`<tr data-i="${i}"><td class="sub"><span class="kept">★</span> <b class="svn">${esc(s.name||'Saved')}</b> ${badgeHTML(s)}<br><span class="sub">${esc(s.d)}</span></td><td class="n">${fmt(eff(s))}${s.pen==='+2'?'+':''}</td></tr>`).join('');
   try{ window.drawInsights&&window.drawInsights(); }catch(e){ console.warn('insights',e); }
+  try{ window.drawAoLine&&window.drawAoLine(); }catch(e){}
   $('hist').innerHTML=idx.map(([s,i,n])=>`<tr data-i="${i}"><td>${n}</td><td class="sub">${s.keep?`<span class="kept" title="Saved">★</span> <b class="svn">${esc(s.name||'')}</b> `:''}${esc(s.d)} ${badgeHTML(s)}</td><td class="n">${fmt(eff(s))}${s.pen==='+2'?'+':''}</td><td class="n"><button class="x" data-del="${i}" aria-label="Delete solve">×</button></td></tr>`).join('')||'<tr><td colspan="4" class="sub">Nothing here yet.</td></tr>';
 }
 const fmtN=v=>v==null?'–':fmt(v);
@@ -3108,7 +3111,7 @@ function initData(){
 }
 
 // ========== modes ==========
-function setMode(m,...rest){ statMode=null; return setModeX(m,...rest); }
+function setMode(m,...rest){ statMode=null; const r=setModeX(m,...rest); try{ window.drawAoLine&&window.drawAoLine(); }catch(e){} return r; }   // ao line follows the mode you're in
 function setModeX(m){ if(m!==mode||m!=='drill') leaveVirtual(); mode=m; for(const b of $('modeSeg').children) b.setAttribute('aria-pressed',String(b.dataset.m===m));
   const nm=['cross','xcross','ecross','excross'].includes(m); $('nWrap').hidden=true; $('nSeg').hidden=!nm;   // move count buttons (the old dropdown stays hidden, it just holds the value) $('dWrap').hidden=m!=='drill'; for(const id of ['dOptWrap','dOrdWrap','dRepWrap','holdBtn']) $(id).hidden=m!=='drill';
   const opts=m==='cross'?['any',1,2,3,4,5,6,7]:m==='ecross'?[1,2,3,4,5,6,7]:[2,3,4,5,6,7];
@@ -3493,6 +3496,12 @@ $('howClose').onclick=howCloseFn;
 how.addEventListener('click',e=>{ if(e.target===how) howCloseFn(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!how.hidden) howCloseFn(); });
 window.facetMoreAct=a=>{ if(a==='fast') fastStart(); else if(a==='howto') howOpen(); };
+
+// ========== ao5 / ao12 under the timer, in place of the stage chips (Cross, F2L 1… PLL) ==========
+{ const al=mk('div',{class:'aoline',id:'aoLine'}); $('chips').after(al);
+  window.drawAoLine=()=>{ const list=data.solves.filter(s=>s.mode===modeKey()&&s.sess===data.cur), a5=aoN(list,5), a12=aoN(list,12);
+    al.innerHTML=`<span>ao5 <b>${fmtN(a5)}</b></span><span>ao12 <b>${fmtN(a12)}</b></span>`; };
+  drawAoLine(); }
 
 // ========== overall PB: beat your all time best for a mode (every session counts, so a fresh session can't farm it) ==========
 // the record lives in data.pbs and only ever goes down, so deleting solves can't farm it either. needs 5 earlier solves in that mode first
