@@ -2318,7 +2318,12 @@ function live(){
   if(loose&&sticky.dip>0&&lv<7) h+='<p class="note">You\'re mid-alg, so this is still the case you started from.</p>';
   if(smartOn()&&smartAtt&&smartAtt.memory&&!smartAtt.peek&&(phase==='ready'||phase==='solving')) h='<h2>From memory</h2><p class="note">No peeking. The case shows up again once you finish.</p>';
   $('now').innerHTML=(set('now')==='off'&&phase==='solving')?'<h2>Solving…</h2><p class="note">Best cross and the live case readout are off (Settings).</p>':h;
-  if(lv!==bLevel||phase!=='solving'||lv===5||lv===6){ const nh=(lv<tgt||loose)?hintsFor(bState,lv):''; if(nh===hintHTML||!htrBusy()){ bLevel=lv; if(nh!==hintHTML){ hintHTML=nh; $('hint').innerHTML=''; htrStart(); } } }   // busy = mid alg, so bLevel stays put and we try again next move
+  if(lv!==bLevel||phase!=='solving'||lv===5||lv===6){ const nh=(lv<tgt||loose)?hintsFor(bState,lv):'';
+    // same alg(s), only the "do U2 first" line changed (it changes as soon as you start the alg): keep the green tracking going, don't restart it.
+    // once you're into the alg, leave the line alone too
+    const algsOf=h=>(h.match(/data-alg="[^"]*"/g)||[]).join('|');
+    if(nh!==hintHTML&&nh&&algsOf(nh)===algsOf(hintHTML)){ bLevel=lv; if(!htr.some(T=>T&&T.k>0)){ hintHTML=nh; if($('hint').innerHTML){ $('hint').innerHTML=nh; htrShow(); } } }
+    else if(nh===hintHTML||!htrBusy()){ bLevel=lv; if(nh!==hintHTML){ hintHTML=nh; $('hint').innerHTML=''; htrStart(); } } }   // busy = mid alg, so bLevel stays put and we try again next move
   hintVis();
   if(phase==='solving'||phase==='done'){ const s=Engine.clone(startState); let from=0, mx=level(s);
     log.forEach((e,i)=>{ Engine.apply(s,e.m); const l=level(s); if(l>mx){ mx=l; from=i+1; } });
@@ -2493,13 +2498,15 @@ document.addEventListener('click',e=>{
 let lastCard=null;
 function lastDraw(){ const el=$('lastAlg'); if(!el) return; const c=lastCard; if(!c){ el.hidden=true; el.innerHTML=''; return; } el.hidden=false;
   if(c.swap) el.innerHTML=c.swap.done?`<span><b>${esc(c.swap.alg)}</b> is your alg for ${esc(c.swap.name)} now. Your old one's under it in Algs.</span>`
-    :`<span>${c.swap.had?`That's not your usual alg for <b>${esc(c.swap.name)}</b>. Want to switch?`:`No alg saved for <b>${esc(c.swap.name)}</b> yet. Use this one?`} <code>${esc(c.swap.alg)}</code></span><button class="btn pri" data-two="swapyes">Yes, use it</button><button class="btn" data-two="no">No</button><button class="btn" data-two="swapstop">Stop asking</button>`;
+    :`<span>${c.swap.had?SWAP_LINES[c.swap.line%SWAP_LINES.length](`<b>${esc(c.swap.name)}</b>`):`No alg saved for <b>${esc(c.swap.name)}</b> yet. Use this one?`} <code>${esc(c.swap.alg)}</code></span><button class="btn pri" data-two="swapyes">Yes, use it</button><button class="btn" data-two="no">No</button><button class="btn" data-two="swapstop">Stop asking</button>`;
   else if(c.two) el.innerHTML=`<span>2 looked ${c.two.map(x=>`<b>${esc(x.name)}</b>`).join(' and ')}. Practice ${c.two.length>1?'them':'it'}?</span>`+c.two.map((x,i)=>`<button class="btn pri" data-two="${i}">${esc(x.name)}</button>`).join('')+`<button class="btn" data-two="no">Not now</button><button class="btn" data-two="stop">Stop asking</button>`;
   else el.innerHTML=`<span>Last alg: <b>${esc(c.name)}</b></span>${c.alg?`<button class="btn" data-two="last">Practice this</button>`:''}`; }
 // you did an OLL or PLL with an alg that isn't your saved one: offer to make it your default (Yes / No / Stop asking)
 function swapOffer(e){ if(e.kind==='trig'||e.mine||!e.ck||set('swap')==='off') return; const mine=data.algs[e.ck], alg=algNorm(e.alg); if(!alg) return;
   if(mine&&algNorm(mine.alg)===alg) return;
-  lastCard={swap:{key:e.ck,name:e.name,alg,had:!!mine}}; lastDraw(); }
+  lastCard={swap:{key:e.ck,name:e.name,alg,had:!!mine,line:Math.random()*SWAP_LINES.length|0}}; lastDraw(); }
+// the different ways it asks. n is the case name. add your own!
+const SWAP_LINES=[n=>`That's not your usual alg for ${n}. Want to switch?`, n=>`Ooh, a new ${n} alg! Make it your main?`, n=>`Cheating on your usual ${n} alg? Make it official?`, n=>`Using a different alg for ${n}. Switch to this one?`];
 function lastSet(name){ const a=pracFind(name); lastCard={name,alg:a?a.alg:null,pn:a?a.name:name}; lastDraw(); }
 function lastTwo(rows){ if(set('two')!=='on') return; const two=[];
   for(const r of rows||[]) if(r.two){ const ak=algKeyFor(r.key), a=ak&&data.algs[ak]; if(a) two.push({name:r.name,alg:a.alg}); }
