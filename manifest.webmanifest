@@ -1,6 +1,6 @@
 {
-  "name": "Facet",
-  "short_name": "Facet",
+  "name": "FaceT",
+  "short_name": "FaceT",
   "description": "Smart cube trainer: live case recognition, alg drills with spaced recall checks, trainers and stats.",
   "id": "./",
   "start_url": "./",

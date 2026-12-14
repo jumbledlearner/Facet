@@ -1,4 +1,4 @@
-# Facet
+# FaceT
 
 A smart cube trainer for Chrome on Android and PC. It connects to smart cubes over Bluetooth (tested with GAN cubes) for live case spotting, alg hints, stats, solve replays and training.
 
