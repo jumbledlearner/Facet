@@ -1,6 +1,8 @@
 # Facet patch notes
 
-
+## (14 Dec 2026)
+- Test branch has been added, so there will be less updates here, patches will come through when features are more solidified rather than whenever I have added, removed, added again, or changed something
+- 
 ## 1.14 (13 Dec 2026)
 - Added smart training with four stages for each case: Show, Learn, Drill and Check.
   - This is based on a formula which is  effective for flashcard apps   it's an attempt at making it work for cube algs so its in beta for now, and the numbers might feel a bit off, further testing needed
