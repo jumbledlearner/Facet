@@ -335,7 +335,8 @@ body[data-accent=green]{--acc:#6CC08A;--blue:#3E8E5C}
 .xpcard .meta{font-size:13px;color:var(--soft)}
 select option:disabled{color:#888}
 </style>
-<style>#sessQuick{font:inherit;font-size:13px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);max-width:130px}
+<style>.nseg{display:inline-flex;align-items:center}.nseg .nlab{font-size:13px;color:var(--mut);padding:0 8px}.nseg[hidden]{display:none}
+#sessQuick{font:inherit;font-size:13px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);max-width:130px}
 #xMode{font:inherit;font-size:13px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}#xMode.on{background:var(--acc);color:#fff;border-color:transparent}
 #stMode{font:inherit;font-weight:600;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:2px 6px;margin-left:2px}</style>
 <style>.histh{margin:0 0 6px;font-size:15px;font-weight:600}.histh .sub{font-weight:400}#hist tr[data-i]{cursor:pointer}</style>
@@ -461,8 +462,9 @@ body.htr-off #mvs{display:none}
     <div class="seg" role="group" aria-label="Mode" id="modeSeg">
       <button data-m="full" aria-pressed="true">Full solve</button><button data-m="cross" aria-pressed="false">Cross</button><button data-m="xcross" aria-pressed="false">XCross</button><button data-m="f2l" aria-pressed="false">F2L</button><button data-m="drill" aria-pressed="false">Case drill</button>
     </div>
-    <select id="xMode" class="xmode" aria-label="More practice scrambles"><option value="">More…</option><option value="ll">Last layer</option><option value="lsll">Last slot + LL</option><option value="ru">RU gen</option><option value="lu">LU gen</option><option value="ruf">RUF gen</option><option value="mu">MU gen</option><optgroup label="Patterns"><option value="pat:checker">Checkerboard</option><option value="pat:cubeincube">Cube in a cube</option><option value="pat:cube3">Cube in a cube in a cube</option><option value="pat:superflip">Superflip</option><option value="pat:sixspots">Six spots</option><option value="pat:tetris">Tetris</option><option value="pat:python">Python</option><option value="pat:wire">Wire</option></optgroup></select>
+    <select id="xMode" class="xmode" aria-label="More practice scrambles"><option value="">More…</option><option value="ecross">Easy cross</option><option value="excross">Easy xcross</option><option value="ll">Last layer</option><option value="lsll">Last slot + LL</option><option value="ru">RU gen</option><option value="lu">LU gen</option><option value="ruf">RUF gen</option><option value="mu">MU gen</option><optgroup label="Patterns"><option value="pat:checker">Checkerboard</option><option value="pat:cubeincube">Cube in a cube</option><option value="pat:cube3">Cube in a cube in a cube</option><option value="pat:superflip">Superflip</option><option value="pat:sixspots">Six spots</option><option value="pat:tetris">Tetris</option><option value="pat:python">Python</option><option value="pat:wire">Wire</option></optgroup></select>
     <label id="nWrap" hidden>Moves <select id="nSel"></select></label>
+    <div id="nSeg" class="seg nseg" role="group" aria-label="How many moves" hidden></div>
     <label id="dWrap" hidden>Drill <select id="dSel"><option value="f2l">My F2L algs</option><option value="oll">My OLL algs</option><option value="pll">My PLL algs</option></select></label>
     <label id="dOptWrap" hidden>Setup <span class="seg" role="group" aria-label="Case setup" id="setupSeg"><button data-u="scr" aria-pressed="true">Scramble</button><button data-u="virt" aria-pressed="false" title="The case appears on the on-screen cube; your cube is just the controller, whatever state it is in">Virtual cube</button></span></label>
     <label id="dOrdWrap" hidden>Order <select id="sOrder"><option value="smart">Smart: Show → Learn → Drill → Check</option><option value="weak">Least known first</option><option value="rand">Random</option></select></label>
@@ -1323,9 +1325,9 @@ let cube=Engine.solved(scheme());
 let mode='full', nMoves=4, drill='f2l', hintMode='now';
 let phase='idle', scramble=[], scrStates=[], scrHalf=[], scrIdx=0, offStack=[], halfAt=-1;
 let inspStart=0, t0=0, log=[], startState=null, stageT=0, curScr='';
-const TARGET={full:7,pattern:7,ll:7,lsll:7,ru:7,lu:7,ruf:7,mu:7,cross:1,xcross:2,f2l:5,'drill-f2l':5,'drill-oll':6,'drill-pll':7};
+const TARGET={full:7,pattern:7,ecross:7,excross:7,ll:7,lsll:7,ru:7,lu:7,ruf:7,mu:7,cross:1,xcross:2,f2l:5,'drill-f2l':5,'drill-oll':6,'drill-pll':7};
 const modeKey=()=>mode==='drill'?'drill-'+drill:mode;
-const MODENAME={full:'Full solve',cross:'Cross',xcross:'XCross',f2l:'F2L',ll:'Last layer',lsll:'Last slot + LL',pattern:'Patterns',ru:'RU gen',lu:'LU gen',ruf:'RUF gen',mu:'MU gen','drill-f2l':'F2L drill','drill-oll':'OLL drill','drill-pll':'PLL drill'};
+const MODENAME={full:'Full solve',cross:'Cross',xcross:'XCross',f2l:'F2L',ll:'Last layer',lsll:'Last slot + LL',pattern:'Patterns',ecross:'Easy cross solve',excross:'Easy xcross solve',ru:'RU gen',lu:'LU gen',ruf:'RUF gen',mu:'MU gen','drill-f2l':'F2L drill','drill-oll':'OLL drill','drill-pll':'PLL drill'};
 
 // ========== data (algs + solves) ==========
 let data={v:1,algs:{},solves:[],settings:{}};
@@ -2034,6 +2036,9 @@ function genTarget(){
   if(k==='xcross'){ const T=xcrossTarget(+nMoves); return T?{T, note:`XCross (cross + front-right pair) in exactly ${nMoves} moves.`}:{}; }
   // special practice scrambles. ll = F2L done, just OLL and PLL. lsll = one pair (front right) left, then the last layer.
   // the gens = a random position you can solve with only those moves (hold it yellow on top, green in front). 25 moves is plenty to mix it up
+  // easy cross / easy xcross: a full solve, but the cross (or cross + front right pair) only takes the number of moves you picked
+  if(k==='ecross'){ const T=crossTarget(+nMoves); return T?{T, note:`Full solve. The cross is ${nMoves} move${nMoves==1?'':'s'}.`}:{}; }
+  if(k==='excross'){ const T=xcrossTarget(+nMoves); return T?{T, note:`Full solve. There's an xcross (cross + front right pair) in ${nMoves} moves.`}:{}; }
   if(k==='ll') return {T:R([4,5,6,7],[4,5,6,7,8,9,10,11]), note:'Last layer only: F2L is done, just OLL and PLL.'};
   if(k==='lsll') return {T:R([5,6,7],[4,5,6,7,9,10,11]), note:'Last slot + last layer: the front right pair, then OLL and PLL.'};
   // patterns: the scramble makes the pattern. from solved it's the pattern's own moves, otherwise a scramble that lands on it
@@ -2768,7 +2773,7 @@ function stats(){
   { const counts={}; for(const x of data.solves) if(x.sess===data.cur) counts[x.mode]=(counts[x.mode]||0)+1;   // pick which mode's stats to look at
     const sel=document.createElement('select'); sel.id='stMode'; sel.setAttribute('aria-label','Which mode to show');
     const opt=k=>`<option value="${k}"${k===mk?' selected':''}>${esc(MODENAME[k])}${counts[k]?` (${counts[k]})`:''}</option>`, grp=(l,ks)=>`<optgroup label="${l}">${ks.map(opt).join('')}</optgroup>`;
-    sel.innerHTML=opt('full')+grp('Training',['cross','xcross','f2l','ll','lsll','ru','lu','ruf','mu'])+grp('Drills',['drill-f2l','drill-oll','drill-pll']);   // training and practice scrambles kept apart from your main times
+    sel.innerHTML=opt('full')+grp('Training',['cross','xcross','f2l','ecross','excross','ll','lsll','ru','lu','ruf','mu'])+grp('Drills',['drill-f2l','drill-oll','drill-pll']);   // training and practice scrambles kept apart from your main times
     sel.addEventListener('change',()=>{ statMode=sel.value; stats(); }); $('stTitle').append(sel); }
   const ts=list.map(eff), ok=ts.filter(t=>t!==Infinity);
   const kp=[['Solves',list.length],['Best',ok.length?fmt(Math.min(...ok)):'–'],['Mean',ok.length?fmt(ok.reduce((a,b)=>a+b,0)/ok.length):'–'],
@@ -2941,17 +2946,19 @@ function initData(){
 // ========== modes ==========
 function setMode(m,...rest){ statMode=null; return setModeX(m,...rest); }
 function setModeX(m){ if(m!==mode||m!=='drill') leaveVirtual(); mode=m; for(const b of $('modeSeg').children) b.setAttribute('aria-pressed',String(b.dataset.m===m));
-  $('nWrap').hidden=!(m==='cross'||m==='xcross'); $('dWrap').hidden=m!=='drill'; for(const id of ['dOptWrap','dOrdWrap','dRepWrap','holdBtn']) $(id).hidden=m!=='drill';
-  const opts=m==='cross'?['any',1,2,3,4,5,6,7]:[2,3,4,5,6,7];
+  const nm=['cross','xcross','ecross','excross'].includes(m); $('nWrap').hidden=true; $('nSeg').hidden=!nm;   // move count buttons (the old dropdown stays hidden, it just holds the value) $('dWrap').hidden=m!=='drill'; for(const id of ['dOptWrap','dOrdWrap','dRepWrap','holdBtn']) $(id).hidden=m!=='drill';
+  const opts=m==='cross'?['any',1,2,3,4,5,6,7]:m==='ecross'?[1,2,3,4,5,6,7]:[2,3,4,5,6,7];
   $('nSel').innerHTML=opts.map(o=>`<option value="${o}">${o==='any'?'Any (random)':o}</option>`).join('');
-  if(!opts.map(String).includes(String(nMoves))) nMoves=m==='cross'?4:4; $('nSel').value=String(nMoves);
-  const xm=$('xMode'); if(xm){ xm.value=m==='pattern'?'pat:'+patSel:['ll','lsll','ru','lu','ruf','mu'].includes(m)?m:''; xm.classList.toggle('on',!!xm.value); }
+  if(!opts.map(String).includes(String(nMoves))) nMoves=m==='cross'?4:4; $('nSel').value=String(nMoves); drawNSeg();
+  const xm=$('xMode'); if(xm){ xm.value=m==='pattern'?'pat:'+patSel:['ecross','excross','ll','lsll','ru','lu','ruf','mu'].includes(m)?m:''; xm.classList.toggle('on',!!xm.value); }
   phase='idle'; scramble=[]; showScr('<span class="msg">Hit New scramble to start.</span>'); setTimer(0,''); live(); stats(); }
 // the More… menu: practice scrambles (last layer, last slot, move gens). same as picking a mode, scramble's ready straight away
 $('xMode').addEventListener('change',e=>{ let v=e.target.value; if(!v) return setMode('full'); if(v.startsWith('pat:')){ patSel=v.slice(4); v='pattern'; } setMode(v); try{ lastSolve=v; }catch(_){} try{ startScramble(false); }catch(_){} });
 // picking a mode gets a scramble ready straight away, so you never need New scramble unless you want a different one
 $('modeSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; setMode(b.dataset.m); if(b.dataset.m!=='drill') try{ startScramble(false); }catch(e){} });
-$('nSel').onchange=()=>{ nMoves=$('nSel').value; if(phase==='scrambling'&&scrIdx===0) try{ startScramble(false); }catch(e){} };   // changed the move count before starting? fresh scramble to match
+function drawNSeg(){ const el=$('nSeg'); if(!el) return; el.innerHTML='<span class="nlab">Moves</span>'+[...$('nSel').options].map(o=>`<button data-n="${o.value}" aria-pressed="${String(nMoves)===o.value}">${o.value==='any'?'Any':o.value}</button>`).join(''); }
+$('nSeg').addEventListener('click',e=>{ const b=e.target.closest('button[data-n]'); if(!b) return; $('nSel').value=b.dataset.n; $('nSel').onchange(); drawNSeg(); });
+$('nSel').onchange=()=>{ nMoves=$('nSel').value; drawNSeg(); if(phase==='scrambling'&&scrIdx===0) try{ startScramble(false); }catch(e){} };   // changed the move count before starting? fresh scramble to match
 $('dSel').onchange=()=>{ drill=$('dSel').value; drillCur=null; stats(); live(); };
 function drawSetupSeg(){ for(const b of $('setupSeg').children) b.setAttribute('aria-pressed',String(b.dataset.u===setupMode())); $('holdBtn').setAttribute('aria-pressed',String(set('hold')==='on')); }
 $('setupSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; data.settings=data.settings||{}; data.settings.setup=b.dataset.u; drawSetupSeg(); backupOut();
