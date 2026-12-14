@@ -1,8 +1,8 @@
 {
-  "name": "FaceT Test",
-  "short_name": "FaceT Test",
-  "description": "Test copy of FaceT: new stuff gets tried here before it goes in the real app.",
-  "id": "./",
+  "name": "FaceTest",
+  "short_name": "FaceTest",
+  "description": "FaceTest: the test copy of FaceT, where new stuff gets tried before it goes in the real app.",
+  "id": "facetest",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
