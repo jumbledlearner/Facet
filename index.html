@@ -391,6 +391,7 @@ body.htr-off #mvs{display:none}
 .recogIn{font:inherit;font-size:14px;flex:1 1 200px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.cc-recog{grid-column:1/-1}
 .lvpop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:20px}
 .lvcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;min-width:260px;max-width:360px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.lvname{font-size:20px;font-weight:600;color:var(--ink);text-align:center;margin-bottom:4px}.lvcard .sub{text-align:center}
 .lvbig{font-size:28px;font-weight:700;color:var(--acc);text-align:center}.lvrow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;color:var(--ink)}.lvcard>.btn.pri{margin-top:6px}
 .spot .sx{font-style:normal;font-size:10px;margin-left:6px;opacity:.45;cursor:pointer;padding:2px}.spot .sx:hover{opacity:1}
 .spothint a{color:var(--mut)}.spothint{flex-basis:100%;text-align:center;font-size:12px;color:var(--mut);margin-top:2px}
@@ -1487,18 +1488,30 @@ function quip(){ let i; do{ i=Math.floor(Math.random()*QUIPS.length); }while(QUI
 // You earn XP for solves, clean training goes and practising on a streak of days. Levels unlock cube looks,
 // sticker colors, celebrations and app colors. Everything starts locked apart from the originals.
 // To add a new unlock: add a line to UNLOCKS with the level, the kind and the value, and make sure the option exists.
+// one unlock per level, a few quick ones to start then every 2 levels. reorder or change the levels to taste
 const UNLOCKS=[
-  {lv:2,kind:'look',v:'carbon',name:'Carbon cube'},      {lv:3,kind:'accent',v:'teal',name:'Teal app color'},
-  {lv:4,kind:'cols',v:'bright',name:'Bright stickers'},   {lv:5,kind:'party',v:'stars',name:'Stars celebration'},
-  {lv:6,kind:'look',v:'neon',name:'Neon cube'},           {lv:7,kind:'accent',v:'amber',name:'Amber app color'},
-  {lv:8,kind:'cols',v:'pastel',name:'Pastel stickers'},   {lv:9,kind:'party',v:'ring',name:'Ring celebration'},
-  {lv:10,kind:'look',v:'flat',name:'Flat cube'},          {lv:11,kind:'accent',v:'rose',name:'Rose app color'},
-  {lv:12,kind:'cols',v:'neon',name:'Neon stickers'},      {lv:13,kind:'party',v:'burst',name:'Big burst celebration'},
-  {lv:14,kind:'accent',v:'blue',name:'Blue app color'},  {lv:15,kind:'look',v:'glass',name:'Glass cube'},
-  {lv:16,kind:'cols',v:'muted',name:'Muted stickers'},    {lv:18,kind:'accent',v:'green',name:'Green app color'},
-  {lv:4,kind:'float',v:'squash',name:'Jelly alg pop ups'}, {lv:6,kind:'float',v:'burst',name:'Big pop alg pop ups'},
-  {lv:3,kind:'float',v:'bubble',name:'Bubble alg pop ups'}, {lv:5,kind:'float',v:'sparkle',name:'Sparkle alg pop ups'},
-  {lv:8,kind:'float',v:'firework',name:'Firework alg pop ups'}, {lv:12,kind:'float',v:'rainbow',name:'Rainbow alg pop ups'},
+  {lv:2,kind:'look',v:'carbon',name:'Carbon cube'},
+  {lv:3,kind:'float',v:'bubble',name:'Bubble alg pop ups'},
+  {lv:4,kind:'accent',v:'teal',name:'Teal app color'},
+  {lv:6,kind:'cols',v:'bright',name:'Bright stickers'},
+  {lv:8,kind:'party',v:'stars',name:'Stars celebration'},
+  {lv:10,kind:'float',v:'squash',name:'Jelly alg pop ups'},
+  {lv:12,kind:'look',v:'neon',name:'Neon cube'},
+  {lv:14,kind:'accent',v:'amber',name:'Amber app color'},
+  {lv:16,kind:'cols',v:'pastel',name:'Pastel stickers'},
+  {lv:18,kind:'float',v:'sparkle',name:'Sparkle alg pop ups'},
+  {lv:20,kind:'party',v:'ring',name:'Ring celebration'},
+  {lv:22,kind:'look',v:'flat',name:'Flat cube'},
+  {lv:24,kind:'accent',v:'rose',name:'Rose app color'},
+  {lv:26,kind:'float',v:'burst',name:'Big pop alg pop ups'},
+  {lv:28,kind:'cols',v:'neon',name:'Neon stickers'},
+  {lv:30,kind:'party',v:'burst',name:'Big burst celebration'},
+  {lv:32,kind:'accent',v:'blue',name:'Blue app color'},
+  {lv:34,kind:'float',v:'firework',name:'Firework alg pop ups'},
+  {lv:36,kind:'look',v:'glass',name:'Glass cube'},
+  {lv:38,kind:'cols',v:'muted',name:'Muted stickers'},
+  {lv:40,kind:'float',v:'rainbow',name:'Rainbow alg pop ups'},
+  {lv:42,kind:'accent',v:'green',name:'Green app color'}
 ];
 const xpNeed=L=>50*L*(L-1);                       // total XP to reach level L: 0, 100, 300, 600, 1000… gets slower each level, numbers made up
 function xpData(){ return data.xp||(data.xp={total:0,streak:0,day:''}); }
@@ -1514,11 +1527,14 @@ function addXP(n){ const x=xpData(), before=levelOf(x.total); let bonus=0;
   drawXP(); return bonus; }
 // the level up card: what you just unlocked, each with a Try it button that switches it on straight away
 const UNLOCK_SET={look:'look',accent:'accent',cols:'cols',party:'partyStyle',float:'floatStyle'};
+// shows one unlock at a time: Nice! moves on to the next one if you jumped more than one level
 function lvPopup(L,got){ document.getElementById('lvPop')?.remove(); const d=document.createElement('div'); d.id='lvPop'; d.className='lvpop'; d.setAttribute('role','dialog'); d.setAttribute('aria-label','Level up');
-  d.innerHTML=`<div class="lvcard"><div class="lvbig">Level ${L}!</div>${got.length?`<div class="sub">You unlocked:</div>${got.map((u,i)=>`<div class="lvrow"><span>${esc(u.name)}</span><button class="btn sm" data-lvtry="${i}">Try it</button></div>`).join('')}`:'<div class="sub">Nothing new this time, keep going!</div>'}<button class="btn pri" data-lvok="1">Nice!</button></div>`;
-  document.body.append(d); try{ celebrate(d.querySelector('.lvcard')); }catch(e){}
-  d.addEventListener('click',e=>{ const t=e.target.closest('[data-lvtry]'); if(t){ const u=got[+t.dataset.lvtry], k=UNLOCK_SET[u.kind]; if(k){ data.settings=data.settings||{}; data.settings[k]=u.v; applySettings(); backupOut(); t.textContent='On ✓'; t.disabled=true; } return; }
-    if(e.target.closest('[data-lvok]')||e.target===d) d.remove(); }); }
+  let i=0; const show=()=>{ const u=got[i];
+    d.innerHTML=`<div class="lvcard"><div class="lvbig">Level ${u?u.lv:L}!</div>${u?`<div class="sub">You unlocked</div><div class="lvname">${esc(u.name)}</div><button class="btn" data-lvtry="1">Try it</button>`:'<div class="sub" style="text-align:center">Nothing new this time, keep going!</div>'}<button class="btn pri" data-lvok="1">${i<got.length-1?'Next':'Nice!'}</button></div>`;
+    try{ celebrate(d.querySelector('.lvcard')); }catch(e){} };
+  document.body.append(d); show();
+  d.addEventListener('click',e=>{ const t=e.target.closest('[data-lvtry]'); if(t){ const u=got[i], k=UNLOCK_SET[u.kind]; if(k){ data.settings=data.settings||{}; data.settings[k]=u.v; applySettings(); backupOut(); t.textContent='On ✓'; t.disabled=true; } return; }
+    if(e.target.closest('[data-lvok]')){ if(++i<got.length) show(); else d.remove(); return; } if(e.target===d) d.remove(); }); }
 function solveXP(t){ const mine=data.solves.filter(x=>x.mode===modeKey()&&x.pen!=='DNF').slice(-13,-1).map(x=>x.t);
   const avg=mine.length>=5?mine.reduce((a,b)=>a+b,0)/mine.length:null;
   return 10+(avg&&t<avg?5:0); }                      // 10 per solve, 5 more if it's quicker than your recent average
