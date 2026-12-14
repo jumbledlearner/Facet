@@ -395,9 +395,9 @@ body.htr-off #mvs{display:none}
 .cc .more{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--panel2)}.cc .more .alt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cc .more code{font-size:14px}.cc .more>.sub{font-size:12px}
 /* the secret + next to the funny lines: opens the form to suggest your own. faint on purpose, it's a little reward for spotting it */
 .statusrow{display:flex;align-items:baseline;gap:8px}#quipAdd{color:var(--mut);opacity:.28;text-decoration:none;font-size:15px;font-weight:600;padding:0 4px;transition:opacity .2s}#quipAdd:hover,#quipAdd:focus-visible{opacity:.9}#quipAdd[hidden]{display:none}
-.tgrp{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:top;margin-bottom:4px}.tgm{white-space:nowrap}
-.tgl{position:relative;display:block;margin-top:3px;height:16px;border-radius:5px;background:rgba(242,160,196,.55);overflow:hidden;text-align:center;line-height:16px}
-.tgl i{position:absolute;left:0;top:0;bottom:0;background:#e86aa3;transition:width .15s}.tgl em{position:relative;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:#1b1820;font-family:system-ui,sans-serif}
+.tgrp{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:top;line-height:1.15}.tgm{white-space:nowrap}
+.tgl{position:relative;display:block;margin-top:1px;height:12px;border-radius:4px;background:rgba(242,160,196,.55);overflow:hidden;text-align:center;line-height:12px}
+.tgl i{position:absolute;left:0;top:0;bottom:0;background:#e86aa3;transition:width .15s}.tgl em{position:relative;font-style:normal;font-size:9px;font-weight:700;letter-spacing:.02em;color:#1b1820;font-family:system-ui,sans-serif}
 .trigl{font-size:13px;color:var(--soft);margin:2px 0 4px}.trigl b{color:#e98fb9;font-weight:600}.trigl .tl-m{color:var(--ink)}.trigl .tl-d{color:var(--mut)}
 .recog{margin-top:6px;font-size:13px;color:var(--ink);display:flex;gap:6px;flex-wrap:wrap;align-items:center}.recog a{color:var(--mut);font-size:12px}
 .recogIn{font:inherit;font-size:14px;flex:1 1 200px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.cc-recog{grid-column:1/-1}
@@ -450,6 +450,7 @@ body.htr-off #mvs{display:none}
       <label><span>"After pause" hint delay</span><select id="sDelay"><option value="1000">1 second</option><option value="1500">1.5 seconds</option><option value="2000">2 seconds</option><option value="3000">3 seconds</option></select></label>
       <label><span>Best cross and live case readout</span><select id="sNow"><option value="on">Show</option><option value="off">Hide (case still shows after the solve)</option></select></label>
       <label><span>Perfect cross counts</span><select id="sPerf"><option value="mine">Your cross color only</option><option value="any">Best cross on any color</option></select></label>
+      <label><span>Trigger boxes under algs</span><select id="sTrig"><option value="on">Show (sexy, sledgehammer…)</option><option value="off">Hide, keep it compact</option></select></label>
       <label><span>Calibrate gyro when the cube connects</span><select id="sConnCal"><option value="on">On (hold it white on top, green in front)</option><option value="off">Off: use the last calibration</option></select></label>
       <label><span>Ask when you use a different alg</span><select id="sSwap"><option value="on">On: offer to make it your default</option><option value="off">Off</option></select></label>
       <label><span>Spot 2 look OLL and PLL</span><select id="sTwo"><option value="on">On: offer the 1 look alg after</option><option value="off">Off</option></select></label>
@@ -1341,7 +1342,7 @@ const MODENAME={full:'Full solve',cross:'Cross',xcross:'XCross',f2l:'F2L',ll:'La
 
 // ========== data (algs + solves) ==========
 let data={v:1,algs:{},solves:[],settings:{}};
-const DEFSET={setup:'virt',order:'smart',reps:'3',speed:'std',hold:'off',timer:'on',auto:'on',anim:'on',tshow:'on',look:'toon',insp:'off',delay:'1500',now:'on',pics:'on',cube:'on',len:'rs',wake:'on',perf:'mine',two:'on',swap:'on',conncal:'on',ollnames:'names'};
+const DEFSET={setup:'virt',order:'smart',reps:'3',speed:'std',hold:'off',timer:'on',auto:'on',anim:'on',tshow:'on',look:'toon',insp:'off',delay:'1500',now:'on',pics:'on',cube:'on',len:'rs',wake:'on',perf:'mine',two:'on',swap:'on',conncal:'on',trig:'on',ollnames:'names'};
 const set=k=>(data.settings&&data.settings[k]!=null)?data.settings[k]:DEFSET[k];
 const DEFAULT_ALGS=[...CA_ALGS.f2l,...CA_ALGS.oll,...CA_ALGS.pll];
 function addAlg(text,def){
@@ -1822,7 +1823,7 @@ function tkHTML(T){ if(T.off) return trigWrap(T.toks.map(t=>esc(t.label)),T.toks
   return auf+trigWrap(html,T.toks.map(t=>t.label),done); }
 // triggers in an alg get a little pink box under their moves with the name in it (sexy, sledgehammer…), filling up as you do them
 function trigGroups(labels){ const out=[]; let i=0; while(i<labels.length){ const t=TRIG_NOTES.find(([,q])=>q.every((x,j)=>labels[i+j]===x)); if(t){ out.push({start:i,len:t[1].length,name:t[0]}); i+=t[1].length; } else i++; } return out; }
-function trigWrap(html,labels,done){ const G=trigGroups(labels); if(!G.length) return html.join(' '); const out=[]; let i=0;
+function trigWrap(html,labels,done){ if(set('trig')==='off') return html.join(' '); const G=trigGroups(labels); if(!G.length) return html.join(' '); const out=[]; let i=0;
   for(const g of G){ while(i<g.start) out.push(html[i++]); const n=done?done.slice(g.start,g.start+g.len).filter(Boolean).length:0;
     out.push(`<span class="tgrp"><span class="tgm">${html.slice(g.start,g.start+g.len).join(' ')}</span><span class="tgl"><i style="width:${Math.round(n/g.len*100)}%"></i><em>${esc(g.name)}</em></span></span>`); i=g.start+g.len; }
   while(i<html.length) out.push(html[i++]); return out.join(' '); }
@@ -3042,11 +3043,11 @@ $('timerSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); 
   else if(b.dataset.t==='on'&&phase==='idle') setStatus(quip()); });
 
 // ========== settings ==========
-const SETIDS={order:'sOrder',reps:'sReps',speed:'sSpeed',auto:'sAuto',anim:'sAnim',tshow:'sTshow',look:'sLook',insp:'sInsp',delay:'sDelay',now:'sNow',perf:'sPerf',two:'sTwo',swap:'sSwap',conncal:'sConnCal',pics:'sPics',cube:'sCube',len:'sLen',wake:'sWake'};
+const SETIDS={order:'sOrder',reps:'sReps',speed:'sSpeed',auto:'sAuto',anim:'sAnim',tshow:'sTshow',look:'sLook',insp:'sInsp',delay:'sDelay',now:'sNow',perf:'sPerf',two:'sTwo',swap:'sSwap',conncal:'sConnCal',trig:'sTrig',pics:'sPics',cube:'sCube',len:'sLen',wake:'sWake'};
 function applySettings(){ drawTimerSeg(); drawSetupSeg(); for(const [k,id] of Object.entries(SETIDS)) $(id).value=set(k);
   document.body.classList.toggle('nopics',set('pics')==='off'); document.body.classList.toggle('nocube',set('cube')==='off');
   $('hPause').textContent='After '+(+set('delay')/1000)+'s'; cubeEl.classList.toggle('toon',set('look')==='toon'); lookClass(cubeEl); try{ drawXP(); refreshLocks(); applyLooks(); showGyro(); }catch(e){} if(typeof wakeSync==='function') wakeSync(); }
-for(const [k,id] of Object.entries(SETIDS)) $(id).addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings[k]=$(id).value; applySettings(); backupOut(); if(k==='order'){ drillCur=null; drawSmart(); } if(k==='reps'||k==='speed'){ if(!editKey) drawAlgs(); stats(); } if(k==='insp'&&phase==='ready') toReady(); if(k==='ollnames'){ ollRename(); spotLib=null; spotPrev={}; drawAlgs(); stats(); live(); /* switched OLL names: move counts over and redraw */ } });
+for(const [k,id] of Object.entries(SETIDS)) $(id).addEventListener('change',()=>{ data.settings=data.settings||{}; data.settings[k]=$(id).value; applySettings(); backupOut(); if(k==='order'){ drillCur=null; drawSmart(); } if(k==='reps'||k==='speed'){ if(!editKey) drawAlgs(); stats(); } if(k==='insp'&&phase==='ready') toReady(); if(k==='trig'){ hintHTML=''; bLevel=-1; try{ live(); pracDraw(); }catch(_){} } if(k==='ollnames'){ ollRename(); spotLib=null; spotPrev={}; drawAlgs(); stats(); live(); /* switched OLL names: move counts over and redraw */ } });
 $('setBtn').onclick=()=>{ const p=$('setPanel'); p.hidden=!p.hidden; $('setBtn').setAttribute('aria-expanded',String(!p.hidden)); };
 
 // ========== events ==========
