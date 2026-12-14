@@ -1,6 +1,6 @@
 // FaceT's service worker. This is what lets the app open and work offline.
 // Bump VERSION whenever the app files change so phones grab the new copy.
-const VERSION = 'cs-v56';
+const VERSION = 'cs-v57';
 const SHELL = ['./', 'index.html', 'app-shim.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'maskable-512.png'];
 const CDN = ['https://esm.sh/'];   // the Bluetooth library and its dependencies (versioned, so cache first is safe)
@@ -18,6 +18,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.pathname.endsWith('casespotter-data.json')) return;          // first run import: always from the network
+  if (url.pathname.endsWith('CHANGELOG.md')) return;                   // patch notes pop up: always the latest from the network
 
   if (CDN.some(p => req.url.startsWith(p))) {                           // library: cache first
     e.respondWith(caches.open(VERSION).then(async c => {
