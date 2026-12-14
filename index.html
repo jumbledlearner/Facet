@@ -2528,8 +2528,7 @@ function pracDraw(){ const el=$('pracBox'); if(!prac){ el.hidden=true; return; }
     <div class="pa">${prac.T?tkHTML(prac.T):esc(prac.alg)}</div>${back?`<div><span class="undo2">${back}</span></div>`:''}
     <div class="sub">${prac.n?`<span class="pn">${esc(doneMsg(prac.n))}</span>`:'Do it on your cube, any angle. Nothing gets saved, just practice.'}</div>`; }
 function pracMove(m){ if(!prac||!prac.T) return; tkStep(prac.T,m); const last=prac.T.best.st.length-1;
-  if(!prac.T.off&&prac.T.k>=last){ prac.n++; pracDraw(); try{ celebrate($('pracBox')); }catch(e){}
-    setTimeout(()=>{ if(prac){ prac.T=tkNew(prac.alg,cube); pracDraw(); } },650); }
+  if(!prac.T.off&&prac.T.k>=last){ prac.n++; prac.T=tkNew(prac.alg,cube); pracDraw(); try{ celebrate($('pracBox')); }catch(e){} }   // starts the next go straight away, so going again fast doesn't count as mistakes
   else pracDraw(); }
 document.addEventListener('click',e=>{
   if(e.target.closest('#pracDone')) return pracClose();
@@ -2597,8 +2596,7 @@ function pracFill(){ const dl=$('pracList'); if(dl) dl.innerHTML=pracItems().map
 $('pracSearch').addEventListener('focus',pracFill);
 $('pracSearch').addEventListener('keydown',e=>{ if(e.key!=='Enter') return; const q=e.target.value.trim().toLowerCase(); const a=pracFind(q)||pracList().find(x=>x.name.toLowerCase().includes(q)); if(a){ pracOpen(a.alg,a.name); e.target.value=''; e.target.blur(); } });   // Enter picks the first match
 function pdMove(m){ if(!pd||!pd.T) return; tkStep(pd.T,m); const last=pd.T.best.st.length-1;
-  if(!pd.T.off&&pd.T.k>=last){ pd.n++; pdDraw(); try{ celebrate(document.getElementById('pdBox')); }catch(e){}
-    setTimeout(()=>{ if(pd){ pd.T=tkNew(pd.alg,cube); pdDraw(); } },650); }
+  if(!pd.T.off&&pd.T.k>=last){ pd.n++; pd.T=tkNew(pd.alg,cube); pdDraw(); try{ celebrate(document.getElementById('pdBox')); }catch(e){} }   // same here, next go starts right away
   else pdDraw(); }
 function redrawSteps(){ const sel=document.querySelector('#rsteps .step.sel'), k=sel?+sel.dataset.k:null; try{ showRecon(rp.sv,true); }catch(e){}
   if(k!=null){ const el=document.querySelector(`#rsteps .step[data-k="${k}"]`); if(el) el.classList.add('sel'); } }
