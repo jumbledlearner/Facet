@@ -3,40 +3,40 @@
 
 ## 1.14 (13 Dec 2026)
 - Tap a case in Up next to peek at it: its alg, played over and over on a little cube, with a Play again button. Tap it again to close.
-- New memory system for training. Once a case is past Drill it gets a Mastery % (how solid it is, 100% takes about a month of actually remembering it) and a Recall % (how likely you'd get it right now). Both show on the case cards.
-- Checks now come back right when you're about to forget, instead of fixed gaps. Remember it after a long break and the next check gets pushed way further out. Doing it 10 times in a row tonight barely counts, sorry.
+- New memory system for training. Once a case is past Drill it gets a Mastery % (how solid it is, 100% takes about a month of actually remembering the thing) and a Recall % (how likely you aer to get it if i spring it on you right now). Both show on the case cards.
+- Checks now come back right when app thinks you are getting rusty, instead of fixed gaps. Remember it after a long break and the next check gets pushed way further out. Doing it 10 times in a row tonight barely counts, sorry.
 - A quick, clean go counts for more than a slow one, and slow means slow for you, not some fixed time.
 - Forgetting a case knocks it down a bit (more if you forget it twice in a few days), but fumbling a turn on one you clearly know doesn't. Either way it comes back in 10 minutes.
 - Spotting and nailing a case in a real solve counts as a check too, with a little bonus. Messing one up in a solve doesn't count against you.
-- New app icon: the front of a T perm, headlights and all.
-- "Engage!" joins the lines under the timer.
+- New app icon: the front of a T perm, headlights and all. (might change this to something rotating, beloved cases etc) 
+- "Engage!" joins the lines under the timer.  Good luck Commander
 
 ## 1.13 (12 Dec 2026)
-- Added levels! You get XP for every solve (a bit extra if it beats your recent average), clean training goes, passing recall checks, and practising on a streak of days. Your level and XP bar are at the top of Stats.
+- Added levels! You get XP for every solve (a we ebit extra if it beats your recent average), clean training goes, passing recall checks, and practising on a streak of days. Your level and XP bar are at the top of Stats.
 - Levelling up unlocks new stuff: cube looks (Carbon, Neon, Flat, Glass), sticker colours (Bright, Pastel, Neon, Muted), celebrations (Stars, Ring, Big burst) and app colours (Teal, Amber, Rose, Blue, Green). Pick them in Settings once they're unlocked.
-- Facet now notices which OLL and PLL algs you actually use in your solves. If you use a different one to the saved alg twice in a row, it becomes your alg for that case (M slices included, and it doesn't matter which side you do it from).
+- Facet now notices which OLL and PLL algs you actually use in your solves. If you use a different one to the saved alg twice in a row, it becomes your alg for that case (M slices included,  does nott matter which side you do it from)
 - The old alg isn't lost. It shows under the case in Algs with a Use this button so you can switch back any time.
-- "Ready when you are." has been replaced with a random line every time. Good luck.
-- Quick drilling from a solve: tap a stage in the breakdown to highlight it, then Show alg next to the case. Do the alg on your cube and the moves go green, it celebrates when you nail it, then starts again with a count of how many you've done (done x2!, and keep going for a few surprises). Just practice, nothing's saved.
-- Do algs on your cube outside a solve and Facet names them. A label floats up over the cube, hangs about for a sec, then fades (up to 3 at once), and each alg gets a little coloured tag underneath with a count (yellow for OLL, green for PLL, pink for triggers like sexy and sledgehammer). Sexy levels up at 10, 25 and 50. More than six tags fold away behind a + button. Longer algs swallow the bits inside them, so a Y perm doesn't also count a sexy and an OLL.
+- "Ready when you are." has been replaced with a random line every time. Good luck, god speed, and may god have mercy on your soul.
+- Quick drilling from a solve: tap a stage in the breakdown to highlight it, then Show alg next to the case. Do the alg on your cube and the moves go green, it celebrates when you nail it, then starts again with a count of how many you've done (done x2!, and keep going for a few probably unnecessary surprises). Just practice, nothing's saved.
+- Do algs on your cube outside a solve and Facet names them. A label floats up over the cube, hangs about for a sec, then fades (up to 3 at once), and each alg gets a little colored tag underneath with a count (yellow for OLL, green for PLL, pink for triggers like sexy and sledgehammer). Sexy levels up at 10, 25 and 50. More than six tags fold away behind a + button. Longer algs swallow the bits inside them, so a Y perm doesn't also count a sexy and an OLL.
 - Alg counts are saved per session. Check them with the Alg count button in Stats, which has its own reset.
 - Added a Reset stats button in Stats. It asks first, and you can reset everything or keep your alg count.
-- Going off the alg hint mid solve now shows the moves to get back onto it in red, in place of the move list. Same in Show alg on the breakdown.
+- Going off the alg hint mid solve now shows the moves to get back onto it in red, in place of the move list. Same in Show alg on the breakdown. This might be buggy for now and is still in testing
 - Added a Cancel solve button while you're solving. You can also cancel from the cube by turning the top layer 8 times the same way, or doing 4 inverse sexies (U R U' R') in a row. Nothing gets saved.
 - Hitting New scramble now closes the solve breakdown.
 - Added a Keep replay button to the solve breakdown. Kept solves get a ★ and always stay in your solves list with their replay, even after loads more solves.
 - You can now pick which mode's stats and solves to look at, right in the Statistics title. Before, Stats only showed whatever mode you were last in, so after drilling your full solves seemed to vanish.
 - Added a cube orientation check when connecting a cube for the first time. You can turn the cube and check that what you're seeing on screen matches your actual cube. If your cube has a gyro you can calibrate that here too.
-- Moved the Reset cube button next to the cube name and battery so you don't have to go looking for it.
+- Moved the Reset cube button next to the cube name and battery so you don't have to go looking for it, still working out the button placements as more features get added or taken away
 - The cube's battery now shows as a little battery icon next to Calibrate gyro (turns amber under 40% and red under 20%).
-- You can check your cube orientation again at any point from Settings.
-- Fixed solves sometimes not finishing (timer kept going even though the cube was solved). A late reading of the cube's state could sneak in mid solve and throw the app's copy of the cube out of step.
+- You can check/change your cube orientation again at any point from Settings.
+- Fixed solves sometimes not finishing (timer kept going even though the cube was solved). A late reading of the cube's state could sneak in mid solve and throw the apps copy of the cube out of step.
 - The gyro remembers its calibration for each cube now, so you only need to calibrate once instead of after every reconnect. There's also an option in Settings to recalibrate after every scramble (off by default).
-- Your solves list in Stats is easier to spot, with a heading, and tapping one opens its replay.
-- Replays now show the cube turning smoothly the way you were holding it, if your cube has a gyro, and each turn animates as it plays instead of jumping.
+- Your solves list in Stats is easier to spot, with a heading, and tapping  opens its replay.
+- Replays show the cube turning smoothly the way you were holding it if your cube has a gyro, and each turn animates as it plays instead of jumping.
 - The 3D cube now faces you straight on, so green is clearly the front. Before, it was angled with the corner pointing at you, so green and red looked equally "in front". The old corner view and front on views showing a bit of the right or left side are in Settings under Cube view.
 - Inspection is now off by default, so the timer starts on your first turn. You can turn the 15 seconds back on in Settings.
-- Fixed an issue with 2 look OLL and PLL where the case recognition and alg hint wouldn't update after the first alg. It'll now recognise the new case as soon as you've done it.
+- Fixed an issue with 2 look OLL and PLL where the case recognition and alg hint wouldn't update after the first alg. Itl now recognise the new case as soon as you've done it.
 - Added the move tracker from training to Solve. Moves turn green as you do them and it'll account for any U turns needed to line up the case. If you deviate from the alg it goes back to plain text. Works between solves too, while the next scramble's waiting.
 - Fixed virtual cube drills when holding your cube a different way up. It'll now work out how you're holding it from your first couple of turns, so R no longer shows up as L and every move as a wrong turn.
 - It remembers how you held it last time, and the R×4 / L×4 / D×4 gestures follow it too.
