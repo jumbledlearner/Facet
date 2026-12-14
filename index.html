@@ -384,6 +384,7 @@ body.htr-off #mvs{display:none}
 .spot.more{background:var(--panel2);color:var(--ink);cursor:pointer}
 #lastAlg{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--panel2);font-size:13px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #lastAlg b{color:var(--ink)}#lastAlg .btn{min-height:28px;padding:0 10px;font-size:12px}#lastAlg[hidden]{display:none}
+.cc .more{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--panel2)}.cc .more .alt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cc .more code{font-size:14px}.cc .more>.sub{font-size:12px}
 .spot .sx{font-style:normal;font-size:10px;margin-left:6px;opacity:.45;cursor:pointer;padding:2px}.spot .sx:hover{opacity:1}
 .spothint a{color:var(--mut)}.spothint{flex-basis:100%;text-align:center;font-size:12px;color:var(--mut);margin-top:2px}
 </style>
@@ -1245,7 +1246,7 @@ const Cases = ((E,A) => {
   }
   // OLL naming: 'names' = every case gets its name with the number after, Kite (OLL 9). 'num' = mostly just numbers (not used right now, no setting for it)
   let ollStyle='names'; const setOllStyle=st=>{ ollStyle=st==='names'?'names':'num'; if(OLL) for(const c of OLL) if(c.nNum) c.name=ollStyle==='names'?c.nNick:c.nNum; };
-  return {setOllStyle, oll:()=>OLL||buildOLL(), pll:()=>PLL||buildPLL(), svg, svgPair, startState, pllTip, ollTip};
+  return {OLL_STD, setOllStyle, oll:()=>OLL||buildOLL(), pll:()=>PLL||buildPLL(), svg, svgPair, startState, pllTip, ollTip};
 })(typeof Engine!=='undefined'?Engine:require('./engine.js'), typeof Analysis!=='undefined'?Analysis:require('./analysis.js'));
 if (typeof module!=='undefined') module.exports=Cases;
 
@@ -2754,8 +2755,28 @@ function tipFor(stage,alg,slot,fallback){ const k=stage+'|'+(alg||'')+'|'+(slot|
   return TIPS[k]=stage==='pll'?Cases.pllTip(s):stage==='oll'?Cases.ollTip(s):Analysis.describePair(s,slot||'FR').detail.join(' '); }
 const tipLine=txt=>`<div class="tip">${esc(txt)}</div>`;
 const caseName=k=>{ const c=Cases.oll().find(x=>x.key===k)||Cases.pll().find(x=>x.key===k); return c?c.name:null; };
+// ========== more algs ==========
+// a library of known algs for every OLL and PLL: the built in ones, the standard ones, plus a few common alternatives.
+// every alg gets checked by actually running it, and only goes under the case it really solves, so nothing wrong can sneak in
+const EXTRA_ALGS=["R U R' U R U' R' U R U2 R'", "F R U R' U' R U R' U' R U R' U' F'", "f R U R' U' f' F R U R' U' F'", "R2 D R' U2 R D' R' U2 R'", "R2 D' R U2 R' D R U2 R", "R U R D R' U' R D' R2", "R' F R B' R' F' R B", "y' R' U2 R U R' U R", "L' U2 L U L' U L", "y' R' U' R U' R' U2 R", "L' U' L U' L' U2 L", "f R U R' U' f'", "f' L' U' L U f", "M' U M U2 M' U M", "F R U' R' U R U R' F'", "x R' U R' D2 R U' R' D2 R2 x'", "x L2 D2 L' U' L D2 L' U L' x'", "x R2 D2 R U R' D2 R U' R x'", "x' L' U L' D2 L U' L' D2 L2 x", "x' L' U L D' L' U' L D L' U' L D' L' U L D x", "R2 U R' U' y R U R' U' R U R' U' R U R' y' R U' R2", "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R", "R2 U R' U R' U' R U' R2 U' D R' U R D'", "R2 u R' U R' U' R u' R2 y' R' U R", "R' U' R U D' R2 U R' U R U' R U' R2 D", "F' U' F R2 u R' U R U' R u' R2", "R2 U' R U' R U R' U R2 U D' R U' R' D", "R2 u' R U' R U R' u R2 y R U' R'", "R U R' U' D R2 U' R U' R' U R' U R2 D'", "R U R' y' R2 u' R U' R' U R' u R2", "M2 U M2 U2 M2 U M2", "M2 U' M2 U2 M2 U' M2", "R2 U2 R U2 R2 U2 R2 U2 R U2 R2", "x R2 F R F' R U2 r' U r U2 x'", "L' U' L F L' U' L U L F' L2 U L", "R' U L' U2 R U' R' U2 R L", "R U R' F' R U R' U' R' F R2 U' R'", "R U2 R' U' R U2 L' U R' U' L", "R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'", "R' U R U' R' F' U' F R U R' F R' F' R U' R", "r' D' F r U' r' F' D r2 U r' U' r' F r F'", "R U' R' U' R U R D R' U' R D' R' U2 R'", "R U R' F' R U2 R' U2 R' F R U R U2 R'", "R' U2 R U2 R' F R U R' U' R' F' R2", "R' U2 R' D' R U' R' D R U R U' R' U' R", "R U R' U' R' F R2 U' R' U' R U R' F'", "R U' R U R U R U' R' U' R2", "M2 U M U2 M' U M2", "R2 U' R' U' R U R U R U' R", "R2 U R U R' U' R' U' R' U R'", "M2 U' M U2 M' U' M2", "R' U R' U' R' U' R' U R U R2", "R' U R' U' y R' F' R2 U' R' U R' F R F", "R' U R' d' R' F' R2 U' R' U R' F R F", "F R U' R' U' R U R' F' R U R' U' R' F R F'", "M' U M2 U M2 U M' U2 M2", "M2 U M2 U M' U2 M2 U2 M'", "R' U' R U' R U R U' R' U R U R2 U' R'"];
+let ALGLIB=null, moreKey=null;
+const algNorm=a=>{ try{ return Engine.parse(Analysis.expand(String(a).replace(/[()\[\]]/g,' '))).map(m=>m.label).join(' '); }catch(e){ return null; } };
+function algLib(){ if(ALGLIB) return ALGLIB; const L={};
+  const all=[...Cases.OLL_STD,...Object.values(Analysis.NAMED).map(x=>x[0]),...CA_ALGS.oll,...CA_ALGS.pll,...EXTRA_ALGS];
+  for(const raw of all){ const a=algNorm(raw); if(!a) continue; let c=null; try{ c=Analysis.caseOfAlg(Engine.parse(a)); }catch(e){} if(!c||(c.stage!=='oll'&&c.stage!=='pll')) continue;
+    const k=c.key; (L[k] ||= []); if(!L[k].includes(a)) L[k].push(a); }
+  return ALGLIB=L; }
+// pick one from the library: it becomes your alg for that case, and your old one goes under it with Use this, same as before
+function useLib(key,alg){ let c=null; try{ c=Analysis.caseOfAlg(Engine.parse(alg)); }catch(e){} if(!c||c.key!==key) return;
+  const a=data.algs[key];
+  if(a){ const old=a.alg; a.alts=(a.alts||[]).filter(x=>x!==alg); if(old&&old!==alg&&!a.alts.includes(old)) a.alts.unshift(old); a.alg=alg; a.a=c.a; a.spotted=false; a.def=false; }
+  else data.algs[key]={alg,stage:c.stage,name:caseName(key)||c.name,a:c.a,def:false};
+  spotLib=null; drawAlgs(); backupOut(); }
+function moreHTML(c){ const mine=data.algs[c.key], have=new Set([mine&&mine.alg,...((mine&&mine.alts)||[])].filter(Boolean).map(algNorm)), list=(algLib()[c.key]||[]).filter(x=>!have.has(x));
+  return `<div class="more">${list.length?list.map(x=>`<span class="alt"><code>${esc(x)}</code><button class="btn sm" data-lib="${esc(c.key)}" data-la="${esc(x)}">Use this</button></span>`).join(''):'<span class="sub">No other algs here yet.</span>'}
+    <span class="sub">Got a different one? Hit ${mine?'Edit':'Add'} and paste it in, or find loads more on <a href="https://speedcube.quest/algorithms/3x3/${algTab}" target="_blank" rel="noopener">speedcube.quest</a>.</span></div>`; }
 function caseCard(c){ const a=data.algs[c.key], ed=editKey===c.key;
-  return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a?`<code>${esc(a.alg)}</code>${a.def?' <span class="sub">(standard alg)</span>':a.spotted?' <span class="sub">(spotted in your solves)</span>':''}`:'<span class="none">No alg yet</span>'}${a&&a.alts&&a.alts.length?`<span class="alts">${a.alts.map((x,i)=>`<span class="alt"><code>${esc(x)}</code><button class="btn sm" data-alt="${esc(c.key)}" data-i="${i}">Use this</button></span>`).join('')}</span>`:''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a?'Edit':'Add'}</button>${a?`<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case">Drill</button>`:''}</span>`}
+  return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a?`<code>${esc(a.alg)}</code>${a.def?' <span class="sub">(standard alg)</span>':a.spotted?' <span class="sub">(spotted in your solves)</span>':''}`:'<span class="none">No alg yet</span>'}${a&&a.alts&&a.alts.length?`<span class="alts">${a.alts.map((x,i)=>`<span class="alt"><code>${esc(x)}</code><button class="btn sm" data-alt="${esc(c.key)}" data-i="${i}">Use this</button></span>`).join('')}</span>`:''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a?'Edit':'Add'}</button>${a?`<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case">Drill</button>`:''}${algTab!=='f2l'?`<button class="btn sm" data-more="${esc(c.key)}" aria-expanded="${moreKey===c.key}">${moreKey===c.key?'Hide algs':'More algs'}</button>`:''}</span>`}${moreKey===c.key&&algTab!=='f2l'?moreHTML(c):''}
   ${tipLine(tipFor(algTab,a&&a.alg,null,c.state))}${a?progHTML(c.key):''}
   ${ed?`<div class="ed"><input id="edIn" value="${esc(a?a.alg:'')}" placeholder="Your alg for this case" spellcheck="false" aria-label="Alg for ${esc(c.name)}"><button class="btn sm pri" data-save="${esc(c.key)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button>${a?`<button class="btn sm" data-clear="${esc(c.key)}">Remove</button>`:''}</div>${editErr?`<div class="err">${esc(editErr)}</div>`:''}`:''}</div>`; }
 function drawAlgs(){ spotLib=null;
@@ -2778,6 +2799,8 @@ function saveEdit(key){ const v=$('edIn').value.trim(); let ms;
   if(k!==key){ editErr='That alg solves '+(c.stage==='f2l'?'a different F2L case ('+c.name+', '+SLOTNAME[c.slot]+')':(caseName(c.key)||c.name))+', not this one. Check it was copied right.'; drawAlgs(); return; }
   data.algs[key]={alg:ms.map(m=>m.label).join(' '),stage:c.stage,name:c.stage==='f2l'?c.name:(caseName(key)||c.name),a:c.a,slot:c.slot,def:false}; editKey=null; editErr=''; drawAlgs(); backupOut(); }
 $('algList').addEventListener('click',e=>{ const t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.more){ moreKey=moreKey===t.dataset.more?null:t.dataset.more; drawAlgs(); return; }
+  if(t.dataset.lib){ useLib(t.dataset.lib,t.dataset.la); return; }
   if(t.dataset.alt){ const a=data.algs[t.dataset.alt], i=+t.dataset.i; if(a&&a.alts&&a.alts[i]){ const old=a.alg; a.alg=a.alts[i]; a.alts[i]=old; a.spotted=false; a.def=false; drawAlgs(); backupOut(); } return; }
   if(t.dataset.k){ delete data.algs[t.dataset.k]; drawAlgs(); backupOut(); }
   else if(t.dataset.edit){ editKey=t.dataset.edit; editErr=''; drawAlgs(); }
