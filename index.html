@@ -1776,7 +1776,7 @@ function htrStart(){ htr=[]; if(!hintHTML) return; const re=/data-alg="([^"]*)"/
   while((m=re.exec(hintHTML))) htr.push(tkNew(un(m[1]),cube)); }
 function htrShow(){ const els=document.querySelectorAll('#hint .halg'); els.forEach((el,i)=>{ const T=htr[i]; if(T) el.innerHTML=tkHTML(T); });
   // you'd started the alg (2+ moves in) and then went off it: show how to get back, in red, in place of the move list
-  let undo=''; if(els.length) for(const T of htr) if(T&&T.off&&T.k>=2){ undo=tkUndo(T); if(undo) break; }
+  let undo=''; if(els.length&&!scrambling()) for(const T of htr) if(T&&T.off&&T.k>=2){ undo=tkUndo(T); if(undo) break; }
   const u=$('htrUndo'); if(u){ u.innerHTML=undo?`<span class="undo2">${undo}</span>`:''; } document.body.classList.toggle('htr-off',!!undo); }
 // you're partway through one of the hint algs: keep it on screen even if the cube now looks like a different (easier) case,
 // otherwise it vanishes mid alg. 2 real moves in counts as started. lets go if you finish it or wander 4+ moves off
@@ -2288,7 +2288,8 @@ function hintsFor(bs,lv){
   return out.length?`<div class="hint">${out.join('<div style="height:10px"></div>')}</div>`:'';
 }
 let helpLv=new Set();   // stages whose alg hint was on screen during this solve
-function hintVis(){ const el=$('hint'); if(hintMode==='off'||!hintHTML||phase==='setup'||smartOn()){ el.innerHTML=''; return; }
+const scrambling=()=>phase==='scrambling'&&scrIdx>0&&!offStack.length;   // you're following the scramble properly, so case hints would just get in the way
+function hintVis(){ const el=$('hint'); if(hintMode==='off'||!hintHTML||phase==='setup'||smartOn()||scrambling()){ el.innerHTML=''; if(scrambling()){ const u=$('htrUndo'); if(u) u.innerHTML=''; document.body.classList.remove('htr-off'); } return; }
   const since=phase==='solving'?performance.now()-t0-stageT:phase==='ready'?performance.now()-inspStart:99999;
   const show=hintMode==='now'||since>+set('delay'); if(show&&(phase==='ready'||phase==='solving')) helpLv.add(bLevel); if(show&&!el.innerHTML){ el.innerHTML=hintHTML; htrShow(); } if(!show&&el.innerHTML) el.innerHTML=''; }
 // In live aid (no timer running) we remember the stage you got to, so an alg that briefly
