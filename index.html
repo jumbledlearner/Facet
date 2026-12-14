@@ -388,7 +388,11 @@ body.htr-off #mvs{display:none}
 .spothint a{color:var(--mut)}.spothint{flex-basis:100%;text-align:center;font-size:12px;color:var(--mut);margin-top:2px}
 </style>
 <style>.batt{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--soft);margin-right:6px}.batt[hidden]{display:none}</style>
-<style>.algcount{width:100%;padding:10px 12px;border-radius:12px;background:var(--panel2)}.algcount .spots{justify-content:flex-start;margin:8px 0}.algcount .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.warnq{color:var(--ink)}</style>
+<style>.apie{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:10px 0}.aleg{display:grid;gap:4px;font-size:13px;min-width:200px}
+.aleg div{display:grid;grid-template-columns:12px 1fr auto 38px;gap:8px;align-items:center}.aleg i{width:12px;height:12px;border-radius:3px}.aleg b{color:var(--ink);font-variant-numeric:tabular-nums}.aleg em{font-style:normal;color:var(--mut);text-align:right}.aleg span{color:var(--ink)}
+.abars{display:grid;gap:5px;margin:10px 0}.abar{display:grid;grid-template-columns:minmax(90px,190px) 1fr 44px;gap:10px;align-items:center;font-size:13px}
+.abar .an{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}.abar .at{height:14px;border-radius:4px;background:var(--panel);overflow:hidden}.abar .at i{display:block;height:100%;border-radius:4px}.abar b{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.algcount{width:100%;padding:10px 12px;border-radius:12px;background:var(--panel2)}.algcount .spots{justify-content:flex-start;margin:8px 0}.algcount .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.warnq{color:var(--ink)}</style>
 <style>
 .sm-q li[data-peek]{cursor:pointer;border-radius:8px}
 .sm-q li[data-peek]:hover,.sm-q li[data-peek]:focus-visible{background:var(--panel2);outline:none}
@@ -2558,12 +2562,29 @@ function drawSess(){ const cur=data.sessions.find(x=>x.id===data.cur), n=data.so
   else if(sessUI==='reset') h=`<span class="sub warnq">This will delete all your stats for this session, are you sure?</span><button class="btn sm" data-s="resetall" style="border-color:var(--red);color:var(--red)">Reset all stats</button><button class="btn sm" data-s="resetkeep" style="border-color:var(--red);color:var(--red)">Reset all stats, keep alg count</button><button class="btn sm" data-s="cancel">Cancel</button>`;
   else if(sessUI==='algs'||sessUI==='algreset'){ const items=Object.entries(spotCounts()).sort((a,b)=>b[1].n-a[1].n), tot=items.reduce((a,[,c])=>a+c.n,0);
     h=`<div class="algcount"><div class="sh"><b>Alg count</b> <span class="sub">· ${tot} alg${tot===1?'':'s'} done outside solves in "${esc(cur.name)}"</span></div>
-      <div class="spots">${items.map(([n,c])=>`<span class="spot k-${c.kind}">${esc(n)} <b>×${c.n}</b></span>`).join('')||'<span class="sub">None yet. Do some algs on your cube outside a solve.</span>'}</div>
-      <div class="row">${sessUI==='algreset'?`<span class="sub">Reset the alg count for this session?</span><button class="btn sm" data-s="algresetyes" style="border-color:var(--red);color:var(--red)">Reset alg count</button><button class="btn sm" data-s="algs">Cancel</button>`:`${items.length?'<button class="btn sm" data-s="algreset">Reset alg count</button>':''}<button class="btn sm" data-s="cancel">Close</button>`}</div></div>`; }
+      ${!items.length?'<div class="spots"><span class="sub">None yet. Do some algs on your cube outside a solve.</span></div>':algView==='tags'?`<div class="spots">${items.map(([n,c])=>`<span class="spot k-${c.kind}">${esc(n)} <b>×${c.n}</b></span>`).join('')}</div>`:algView==='pie'?algPie(items):algBars(items)}
+      <div class="row">${items.length?`<span class="seg" role="group" aria-label="Show as">${[['graph','Graph'],['pie','Pie'],['tags','Tags']].map(([v,l])=>`<button data-s="av-${v}" aria-pressed="${algView===v}">${l}</button>`).join('')}</span>`:''}${sessUI==='algreset'?`<span class="sub">Reset the alg count for this session?</span><button class="btn sm" data-s="algresetyes" style="border-color:var(--red);color:var(--red)">Reset alg count</button><button class="btn sm" data-s="algs">Cancel</button>`:`${items.length?'<button class="btn sm" data-s="algreset">Reset alg count</button>':''}<button class="btn sm" data-s="cancel">Close</button>`}</div></div>`; }
   else h=`<label class="sub" style="display:flex;gap:6px;align-items:center">Session <select id="sessSel">${data.sessions.map(x=>`<option value="${esc(x.id)}"${x.id===data.cur?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button class="btn sm" data-s="new">New</button><button class="btn sm" data-s="ren">Rename</button>${data.sessions.length>1?'<button class="btn sm" data-s="del">Delete</button>':''}<button class="btn sm" data-s="algs">Alg count</button><button class="btn sm" data-s="reset">Reset stats</button><span class="sub">${n} solve${n===1?'':'s'} in this session, all modes</span>`;
   const q=$('sessQuick'); if(q) q.innerHTML=data.sessions.map(x=>`<option value="${esc(x.id)}"${x.id===data.cur?' selected':''}>${esc(x.name)}</option>`).join('');   // the session picker next to Practice an alg
   $('sessbar').innerHTML=h; const inp=$('sessName'); if(inp){ inp.focus(); inp.onkeydown=e=>{ if(e.key==='Enter') sessAct('save'); if(e.key==='Escape') sessAct('cancel'); }; } }
+// alg count as a graph: one bar per alg, longest first, colored like the tags (yellow OLL, green PLL, pink triggers).
+// top 12 to start so it doesn't go on forever, Show all for the rest
+let algView='graph', algAll=false;
+function algBars(items){ const mx=items[0][1].n, show=algAll?items:items.slice(0,12);
+  return `<div class="abars">${show.map(([n,c])=>`<div class="abar"><span class="an">${esc(n)}</span><span class="at"><i class="k-${c.kind}" style="width:${Math.max(2,c.n/mx*100).toFixed(1)}%"></i></span><b>${c.n}</b></div>`).join('')}</div>`+
+    (items.length>12?`<button class="btn sm" data-s="algall" style="margin-bottom:8px">${algAll?'Show top 12':`Show all ${items.length}`}</button>`:''); }
+// the pie version: your top 8 algs plus everything else lumped into Other. each slice a shade of its tag color
+// (yellows for OLL, greens for PLL, pinks for triggers) so you can still tell the kinds apart
+function algPie(items){ const tot=items.reduce((a,[,c])=>a+c.n,0), top=items.slice(0,8).map(([n,c])=>({n,v:c.n,k:c.kind})), rest=tot-top.reduce((a,x)=>a+x.v,0);
+  if(rest>0) top.push({n:'Other',v:rest,k:'other'});
+  const HUE={oll:46,pll:140,trig:330}, seen={}; for(const x of top){ const i=seen[x.k]=(seen[x.k]||0)+1; x.col=x.k==='other'?'#8a8794':`hsl(${HUE[x.k]} ${x.k==='pll'?40:70}% ${Math.min(80,44+(i-1)*9)}%)`; }
+  let a0=-Math.PI/2, paths='';
+  for(const x of top){ const a1=a0+x.v/tot*Math.PI*2, big=a1-a0>Math.PI?1:0, P=a=>`${(60+56*Math.cos(a)).toFixed(2)},${(60+56*Math.sin(a)).toFixed(2)}`;
+    paths+=x.v===tot?`<circle cx="60" cy="60" r="56" fill="${x.col}"/>`:`<path d="M60,60 L${P(a0)} A56,56 0 ${big} 1 ${P(a1)} Z" fill="${x.col}" stroke="var(--panel2)" stroke-width="1.5"><title>${esc(x.n)}: ${x.v}</title></path>`; a0=a1; }
+  return `<div class="apie"><svg viewBox="0 0 120 120" width="170" height="170" role="img" aria-label="Alg count pie chart">${paths}</svg><div class="aleg">${top.map(x=>`<div><i style="background:${x.col}"></i><span>${esc(x.n)}</span><b>${x.v}</b><em>${Math.round(x.v/tot*100)}%</em></div>`).join('')}</div></div>`; }
 function sessAct(a){
+  if(a.startsWith('av-')){ algView=a.slice(3); drawSess(); return; }
+  if(a==='algall'){ algAll=!algAll; drawSess(); return; }
   if(a==='new'||a==='ren'||a==='del'||a==='reset'||a==='algs'||a==='algreset'){ sessUI=a; drawSess(); return; }
   if(a==='resetall'||a==='resetkeep'){ const id=data.cur; data.solves=data.solves.filter(x=>x.sess!==id); if(a==='resetall'&&data.algCount) delete data.algCount[id];
     sessUI=''; closeRecon(); stats(); drawSpots(); backupOut(); setStatus(a==='resetall'?'Stats reset for this session.':'Stats reset for this session. Alg count kept.'); return; }
