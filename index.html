@@ -461,7 +461,7 @@ body.htr-off #mvs{display:none}
     <div class="seg" role="group" aria-label="Mode" id="modeSeg">
       <button data-m="full" aria-pressed="true">Full solve</button><button data-m="cross" aria-pressed="false">Cross</button><button data-m="xcross" aria-pressed="false">XCross</button><button data-m="f2l" aria-pressed="false">F2L</button><button data-m="drill" aria-pressed="false">Case drill</button>
     </div>
-    <select id="xMode" class="xmode" aria-label="More practice scrambles"><option value="">More…</option><option value="ll">Last layer</option><option value="lsll">Last slot + LL</option><option value="ru">RU gen</option><option value="lu">LU gen</option><option value="ruf">RUF gen</option><option value="mu">MU gen</option></select>
+    <select id="xMode" class="xmode" aria-label="More practice scrambles"><option value="">More…</option><option value="ll">Last layer</option><option value="lsll">Last slot + LL</option><option value="ru">RU gen</option><option value="lu">LU gen</option><option value="ruf">RUF gen</option><option value="mu">MU gen</option><optgroup label="Patterns"><option value="pat:checker">Checkerboard</option><option value="pat:cubeincube">Cube in a cube</option><option value="pat:cube3">Cube in a cube in a cube</option><option value="pat:superflip">Superflip</option><option value="pat:sixspots">Six spots</option><option value="pat:tetris">Tetris</option><option value="pat:python">Python</option><option value="pat:wire">Wire</option></optgroup></select>
     <label id="nWrap" hidden>Moves <select id="nSel"></select></label>
     <label id="dWrap" hidden>Drill <select id="dSel"><option value="f2l">My F2L algs</option><option value="oll">My OLL algs</option><option value="pll">My PLL algs</option></select></label>
     <label id="dOptWrap" hidden>Setup <span class="seg" role="group" aria-label="Case setup" id="setupSeg"><button data-u="scr" aria-pressed="true">Scramble</button><button data-u="virt" aria-pressed="false" title="The case appears on the on-screen cube; your cube is just the controller, whatever state it is in">Virtual cube</button></span></label>
@@ -1323,9 +1323,9 @@ let cube=Engine.solved(scheme());
 let mode='full', nMoves=4, drill='f2l', hintMode='now';
 let phase='idle', scramble=[], scrStates=[], scrHalf=[], scrIdx=0, offStack=[], halfAt=-1;
 let inspStart=0, t0=0, log=[], startState=null, stageT=0, curScr='';
-const TARGET={full:7,ll:7,lsll:7,ru:7,lu:7,ruf:7,mu:7,cross:1,xcross:2,f2l:5,'drill-f2l':5,'drill-oll':6,'drill-pll':7};
+const TARGET={full:7,pattern:7,ll:7,lsll:7,ru:7,lu:7,ruf:7,mu:7,cross:1,xcross:2,f2l:5,'drill-f2l':5,'drill-oll':6,'drill-pll':7};
 const modeKey=()=>mode==='drill'?'drill-'+drill:mode;
-const MODENAME={full:'Full solve',cross:'Cross',xcross:'XCross',f2l:'F2L',ll:'Last layer',lsll:'Last slot + LL',ru:'RU gen',lu:'LU gen',ruf:'RUF gen',mu:'MU gen','drill-f2l':'F2L drill','drill-oll':'OLL drill','drill-pll':'PLL drill'};
+const MODENAME={full:'Full solve',cross:'Cross',xcross:'XCross',f2l:'F2L',ll:'Last layer',lsll:'Last slot + LL',pattern:'Patterns',ru:'RU gen',lu:'LU gen',ruf:'RUF gen',mu:'MU gen','drill-f2l':'F2L drill','drill-oll':'OLL drill','drill-pll':'PLL drill'};
 
 // ========== data (algs + solves) ==========
 let data={v:1,algs:{},solves:[],settings:{}};
@@ -2036,6 +2036,9 @@ function genTarget(){
   // the gens = a random position you can solve with only those moves (hold it yellow on top, green in front). 25 moves is plenty to mix it up
   if(k==='ll') return {T:R([4,5,6,7],[4,5,6,7,8,9,10,11]), note:'Last layer only: F2L is done, just OLL and PLL.'};
   if(k==='lsll') return {T:R([5,6,7],[4,5,6,7,9,10,11]), note:'Last slot + last layer: the front right pair, then OLL and PLL.'};
+  // patterns: the scramble makes the pattern. from solved it's the pattern's own moves, otherwise a scramble that lands on it
+  if(k==='pattern'){ const P=PATTERNS.find(x=>x.k===patSel)||PATTERNS[0], ft=Trainer.faceTurns(Engine.parse(P.alg));
+    return Analysis.allSolved(cube)?{moves:ft,note:`${P.n}: do this and watch it appear.`}:{T:Solver.fromMoves(ft),note:`${P.n}: do this and watch it appear.`}; }
   const GEN={ru:['R','U'],lu:['L','U'],ruf:['R','U','F'],mu:['M','U']}[k];
   if(GEN){ const ms=[]; let last='', mq=0;
     while(ms.length<25){ const f=GEN[Math.random()*GEN.length|0]; if(f===last) continue; const q=[1,2,-1][Math.random()*3|0]; ms.push(f+(q===2?'2':q===-1?"'":'')); last=f; if(f==='M') mq+=q; }
@@ -2120,7 +2123,10 @@ function startScramble(auto){ resetSticky();
   drawScr();
 }
 let scrNote='';
-const SOLVE_FRAME=['ll','lsll','ru','lu','ruf','mu'];   // practice scrambles shown how you solve (yellow on top), not WCA style
+// cube patterns for the More… menu. all plain face turns, done from solved (white on top, green in front). add more here
+const PATTERNS=[{"k": "checker", "n": "Checkerboard", "alg": "R2 L2 U2 D2 F2 B2"}, {"k": "cubeincube", "n": "Cube in a cube", "alg": "F L F U' R U F2 L2 U' L' B D' B' L2 U"}, {"k": "cube3", "n": "Cube in a cube in a cube", "alg": "U' L' U' F' R2 B' R F U B2 U B' L U' F U R F'"}, {"k": "superflip", "n": "Superflip", "alg": "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2"}, {"k": "sixspots", "n": "Six spots", "alg": "U D' R L' F B' U D'"}, {"k": "tetris", "n": "Tetris", "alg": "L R F B U' D' L' R'"}, {"k": "python", "n": "Python", "alg": "F2 R' B' U R' L F' L F' B D' R B L2"}, {"k": "wire", "n": "Wire", "alg": "R L F B R L F B R L F B R2 B2 L2 R2 B2 L2"}];
+let patSel='checker';
+const SOLVE_FRAME=['ll','lsll','ru','lu','ruf','mu','pattern'];   // practice scrambles shown how you solve (yellow on top), not WCA style
 function drawScr(){
   const solveFrame=mode==='drill'||SOLVE_FRAME.includes(mode), lb=m=>solveFrame?m.label:toCubeLabel(m), rawLb=f=>solveFrame&&wb?FMAP[f]:f;
   let h=scramble.map((m,i)=>`<b class="${i<scrIdx?'done':i===halfAt?'half':i===scrIdx?'next':''}">${esc(lb(m))}</b>`).join('');
@@ -2139,7 +2145,7 @@ function scrambleMove(rawFace,prime){
     else if(top && top.face===rawFace && top.q===(prime?1:-1)) offStack.pop();
     else offStack.push({face:rawFace,q:prime?-1:1}); }
   anim(m);
-  if(scrIdx===scramble.length){ toReady(); return; }
+  if(scrIdx===scramble.length){ if(mode==='pattern'){ phase='idle'; const P=PATTERNS.find(x=>x.k===patSel); setStatus(`Ta-da! ${P?P.n:'Pattern'} 🎉`); try{ celebrate(); spotFloat(P?P.n:'Pattern','perf'); }catch(e){} drawScr(); return; } toReady(); return; }
   const hits=spotHits; updateSticky(); try{ htrMove(m); }catch(e){} live(); try{ spotMove(m); }catch(e){}   // htrMove first so live() knows if you've just finished the alg
   // way off the scramble (10 moves is a guess), or doing algs while off it? then the undo list is pointless, so wipe it and make a fresh scramble from where the cube is now.
   // only counts algs once you're already off track, so a sune that happens to be inside the scramble never sets it off
@@ -2939,10 +2945,10 @@ function setModeX(m){ if(m!==mode||m!=='drill') leaveVirtual(); mode=m; for(cons
   const opts=m==='cross'?['any',1,2,3,4,5,6,7]:[2,3,4,5,6,7];
   $('nSel').innerHTML=opts.map(o=>`<option value="${o}">${o==='any'?'Any (random)':o}</option>`).join('');
   if(!opts.map(String).includes(String(nMoves))) nMoves=m==='cross'?4:4; $('nSel').value=String(nMoves);
-  const xm=$('xMode'); if(xm){ xm.value=['ll','lsll','ru','lu','ruf','mu'].includes(m)?m:''; xm.classList.toggle('on',!!xm.value); }
+  const xm=$('xMode'); if(xm){ xm.value=m==='pattern'?'pat:'+patSel:['ll','lsll','ru','lu','ruf','mu'].includes(m)?m:''; xm.classList.toggle('on',!!xm.value); }
   phase='idle'; scramble=[]; showScr('<span class="msg">Hit New scramble to start.</span>'); setTimer(0,''); live(); stats(); }
 // the More… menu: practice scrambles (last layer, last slot, move gens). same as picking a mode, scramble's ready straight away
-$('xMode').addEventListener('change',e=>{ const v=e.target.value; if(!v) return setMode('full'); setMode(v); try{ lastSolve=v; }catch(_){} try{ startScramble(false); }catch(_){} });
+$('xMode').addEventListener('change',e=>{ let v=e.target.value; if(!v) return setMode('full'); if(v.startsWith('pat:')){ patSel=v.slice(4); v='pattern'; } setMode(v); try{ lastSolve=v; }catch(_){} try{ startScramble(false); }catch(_){} });
 // picking a mode gets a scramble ready straight away, so you never need New scramble unless you want a different one
 $('modeSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; setMode(b.dataset.m); if(b.dataset.m!=='drill') try{ startScramble(false); }catch(e){} });
 $('nSel').onchange=()=>{ nMoves=$('nSel').value; if(phase==='scrambling'&&scrIdx===0) try{ startScramble(false); }catch(e){} };   // changed the move count before starting? fresh scramble to match
