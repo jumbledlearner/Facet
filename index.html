@@ -2366,7 +2366,26 @@ function trigLine(alg){ let ms; try{ ms=Engine.parse(Analysis.expand(String(alg)
 const RECOG_DEF={};
 function recogDefault(k){ if(k in RECOG_DEF) return RECOG_DEF[k]; let t='';
   try{ const c=Cases.pll().find(x=>x.key===k), o=c?null:Cases.oll().find(x=>x.key===k); if(c) t=Cases.pllTip(c.state); else if(o) t=Cases.ollTip(o.state); }catch(e){}
-  return RECOG_DEF[k]=String(t||'').replace(/^In this picture:\s*/i,'').replace(/^./,x=>x.toUpperCase()); }
+  const pn=(Cases.pll().find(x=>x.key===k)||{}).name; if(pn&&PLL_RECOG[pn]) return RECOG_DEF[k]=PLL_RECOG[pn];
+  // short version of FaceT's description: just what to look for, no explaining
+  t=String(t||'').replace(/^In this picture:\s*/i,'').replace(/^Side stickers in this picture:\s*/i,'').replace(/\s*Cases with the same top look.*$/,'')
+    .replace(/\s*Headlights \(or a bar\) on just one side:.*$/,'').replace(/No headlights anywhere:.*$/,'No headlights.').replace(/\s*Corners already solved.*$/,'').trim();
+  return RECOG_DEF[k]=t.replace(/^./,x=>x.toUpperCase()); }
+// short hand written ones for the PLLs where the picture description doesn't tell them apart. change any of these to taste
+const PLL_RECOG={
+  'Aa-perm':'With the fat block facing you, look at the adjacent corner stickers. Same color → A perm. Different color → V perm.',
+  'Ab-perm':'With the fat block facing you, look at the adjacent corner stickers. Same color → A perm. Different color → V perm.',
+  'V-perm':'With the fat block facing you, look at the adjacent corner stickers. Same color → A perm. Different color → V perm.',
+  'Ja-perm':'Solid block on the left, with one solid 2x bar on the left.',
+  'Jb-perm':'Solid block on the left, with one solid 2x bar on the right.',
+  'H-perm':'Headlights on all four sides, each with an opposite color edge.',
+  'Z-perm':'Headlights on all four sides, each with a next door color edge.',
+  'Ua-perm':'One side fully solved, headlights on the other three.',
+  'Ub-perm':'One side fully solved, headlights on the other three.',
+  'E-perm':'No headlights and no blocks anywhere.',
+  'Na-perm':'2-piece blocks on all four sides, no headlights.',
+  'Nb-perm':'2-piece blocks on all four sides, no headlights.',
+  'Y-perm':'Two 2-piece blocks meeting at one corner, no headlights.'};
 const recogText=k=>((data.recog||{})[k]||'').trim()||recogDefault(k);
 // own = only show your own one (the Algs card already shows FaceT's description just above)
 function recogHTML(k,own){ const t=own?((data.recog||{})[k]||'').trim():recogText(k);
