@@ -2559,7 +2559,7 @@ function lastDraw(){ const el=$('lastAlg'); if(!el) return; const c=lastCard; if
   else if(c.two) el.innerHTML=`<span>2 looked ${c.two.map(x=>`<b>${esc(x.name)}</b>`).join(' and ')}. Practice ${c.two.length>1?'them':'it'}?</span>`+c.two.map((x,i)=>`${lastPics(x.alg)}<button class="btn pri" data-two="${i}">${esc(x.name)}</button>`).join('')+`<button class="btn" data-two="no">Not now</button><button class="btn" data-two="stop">Stop asking</button>`;
   else el.innerHTML=`${lastPics(c.alg)}<span>Last alg: <b>${esc(c.name)}</b></span>${c.alg?`<button class="btn" data-two="last">Practice this</button>`:''}`; }
 // little flat and 3D pictures of the case for the last alg card (not for triggers like sexy, they're not a case)
-function lastPics(alg){ if(!alg||set('pics')==='off') return ''; let c=null; try{ c=Analysis.caseOfAlg(Engine.parse(Analysis.expand(alg))); }catch(e){} if(!c) return '';
+function lastPics(alg){ if(!alg||set('pics')==='off') return ''; let c=null; try{ c=Analysis.caseOfAlg(Engine.parse(Analysis.expand(alg))); }catch(e){} if(!c||c.stage==='f2l') return '';   // F2L ones left out (sexy and friends count as an F2L case otherwise)
   try{ const st=Cases.startState(alg); return `<span class="lpics">${algPic({stage:c.stage,alg,slot:c.slot})}${c.stage==='f2l'?iso3d(st,c.slot||'FR',40):iso3d(st,'FR',40,true)}</span>`; }catch(e){ return ''; } }
 // you did an OLL or PLL with an alg that isn't your saved one: offer to make it your default (Yes / No / Stop asking)
 function swapOffer(e){ if(e.kind==='trig'||e.mine||!e.ck||set('swap')==='off') return; const mine=data.algs[e.ck], alg=algNorm(e.alg); if(!alg) return;
