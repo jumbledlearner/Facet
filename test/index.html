@@ -454,7 +454,7 @@ body.htr-off #mvs{display:none}
 .pbpop .box{text-align:center}.pbpop .pbbig{font:800 34px system-ui;color:var(--acc);margin:4px 0}.pbpop .pbt{font:700 28px ui-monospace,monospace}.pbpop .acts{justify-content:center;margin-top:14px}
 .pbpop .box{animation:pbIn .5s cubic-bezier(.2,1.6,.4,1)}@keyframes pbIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 .chips{display:none!important}   /* stage chips hidden for now, the ao line replaces them */
-.aoline{display:flex;gap:16px;font-size:14px;color:var(--soft);margin:4px 0 8px}.aoline b{font:700 15px ui-monospace,monospace;color:var(--ink)}
+.aoline{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin:4px 0 8px}.aoline b{font:700 15px ui-monospace,monospace;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -3500,7 +3500,9 @@ window.facetMoreAct=a=>{ if(a==='fast') fastStart(); else if(a==='howto') howOpe
 // ========== ao5 / ao12 under the timer, in place of the stage chips (Cross, F2L 1… PLL) ==========
 { const al=mk('div',{class:'aoline',id:'aoLine'}); $('chips').after(al);
   window.drawAoLine=()=>{ const list=data.solves.filter(s=>s.mode===modeKey()&&s.sess===data.cur), a5=aoN(list,5), a12=aoN(list,12);
-    al.innerHTML=`<span>ao5 <b>${fmtN(a5)}</b></span><span>ao12 <b>${fmtN(a12)}</b></span>`; };
+    // last = your last solve in this session, PB = your all time best for this mode (same record the PB pop up uses)
+    const ok=data.solves.filter(s=>s.mode===modeKey()&&s.pen!=='DNF').map(eff).filter(t=>t!==Infinity), pb=(data.pbs||{})[modeKey()]??(ok.length?Math.min(...ok):null);
+    al.innerHTML=`<span>last <b>${list.length?fmt(eff(list[list.length-1])):'–'}</b></span><span>ao5 <b>${fmtN(a5)}</b></span><span>ao12 <b>${fmtN(a12)}</b></span><span>PB <b>${fmtN(pb)}</b></span>`; };
   drawAoLine(); }
 
 // ========== overall PB: beat your all time best for a mode (every session counts, so a fresh session can't farm it) ==========
