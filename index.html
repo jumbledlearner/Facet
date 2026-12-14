@@ -347,7 +347,7 @@ select option:disabled{color:#888}
 </style>
 <style>#pracBox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--panel2)}
 #pracBox .ph{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}#pracBox .ph b{color:var(--ink);font-size:15px}
-#pracBox .pa{font:700 22px ui-monospace,monospace;letter-spacing:.5px;margin:6px 0}#pracBox .pn{font-weight:700;color:#3fbf7f}
+#pracBox .pcount{font-weight:700;color:#3fbf7f;font-size:15px}#pracBox .pa{font:700 22px ui-monospace,monospace;letter-spacing:.5px;margin:6px 0}#pracBox .pn{font-weight:700;color:#3fbf7f}
 .pracsearch{font:inherit;font-size:14px;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);min-width:170px}
 .pmwrap{position:relative;display:inline-flex}
 .pmenu{position:absolute;top:calc(100% + 6px);right:0;z-index:30;width:min(360px,92vw);max-height:60vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
@@ -1559,7 +1559,7 @@ function applyLooks(){ const st=data.settings||{};
 const TRIGGERS=[['sexy',"R U R' U'"],['inverse sexy',"U R U' R'"],['sledgehammer',"R' F R F'"],['hedgeslammer',"F R' F' R"],['sune',"R U R' U R U2 R'"],['antisune',"R U2 R' U' R U' R'"],
   ['fat sexy',"r U R' U'"],['fat sledge',"r' F R F'"]];   // add more here: ['name',"moves"]. careful, each one also counts from every side, so a left sexy would clash with anti sexy
 let connCal=false;   // true from connecting until the first gyro reading
-let spotHits=0, spotLastName='';   // goes up every time an alg gets named, so the scramble can tell you're spamming algs
+let spotHits=0, spotLastName='', spotLastKind='';   // goes up every time an alg gets named, so the scramble can tell you're spamming algs
 let spotBuf=[], spotOpen=false, spotLib=null, spotN=0, spotEv=[], spotFl=[];
 let spotCur=null, spotWasConn=false;
 let spotSeg=[], spotSegStart=0, spotSegLL=false, spotT=0, spotBase={}, spotPrev={};   // seg = moves since the cube last had F2L done at a pause
@@ -1586,7 +1586,7 @@ function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spo
     // a longer alg swallows the shorter ones done inside it (the sexy and the OLL bit inside a Y perm)
     spotEv=spotEv.filter(ev=>{ if(ev.start>=start&&e.len>ev.len){ const c=counts[ev.name]; if(c){ c.n--; if(c.n<=0) delete counts[ev.name]; } if(ev.el) ev.el.remove(); return false; } return ev.start>spotN-60; });
     const c=(counts[e.name]||{n:0,kind:e.kind}); c.n++; counts[e.name]=c;
-    spotHits++; spotLastName=e.name; try{ lastSet(e.name); swapOffer(e); }catch(_){} spotEv.push({name:e.name,start,len:e.len,el:spotFloat(spotName(e.name,c.n-(spotBase[e.name]||0)),e.kind)}); drawSpots(); backupOut();
+    spotHits++; spotLastName=e.name; spotLastKind=e.kind; try{ lastSet(e.name); swapOffer(e); }catch(_){} spotEv.push({name:e.name,start,len:e.len,el:spotFloat(spotName(e.name,c.n-(spotBase[e.name]||0)),e.kind)}); drawSpots(); backupOut();
     if(e.kind!=='trig'){ spotBuf=[]; spotSegLL=true; } break; } }
 // backup plan for algs that aren't in your list (a Ub done a different way, an alg you've not saved yet):
 // when you stop turning for a sec and F2L is back in one piece, look at what the moves since last time actually DID.
@@ -1601,7 +1601,7 @@ function spotPause(){ if(phase==='solving'||phase==='ready'||smartOn()||pd) retu
   const name=caseName(c.key)||c.name, counts=spotCounts();
   spotEv=spotEv.filter(ev=>{ if(ev.start>=start){ const k=counts[ev.name]; if(k){ k.n--; if(k.n<=0) delete counts[ev.name]; } if(ev.el) ev.el.remove(); return false; } return true; });   // swallow triggers done inside it
   const k=(counts[name]||{n:0,kind:c.stage}); k.n++; counts[name]=k;
-  spotHits++; spotLastName=name; try{ lastSet(name); }catch(_){} spotEv.push({name,start,len:ms.length,el:spotFloat(name,c.stage)}); drawSpots(); backupOut(); }
+  spotHits++; spotLastName=name; spotLastKind=c.stage; try{ lastSet(name); }catch(_){} spotEv.push({name,start,len:ms.length,el:spotFloat(name,c.stage)}); drawSpots(); backupOut(); }
 // the pop up name over the cube. pops in with a little bounce, floats up and fades, kinda like the sims.
 // style is unlockable with levels (Settings, Alg pop ups): pop, jelly, big pop, bubble, sparkle, firework, rainbow
 // at most 3 on screen. timings are all by feel, tweak away
@@ -2524,7 +2524,7 @@ function pracClose(){ if(!prac) return; prac=null; $('pracBox').hidden=true; $('
   if(phase==='scrambling'||phase==='idle'||phase==='done') try{ startScramble(true); }catch(e){} }   // the cube's moved, so make a fresh scramble from where it is now
 function pracDraw(){ const el=$('pracBox'); if(!prac){ el.hidden=true; return; } el.hidden=false;
   const back=prac.T&&prac.T.off?tkUndo(prac.T):'';
-  el.innerHTML=`<div class="ph">Practising <b>${esc(prac.name)}</b><button class="btn sm" id="pracRe" style="margin-left:auto">Restart</button><button class="btn sm pri" id="pracDone">Done</button></div>
+  el.innerHTML=`<div class="ph">Practising <b>${esc(prac.name)}</b>${prac.n?`<span class="pcount">×${prac.n}</span>`:''}<button class="btn sm" id="pracRe" style="margin-left:auto">Restart</button><button class="btn sm pri" id="pracDone">Done</button></div>
     <div class="pa">${prac.T?tkHTML(prac.T):esc(prac.alg)}</div>${back?`<div><span class="undo2">${back}</span></div>`:''}
     <div class="sub">${prac.n?`<span class="pn">${esc(doneMsg(prac.n))}</span>`:'Do it on your cube, any angle. Nothing gets saved, just practice.'}</div>`; }
 function pracMove(m){ if(!prac||!prac.T) return; tkStep(prac.T,m); const last=prac.T.best.st.length-1;
@@ -2947,7 +2947,7 @@ function onMove0(face,prime){ lastMoveAt=performance.now();
   if(pd&&phase!=='ready'&&phase!=='solving'){ const pm=toFrame(face,prime); Engine.apply(cube,pm); anim(pm); pdMove(pm); return; }
   if(prac&&phase!=='ready'&&phase!=='solving'){ const pm=toFrame(face,prime); Engine.apply(cube,pm); anim(pm); pracMove(pm); const h=spotHits; try{ spotMove(pm); }catch(e){}
     // you've gone off the practice alg and done a different one, so you've stopped practising: close the box
-    if(prac&&spotHits>h&&prac.T&&prac.T.off&&spotLastName&&pracFind(spotLastName)?.name!==prac.name) pracClose();
+    if(prac&&spotHits>h&&spotLastKind!=='trig'&&prac.T&&prac.T.off&&spotLastName&&pracFind(spotLastName)?.name!==prac.name) pracClose();   // only a whole different OLL or PLL counts, never a trigger (Y perm has a sexy in it)
     return; }   // practising: moves go to the practice box, not the scramble
   if(phase==='scrambling') return scrambleMove(face,prime);
   const m=toFrame(face,prime);
