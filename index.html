@@ -393,6 +393,8 @@ body.htr-off #mvs{display:none}
 .lvcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;min-width:260px;max-width:360px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
 .lvsoon{font-size:11px;color:var(--mut);text-align:center;opacity:.8}.lvname{font-size:20px;font-weight:600;color:var(--ink);text-align:center;margin-bottom:4px}.lvcard .sub{text-align:center}
 .lvbig{font-size:28px;font-weight:700;color:var(--acc);text-align:center}.lvrow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;color:var(--ink)}.lvcard>.btn.pri{margin-top:6px}
+.swappop{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:55;width:min(440px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 14px 36px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--ink);animation:swapIn .25s ease-out}
+.swappop code{font-size:15px}.swappop .sbtns{display:flex;gap:8px;flex-wrap:wrap}@keyframes swapIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 .spot .sx{font-style:normal;font-size:10px;margin-left:6px;opacity:.45;cursor:pointer;padding:2px}.spot .sx:hover{opacity:1}
 .spothint a{color:var(--mut)}.spothint{flex-basis:100%;text-align:center;font-size:12px;color:var(--mut);margin-top:2px}
 </style>
@@ -1592,6 +1594,11 @@ function spotMove(m){ if(phase==='solving'||phase==='ready'||smartOn()||pd){ spo
 // when you stop turning for a sec and F2L is back in one piece, look at what the moves since last time actually DID.
 // if that's an OLL or a PLL, name it by its case. doesn't care how you did it, M slices, AUFs, whatever
 // 650ms pause is a guess. too short and it fires mid alg, too long and it feels laggy
+// the alg you just did, tidied up: AUFs at the ends dropped, and turned to whichever side gives the most R and U moves
+// (the cube can't see you turn it round, so an alg done from the back comes in as L and B moves)
+function pauseAlg(ms){ let best=null, bs=-1; const core=stripAuf(ms);
+  for(let n=0;n<4;n++){ const v=Trainer.merge(yTurn(core,n)), sc=v.filter(m=>m.face==='R'||m.face==='U').length*2+v.filter(m=>m.face==='F').length; if(sc>bs){ bs=sc; best=v; } }
+  return best.map(m=>lab(m.face,m.q)).join(' '); }
 function spotPause(){ if(phase==='solving'||phase==='ready'||smartOn()||pd) return;
   if(!(Analysis.crossDone(cube)&&Analysis.pairsDone(cube).length===4)) return;   // F2L still broken, prob mid alg, keep collecting
   const seg=spotSeg, start=spotSegStart, had=spotSegLL; spotSeg=[]; spotSegStart=spotN; spotSegLL=false;
@@ -1601,7 +1608,7 @@ function spotPause(){ if(phase==='solving'||phase==='ready'||smartOn()||pd) retu
   const name=caseName(c.key)||c.name, counts=spotCounts();
   spotEv=spotEv.filter(ev=>{ if(ev.start>=start){ const k=counts[ev.name]; if(k){ k.n--; if(k.n<=0) delete counts[ev.name]; } if(ev.el) ev.el.remove(); return false; } return true; });   // swallow triggers done inside it
   const k=(counts[name]||{n:0,kind:c.stage}); k.n++; counts[name]=k;
-  spotHits++; spotLastName=name; spotLastKind=c.stage; try{ lastSet(name); }catch(_){} spotEv.push({name,start,len:ms.length,el:spotFloat(name,c.stage)}); drawSpots(); backupOut(); }
+  spotHits++; spotLastName=name; spotLastKind=c.stage; try{ lastSet(name); swapOffer({kind:c.stage,mine:false,ck:c.key,name,alg:pauseAlg(ms)}); }catch(_){} spotEv.push({name,start,len:ms.length,el:spotFloat(name,c.stage)}); drawSpots(); backupOut(); }
 // the pop up name over the cube. pops in with a little bounce, floats up and fades, kinda like the sims.
 // style is unlockable with levels (Settings, Alg pop ups): pop, jelly, big pop, bubble, sparkle, firework, rainbow
 // at most 3 on screen. timings are all by feel, tweak away
@@ -2295,21 +2302,28 @@ function hintBlock(picHTML,head,line,alg,extra,rk){ return `<div style="display:
 // ---- your own recognition hints ----
 // a note per OLL or PLL in your own words (like "no bar on the back, edge isn't the opposite color of the corner, so not a T perm").
 // shows under the alg once the case is spotted, and on the case in Algs. tap add / edit to change it
-function recogHTML(k){ const t=((data.recog||{})[k]||'').trim();
-  return `<div class="recog" data-rk="${esc(k)}">${t?`<span>💡 ${esc(t)}</span> `:''}<a href="#" class="recogEd">${t?'edit hint':'+ add recognition hint'}</a></div>`; }
+// every case starts with FaceT's own description of it (worked out from the case itself, so it's always right). yours replaces it once you edit
+const RECOG_DEF={};
+function recogDefault(k){ if(k in RECOG_DEF) return RECOG_DEF[k]; let t='';
+  try{ const c=Cases.pll().find(x=>x.key===k), o=c?null:Cases.oll().find(x=>x.key===k); if(c) t=Cases.pllTip(c.state); else if(o) t=Cases.ollTip(o.state); }catch(e){}
+  return RECOG_DEF[k]=String(t||'').replace(/^In this picture:\s*/i,'').replace(/^./,x=>x.toUpperCase()); }
+const recogText=k=>((data.recog||{})[k]||'').trim()||recogDefault(k);
+// own = only show your own one (the Algs card already shows FaceT's description just above)
+function recogHTML(k,own){ const t=own?((data.recog||{})[k]||'').trim():recogText(k);
+  return `<div class="recog" data-rk="${esc(k)}">${t?`<span>💡 ${esc(t)}</span> `:''}<a href="#" class="recogEd">Add/edit recognition hint</a></div>`; }
 document.addEventListener('click',e=>{
-  const ed=e.target.closest('.recog .recogEd'); if(ed){ e.preventDefault(); const box=ed.closest('.recog'), k=box.dataset.rk, t=((data.recog||{})[k]||'');
+  const ed=e.target.closest('.recog .recogEd'); if(ed){ e.preventDefault(); const box=ed.closest('.recog'), k=box.dataset.rk, t=recogText(k);
     box.innerHTML=`<input class="recogIn" value="${esc(t)}" placeholder="How you spot this one" maxlength="200" aria-label="Recognition hint"><button class="btn sm pri" data-rsave="1">Save</button><button class="btn sm" data-rcancel="1">Cancel</button>`;
     const i=box.querySelector('input'); i.focus(); i.onkeydown=ev=>{ if(ev.key==='Enter') box.querySelector('[data-rsave]').click(); if(ev.key==='Escape') box.querySelector('[data-rcancel]').click(); }; return; }
   const sv=e.target.closest('.recog [data-rsave]'), cn=e.target.closest('.recog [data-rcancel]'); if(!sv&&!cn) return;
   const box=e.target.closest('.recog'), k=box.dataset.rk;
-  if(sv){ const v=box.querySelector('input').value.trim(); data.recog=data.recog||{}; if(v) data.recog[k]=v; else delete data.recog[k]; backupOut(); }
+  if(sv){ const v=box.querySelector('input').value.trim(); data.recog=data.recog||{}; if(v&&v!==recogDefault(k)) data.recog[k]=v; else delete data.recog[k]; backupOut(); }   // clearing it puts FaceT's one back
   hintHTML=''; bLevel=-1; try{ live(); }catch(_){} if(!editKey) try{ drawAlgs(); }catch(_){} });
 // which U turn to do before the alg, worked out from the side you're actually looking at (gyro, or green in front without one).
 // just tries all 4 and sees which one the alg actually solves. used to go off the picture, which broke when you held the cube a different way
 function aufLine(v,alg,ok){ let ms; try{ ms=Engine.parse(alg); }catch(e){ return 'Turn the top until it matches the picture'; }
   for(const q of [0,1,-1,2]){ const t=Engine.clone(v); if(q) Engine.apply(t,{face:'U',q}); for(const m of ms) Engine.apply(t,m);
-    if(ok(t)) return (q?`Do <i>${q===2?'U2':q===1?'U':"U'"}</i> first, then the alg`:'Lined up already, go for it')+(gyroM?'':' (green in front)'); }
+    if(ok(t)) return (q?`Do <i>${q===2?'U2':q===1?'U':"U'"}</i> first, then the alg`:'Lined up, go for it')+(gyroM?'':' (green in front)'); }
   return 'Turn the top until it matches the picture'; }
 function hintsFor(bs,lv){
   const k=viewY(); const out=[];
@@ -2546,8 +2560,21 @@ function lastDraw(){ const el=$('lastAlg'); if(!el) return; const c=lastCard; if
   else el.innerHTML=`<span>Last alg: <b>${esc(c.name)}</b></span>${c.alg?`<button class="btn" data-two="last">Practice this</button>`:''}`; }
 // you did an OLL or PLL with an alg that isn't your saved one: offer to make it your default (Yes / No / Stop asking)
 function swapOffer(e){ if(e.kind==='trig'||e.mine||!e.ck||set('swap')==='off') return; const mine=data.algs[e.ck], alg=algNorm(e.alg); if(!alg) return;
-  if(mine&&algNorm(mine.alg)===alg) return;
-  lastCard={swap:{key:e.ck,name:e.name,alg,had:!!mine,line:Math.random()*SWAP_LINES.length|0}}; lastDraw(); }
+  if(mine&&(algNorm(mine.alg)===alg||(mine.alts||[]).map(algNorm).includes(alg)&&swapNo.has(e.ck+alg))) return;
+  if(swapNo.has(e.ck+alg)) return;   // you said no to this one already
+  let c=null; try{ c=Analysis.caseOfAlg(Engine.parse(alg)); }catch(_){} if(!c||c.key!==e.ck) return;   // only offer it if it really solves that case
+  swapPop({key:e.ck,name:e.name,alg,had:!!mine,line:Math.random()*SWAP_LINES.length|0}); }
+// the switch question as a little popup at the bottom. goes away by itself after 30 seconds
+const swapNo=new Set(); let swapT=0;
+function swapPop(o){ document.getElementById('swapPop')?.remove(); clearTimeout(swapT); const d=document.createElement('div'); d.id='swapPop'; d.className='swappop'; d.setAttribute('role','status');
+  d.innerHTML=`<div>${o.had?SWAP_LINES[o.line%SWAP_LINES.length](`<b>${esc(o.name)}</b>`):`No alg saved for <b>${esc(o.name)}</b> yet. Use this one?`}</div><code>${esc(o.alg)}</code>
+    <div class="sbtns"><button class="btn sm pri" data-sw="yes">Yes, use it</button><button class="btn sm" data-sw="no">Dismiss</button><button class="btn sm" data-sw="stop">Stop asking</button></div>`;
+  document.body.append(d); swapT=setTimeout(()=>d.remove(),30000);
+  d.addEventListener('click',e=>{ const b=e.target.closest('[data-sw]'); if(!b) return; const v=b.dataset.sw; clearTimeout(swapT);
+    if(v==='yes'){ useLib(o.key,o.alg); d.innerHTML=`<div><b>${esc(o.alg)}</b> is your alg for ${esc(o.name)} now. Your old one's under it in Algs.</div>`; swapT=setTimeout(()=>d.remove(),4000); return; }
+    if(v==='stop'){ data.settings=data.settings||{}; data.settings.swap='off'; applySettings(); backupOut(); }
+    else swapNo.add(o.key+o.alg);
+    d.remove(); }); }
 // the different ways it asks. n is the case name. add your own!
 const SWAP_LINES=[n=>`That's not your usual alg for ${n}. Want to switch?`, n=>`Ooh, a new ${n} alg! Make it your main?`, n=>`Cheating on your usual ${n} alg? Make it official?`, n=>`Using a different alg for ${n}. Switch to this one?`];
 function lastSet(name){ const a=pracFind(name); lastCard={name,alg:a?a.alg:null,pn:a?a.name:name}; lastDraw(); }
@@ -2840,7 +2867,7 @@ function moreHTML(c){ const mine=data.algs[c.key], have=new Set([mine&&mine.alg,
     <span class="sub">Got a different one? Hit ${mine?'Edit':'Add'} and paste it in, or find loads more on <a href="https://speedcube.quest/algorithms/3x3/${algTab}" target="_blank" rel="noopener">speedcube.quest</a>.</span></div>`; }
 function caseCard(c){ const a=data.algs[c.key], ed=editKey===c.key;
   return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a?`<code>${esc(a.alg)}</code>${a.def?' <span class="sub">(standard alg)</span>':a.spotted?' <span class="sub">(spotted in your solves)</span>':''}`:'<span class="none">No alg yet</span>'}${a&&a.alts&&a.alts.length?`<span class="alts">${a.alts.map((x,i)=>`<span class="alt"><code>${esc(x)}</code><button class="btn sm" data-alt="${esc(c.key)}" data-i="${i}">Use this</button></span>`).join('')}</span>`:''}</p>${ed?'':`<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a?'Edit':'Add'}</button>${a?`<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case">Drill</button>`:''}${algTab!=='f2l'?`<button class="btn sm" data-more="${esc(c.key)}" aria-expanded="${moreKey===c.key}">${moreKey===c.key?'Hide algs':'More algs'}</button>`:''}</span>`}${moreKey===c.key&&algTab!=='f2l'?moreHTML(c):''}
-  ${tipLine(tipFor(algTab,a&&a.alg,null,c.state))}${algTab!=='f2l'?`<div class="cc-recog">${recogHTML(c.key)}</div>`:''}${a?progHTML(c.key):''}
+  ${tipLine(tipFor(algTab,a&&a.alg,null,c.state))}${algTab!=='f2l'?`<div class="cc-recog">${recogHTML(c.key,true)}</div>`:''}${a?progHTML(c.key):''}
   ${ed?`<div class="ed"><input id="edIn" value="${esc(a?a.alg:'')}" placeholder="Your alg for this case" spellcheck="false" aria-label="Alg for ${esc(c.name)}"><button class="btn sm pri" data-save="${esc(c.key)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button>${a?`<button class="btn sm" data-clear="${esc(c.key)}">Remove</button>`:''}</div>${editErr?`<div class="err">${esc(editErr)}</div>`:''}`:''}</div>`; }
 function drawAlgs(){ spotLib=null;
   if(algTab==='f2l'){ const pre=RTIPS.f2l; const list=Object.entries(data.algs).filter(([,a])=>a.stage==='f2l').sort((x,y)=>(x[1].slot||'').localeCompare(y[1].slot||'')||x[1].name.localeCompare(y[1].name));
