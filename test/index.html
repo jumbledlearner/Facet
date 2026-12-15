@@ -11798,7 +11798,7 @@
             let v = Engine.clone(bState);
             for (let i = 0; i < (kk || 0); i++)
               Engine.apply(v, { face: "y", q: 1 });
-            h = `<h2>${esc(st.label)}: ${esc(st.stage === "oll" ? caseName(Analysis.ollKey(v).key) || st.name : st.name)}</h2><div class="pair" style="display:flex;gap:10px;align-items:center">${Cases.svg(v, st.stage === "oll")}<p>${esc((st.detail || []).join(" "))}${gyroM ? "" : " Seen with green in front."}<br><span class="sub">${esc((st.stage === "pll" ? Cases.pllTip(v) : Cases.ollTip(v)).replace("In this picture", "On your cube").replace("in this picture", "on your cube"))}</span></p></div>`;
+            h = `<h2>${esc(st.label)}: ${esc(st.stage === "oll" ? caseName(Analysis.ollKey(v).key) || st.name : st.name)}</h2><div class="pair" style="display:flex;gap:10px;align-items:center">${Cases.svg(v, st.stage === "oll")}<p>${esc((st.detail || []).join(" "))}${gyroM ? "" : " Seen with green in front."}<br><span class="sub">${esc((st.stage === "pll" ? Cases.pllTip(v) :"" /*Cases.ollTip(v)  tip for oll prob do same with pll*/).replace("In this picture", "On your cube").replace("in this picture", "on your cube"))}</span></p></div>`;
           } else h = "<h2>Solved</h2>";
           if (loose && sticky.dip > 0 && lv < 7)
             h +=
