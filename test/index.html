@@ -3675,7 +3675,7 @@
           class="btn"
           id="solvedBtn"
           hidden
-          title="Solve yer cube first, then tap this if FaceT shows it as scrambled or wrong"
+          title="Solve cube first, then tap this if app still thinks it's scrambled."
         >
           Mark solved
         </button>
@@ -3696,7 +3696,7 @@
           class="btn"
           id="cal"
           hidden
-          title="Hold the cube white on top, green in front, then press"
+          title="Hold the cube white on top and green in front, then tap Calibrate gyro."
         >
           Calibrate gyro
         </button>
@@ -3707,15 +3707,13 @@
        That Address column isn't the real hardware MAC on macOS. Don't send every user to Android Settings. -->
       <section class="macbox" id="macBox" hidden>
         <p>
-          <span id="macMsg"></span>Couldn't find your cube on its own, so put
-          its MAC address in here. You'll find it in GAN's Cube Station app
-          (cube settings), or on Android under Settings › Connected devices.
-          <a
+          <span id="macMsg"></span>Auto connect failed. Enter your cube's MAC
+          address below. (<a
             href="https://gist.github.com/afedotov/52057533a8b27a0277598160c384ae71"
             target="_blank"
             rel="noopener"
-            >Find your cube's MAC address</a
-          >. It gets saved, so you only need to do this once.
+            >How to find it</a
+          >)
         </p>
         <div class="addrow">
           <input
@@ -3877,7 +3875,7 @@
           <button class="btn sm" id="forgetMac">
             Forget saved MAC addresses
           </button>
-          Handy if a cube connects but its moves come out as nonsense.
+          Clear saved addresses if your cube connects, but turns register as random moves.
         </p>
         <p class="note">
           Everything saves to this phone automatically: settings, algs and
@@ -4081,8 +4079,8 @@
           </div>
           <div class="spots" id="spots" hidden></div>
           <p class="note" id="cubenote">
-            Live cube, yellow on top, green in front. If it doesn't match yours,
-            change the colors in Settings.
+            Live cube: yellow on top, green in front. Change orientation in
+            Settings.
           </p>
         </section>
       </div>
@@ -4141,12 +4139,11 @@
           <div id="rsteps"></div>
         </div>
         <p class="note">
-          "Pause" is the gap between finishing one stage and starting the next,
-          basically your recognition and lookahead time. The biggest one is
-          highlighted. Tap a stage to jump there.
+          Pause is the gap between finishing one stage and starting the next.
+          The longest pause is highlighted, tap any stage to jump there.
           <span id="rotnote"
-            >Without a gyro the app can't see rotations, so a pair solved at the
-            back shows up as B or L moves.</span
+            >With gyro on, rotations (x, y, z) are tracked live. Without a gyro,
+            back slot inserts show up as B or L moves.</span
           >
         </p>
       </section>
@@ -4235,11 +4232,9 @@
         <!-- paste moves, not a case number. FaceT runs the alg backwards to work out where it belongs. -->
         <h3>My algs</h3>
         <p class="note" style="margin-top: 0">
-          Every OLL and PLL is here with a picture. Hit Edit to put in the alg
-          you use. For F2L (or as a shortcut for any case), just paste an alg in
-          the box and it'll work out which case it solves and which U turn lines
-          it up. Your alg then pops up during solves whenever that case comes
-          up.
+          Tap Edit on any OLL or PLL to save your preferred alg. For F2L (or
+          any case), paste an alg above, FaceT will automatically detect the
+          case, align the U layer, and display it during your solves.
         </p>
         <div class="addrow" style="margin-top: 10px">
           <input
@@ -4262,9 +4257,9 @@
         <!-- this is the way to get your solves off this browser. copy the backup before wiping anything. -->
         <h3>Backup</h3>
         <p class="note" style="margin-top: 0" id="loadNote">
-          Your algs, solves and settings all save to this device automatically. A
-          backup code is still handy if you want to move them to another device
-          or into the acubemy plugin.
+          Everything saves locally to this device automatically. Copy your backup
+          code below to transfer your algs, solves, and settings to another
+          device or the acubemy plugin.
         </p>
         <details open>
           <summary>Your backup code</summary>
@@ -7146,7 +7141,7 @@
           const c = Analysis.caseOfAlg(ms);
           if (!c)
             return {
-              err: "That alg doesn't solve a single F2L pair, an OLL or a PLL, so there is no case to attach it to.",
+              err: "This alg doesn't solve a single F2L pair, OLL, or PLL.",
             };
           const clean = ms.map((m) => m.label).join(" ");
           const k = c.stage === "f2l" ? c.key + "@" + c.slot : c.key;
@@ -7611,7 +7606,7 @@
           "Helm, plot a cross.",
           "You're about to spend 45 seconds solving a problem you created.",
           "What has plastic done to deserve this?",
-          "This scramble has been approved by the Ministry of Cruelty free Unnecessary Suffering.",
+          "This scramble has been approved by the World Association of Cruelty free Unnecessary Suffering.",
           "Please refrain from screaming at the last layer.",
           "$60 of magnets and plastic. Was it really worth it? (Absolutely.)",
           "The manufacturer recommended two drops.",
@@ -8605,7 +8600,7 @@
             c.stage = "learn";
             c.good = 0;
             smartMsg =
-              "You had a peek at the alg, so this one goes back to Learn.";
+              "You viewed the moves, so this case goes back to Learn.";
           } else if (m === "show" || m === "learn") {
             if (mem && clean) {
               c.stage = "drill";
@@ -8625,12 +8620,12 @@
                 c.stage = "check";
                 srsInit(c);
                 srsUpdate(c, Q.q, Q.kind, "drill");
-                smartMsg = `${reps()}× in a row, nice. It'll come back for a recall check in ${fmtDur(c.due - Date.now())}.`;
+                smartMsg = `${reps()}× in a row. Next recall check in ${fmtDur(c.due - Date.now())}.`;
               } else smartMsg = `Clean, that's ${c.good} of ${reps()}.`;
             } else {
               c.stage = "learn";
               c.good = 0;
-              smartMsg = "That one slipped, so it goes back to Learn for now.";
+              smartMsg = "Missed that one, moving it back to Learn.";
             }
           } else {
             // check or practice: both go through the memory model, practice just isn't due yet so it barely moves anything
@@ -8639,7 +8634,7 @@
               smartMsg = "Didn't stick, so it'll come back in 10 minutes.";
             else if (res === "fumble")
               smartMsg =
-                "Fumbled a turn but you knew it, so no harm done. Again in 10 minutes.";
+                "Fumbled a turn, but you knew the alg. We'll recheck in 10 minutes.";
             else {
               smartMsg = `${Q.q >= 1 ? "Remembered it, nice and quick." : Q.q >= 0.8 ? "Remembered it, bit slow." : "Got there, but had to think."} Next check in ${fmtDur(c.due - Date.now())}.`;
               if (m === "check")
@@ -8977,6 +8972,8 @@
             T.half = false;
             T.off = 0;
             T.offm = [];
+            T.offraw = [];
+            T.aufHint = false;
             T.plan = null;
           } else {
             const h = T.best.half[T.k];
@@ -9005,6 +9002,10 @@
                 T.plan = null;
               }
               T.off = st.length;
+              // AUF needed: keep every turn since you went off, and check if they're just the alg itself
+              // done from the wrong angle (you started at the very beginning and the turns match the alg)
+              (T.offraw || (T.offraw = [])).push({ face: m.face, q: m.q });
+              T.aufHint = T.k === 0 && tkLooksLikeAlg(T);
               if (!T.plan && st.length)
                 T.plan = st
                   .slice()
@@ -9013,17 +9014,49 @@
             }
           }
         }
+        // AUF needed check: squash the turns you did since going off (R then R = R2, like the cube reports them),
+        // then see if they match the start of the alg, from any side you might be holding it. 4 turns so one
+        // lucky match doesn't set it off. 4 is a guess
+        function tkLooksLikeAlg(T) {
+          const did = [];
+          for (const m of T.offraw || []) {
+            const top = did[did.length - 1];
+            if (top && top.face === m.face) {
+              const nq = (((top.q + m.q) % 4) + 4) % 4;
+              if (nq === 0) did.pop();
+              else top.q = nq === 3 ? -1 : nq;
+            } else did.push({ face: m.face, q: m.q });
+          }
+          if (did.length < 4) return false;
+          const qn = (q) => ((q % 4) + 4) % 4;
+          // the alg's own turns, held from each of the 4 sides (y, y2, y'). worked out once per alg
+          if (!T.rawSeqs) {
+            T.rawSeqs = [];
+            for (let n = 0; n < 4; n++)
+              try {
+                const pre = "y ".repeat(n).trim();
+                const all = Trainer.faceTurns(Engine.parse((pre + " " + T.alg).trim()));
+                const skip = pre ? Trainer.faceTurns(Engine.parse(pre)).length : 0;
+                T.rawSeqs.push(all.slice(skip));
+              } catch (e) {}
+          }
+          return T.rawSeqs.some((alg) => {
+            if (alg.length < did.length) return false;
+            return did.every(
+              (d, i) => d.face === alg[i].face && qn(d.q) === qn(alg[i].q),
+            );
+          });
+        }
         // the turns that take you back onto the alg
         function tkUndo(T) {
           if (!T.off || !T.plan) return "";
           const done = T.plan.length - (T.offm || []).length;
-          const want = T.best.seq && T.best.seq[T.k];
-          const exp =
-            want && T.offm && T.offm.length === 1
-              ? ` <span class="sub">(was waiting for ${esc(want.label)}, the cube saw ${esc(lab(T.offm[0].face, T.offm[0].q))})</span>`
-              : "";
+          // right alg from the wrong angle gets its own line, and the undo moves take you back to the start of the case
+          const head = T.aufHint
+            ? `<span class="wrong">Right moves, wrong angle</span>, likely needed a U turn first. Restart case: `
+            : `<span class="wrong">Wrong turn.</span> Undo with `;
           return (
-            `<span class="wrong">Wrong move</span>${exp} ` +
+            head +
             T.plan
               .map(
                 (l, i) =>
@@ -9323,8 +9356,8 @@
       ${hide ? '<div class="sub">Which case is it? Have a look at the cube.</div>' : algPic(a)}
       <div class="sm-stats">${ring(p.memo)}<span>Memorisation<br><span class="sub">Best ${best ? fmt(best) : "–"}</span></span></div>${caseSpark(att.ck)}</div>`;
             const showAlg = !att.memory || att.peek;
-            mid = `<div><div class="sm-alg" id="smAlg">${showAlg ? (trk && trk.alg === a.alg ? trackHTML() : algTokens(a.alg, 0)) : `<span class="r" style="font-size:18px">${att.mode === "check" ? "Recall check. No moves this time, do it from memory." : "From memory this time, no moves shown."}</span>`}</div><div class="sm-undo" id="smUndo" aria-live="polite"></div>
-      <p class="sub" style="margin:4px 0 0">${att.mode === "show" ? "First time seeing this one, so just follow the moves. Already know it? Hit Ready and do it from memory." : att.mode === "learn" && !att.memory ? "Once you think you've got it, hit Ready and try it from memory." : ""}</p>
+            mid = `<div><div class="sm-alg" id="smAlg">${showAlg ? (trk && trk.alg === a.alg ? trackHTML() : algTokens(a.alg, 0)) : `<span class="r" style="font-size:18px">${att.mode === "check" ? "Recall check. Execute the alg from memory." : "From memory this time, no moves shown."}</span>`}</div><div class="sm-undo" id="smUndo" aria-live="polite"></div>
+      <p class="sub" style="margin:4px 0 0">${att.mode === "show" ? "New case, follow the moves to learn it. Already know it? Tap Ready (or do R×4) to try from memory." : att.mode === "learn" && !att.memory ? "Once you think you've got it, hit Ready and try it from memory." : ""}</p>
       <p class="sub sm-rep" style="margin:4px 0 0">${set("hold") === "on" ? "Staying on this one until you tap Next case." : `Go ${Math.min((drillCur ? drillCur.done : 0) + 1, reps())} of ${reps()} on this case.`}</p>
       ${smartMsg ? `<p class="sm-msg">${esc(smartMsg)}</p>` : ""}
       <div class="sm-btns"><button class="btn sm" data-sm="skip">Next case<span class="k">L×4</span></button><button class="btn sm" data-sm="hold" aria-pressed="${set("hold") === "on"}">${set("hold") === "on" ? "Staying on this case" : "Stay on this case"}</button>${!att.memory ? '<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>' : att.peek ? "" : '<button class="btn sm" data-sm="peek">Show the alg</button>'}${virt ? '<button class="btn sm" data-sm="restart">Restart case<span class="k">D×4</span></button>' : '<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button>'}</div></div>`;
@@ -10948,7 +10981,7 @@
             setTimeout(
               () =>
                 setStatus(
-                  `Spotted you using a different alg, so it's your alg now. ${spotted.join(" · ")}. You can switch back in Algs.`,
+                  `Updated ${spotted.join(" · ")} to your new alg. Your previous one is still saved under Algs.`,
                 ),
               400,
             );
@@ -12305,8 +12338,8 @@
             })
             .join("");
           $("rotnote").textContent = sv.gyro
-            ? "Gyro on: moves are shown as you did them, with your rotations (x, y, z)."
-            : "Without a gyro the app can't see rotations, so a pair solved at the back shows up as B or L moves.";
+            ? "With gyro on, rotations (x, y, z) are tracked live."
+            : "Without a gyro, back slot inserts show up as B or L moves.";
           const start =
             sv.mv != null && sv.st && sv.ts
               ? Engine.fromFacelets(sv.st, sv.wb !== false)
@@ -12645,7 +12678,7 @@
           if (c.swap)
             el.innerHTML = c.swap.done
               ? `<span><b>${esc(c.swap.alg)}</b> is your alg for ${esc(c.swap.name)} now. Your old one's under it in Algs.</span>`
-              : `<span>${c.swap.had ? SWAP_LINES[c.swap.line % SWAP_LINES.length](`<b>${esc(c.swap.name)}</b>`) : `No alg saved for <b>${esc(c.swap.name)}</b> yet. Use this one?`} <code>${esc(c.swap.alg)}</code></span><button class="btn pri" data-two="swapyes">Yes, use it</button><button class="btn" data-two="no">No</button><button class="btn" data-two="swapstop">Stop asking</button>`;
+              : `<span>${c.swap.had ? SWAP_LINES[c.swap.line % SWAP_LINES.length](`<b>${esc(c.swap.name)}</b>`) : `No alg saved for <b>${esc(c.swap.name)}</b> yet. Use this one?`} <code>${esc(c.swap.alg)}</code></span><button class="btn pri" data-two="swapyes">Yes</button><button class="btn" data-two="no">Not now</button><button class="btn" data-two="swapstop">Don't ask again</button>`;
           else if (c.two)
             el.innerHTML =
               `<span>2 looked ${c.two.map((x) => `<b>${esc(x.name)}</b>`).join(" and ")}. Practice ${c.two.length > 1 ? "them" : "it"}?</span>` +
@@ -12713,7 +12746,7 @@
           d.className = "swappop";
           d.setAttribute("role", "status");
           d.innerHTML = `<div>${o.had ? SWAP_LINES[o.line % SWAP_LINES.length](`<b>${esc(o.name)}</b>`) : `No alg saved for <b>${esc(o.name)}</b> yet. Use this one?`}</div><div style="display:flex;gap:10px;align-items:center">${lastPics(o.alg).replace('class="lpics"', 'class="lpics" style="display:inline-flex;gap:4px"')}<code>${esc(o.alg)}</code></div>
-    <div class="sbtns"><button class="btn sm pri" data-sw="yes">Yes, use it</button><button class="btn sm" data-sw="no">Dismiss</button><button class="btn sm" data-sw="stop">Stop asking</button></div>`;
+    <div class="sbtns"><button class="btn sm pri" data-sw="yes">Yes</button><button class="btn sm" data-sw="no">Not now</button><button class="btn sm" data-sw="stop">Don't ask again</button></div>`;
           document.body.append(d);
           swapT = setTimeout(() => d.remove(), 30000);
           d.addEventListener("click", (e) => {
@@ -12741,7 +12774,7 @@
           (n) => `That's not your usual alg for ${n}. Want to switch?`,
           (n) => `Ooh, a new ${n} alg! Make it your main?`,
           (n) => `Cheating on your usual ${n} alg? Make it official?`,
-          (n) => `Using a different alg for ${n}. Switch to this one?`,
+          (n) => `You used a different algs for ${n}. Set it as your default?`,
         ];
         function lastSet(name) {
           const a = pracFind(name);
@@ -14262,7 +14295,7 @@
           const c = ms.length && Analysis.caseOfAlg(ms);
           if (!c) {
             editErr =
-              "That alg doesn't solve a single F2L pair, an OLL or a PLL.";
+              "This alg doesn't solve a single F2L pair, OLL, or PLL.";
             drawAlgs();
             return;
           }
@@ -14984,11 +15017,22 @@
             }
           }, 200);
         }
+        // ---------- the note under the cube (before the gyro note takes over) ----------
+        // no cube or a gyro cube: which way up the live cube is drawn
+        // a cube with no gyro: say so, the 3D view can't follow your hand
+        let noteDev = null; // the last cube info we got, so the note knows if there's a gyro
+        function cubeNoteText() {
+          const top = wb ? "yellow" : "white",
+            bottom = wb ? "white" : "yellow";
+          if (noteDev && noteDev.connected && noteDev.hasGyro === false && noteDev.gyroChecked)
+            return `No gyro detected, 3D view stays locked to ${bottom} on bottom and green in front.`;
+          return `Live cube: ${top} on top, green in front. Change orientation in Settings.`;
+        }
         function setCross(white) {
           wb = white;
           // the note under the cube follows the color setting (until the gyro note takes over)
           if (!gyroSeen && $("cubenote"))
-            $("cubenote").textContent = `Live cube, ${wb ? "yellow" : "white"} on top, green in front. If it doesn't match yours, change the colors in Settings.`;
+            $("cubenote").textContent = cubeNoteText();
           $("cw").setAttribute("aria-pressed", String(white));
           $("cy").setAttribute("aria-pressed", String(!white));
           const f = SDK && SDK.getFacelets ? SDK.getFacelets() : SOLVED;
@@ -15217,6 +15261,16 @@
               connCal = true;
             }
             spotWasConn = !!d.connected;
+            // the note under the cube: wait a few seconds after connecting before saying "no gyro",
+            // because the gyro cube only tells us it has one a moment after it connects
+            noteDev = { connected: !!d.connected, hasGyro: !!d.hasGyro, gyroChecked: noteDev && noteDev.connected && d.connected ? noteDev.gyroChecked : false };
+            if (d.connected && !noteDev.gyroChecked)
+              setTimeout(() => {
+                if (!noteDev || !noteDev.connected) return;
+                noteDev.gyroChecked = true;
+                if (!gyroSeen && $("cubenote")) $("cubenote").textContent = cubeNoteText();
+              }, 4000);
+            if (!gyroSeen && $("cubenote")) $("cubenote").textContent = cubeNoteText();
             $("dev").textContent = devText(d);
             drawBatt(d);
             $("cal").hidden = !(d.connected && (d.hasGyro || gyroSeen));
@@ -15925,7 +15979,7 @@
               const n = all.length;
               insCard.innerHTML =
                 h +
-                `<p class="note" style="margin-top:0">Insights show up after ${INS_MIN} full solves, so the averages actually mean something. You've done ${n}, ${INS_MIN - n} to go.${goal ? "" : " You can set your sub goal in Settings in the meantime."}</p>` +
+                `<p class="note" style="margin-top:0">Insights unlock after ${INS_MIN} full solves (${INS_MIN - n} more to go).${goal ? "" : " Set a sub goal in Settings to see your target splits."}</p>` +
                 fastHTML();
               return;
             }
@@ -15967,7 +16021,7 @@
                   : `<p class="instip">You're under every split for sub ${goal}. Time for a new goal?</p>`;
             } else
               h +=
-                '<p class="note">Set your sub goal in Settings to see the splits you\'d need for it.</p>';
+                '<p class="note">Set a sub goal in Settings to see your target splits.</p>';
             const gy = L.filter((s) => s.gyro);
             if (gy.length >= 5) {
               const rt =
@@ -16127,57 +16181,57 @@
           // each demo plays an alg that ends on `end` (solved, or the daisy). the start is worked out backwards, so it always lines up
           const HOWTO = [
             {
-              t: "Before you start",
-              p: "Hold the cube yellow on top, green in front. Moves are named after the side you turn: R is the right side, U the top, F the front, L left, D bottom, B back. A plain letter means turn that side clockwise (as if you were looking straight at it), a ' after it means anticlockwise, and a 2 means turn it twice. The little cube shows R U R' U'.",
+              t: "Setup",
+              p: "Hold the cube yellow on top, green in front. Letters show which face to turn clockwise: R (Right), L (Left), U (Up/Top), D (Down/Bottom), F (Front), B (Back). An apostrophe (') means counter clockwise, 2 means turn twice.",
               alg: "R U R' U'",
               view: "top",
             },
             {
-              t: "1. The daisy",
-              p: "Get the four white edges up around the yellow center, like petals on a flower. Look for a white edge on the sides or bottom and turn it up to the top. If the spot it would go into already has a petal, turn the top (U) first so you don't knock it off.",
+              t: "1. The Daisy",
+              p: "Move the four white edges around the yellow center like flower petals. Turn U before bringing an edge up so you don't knock an existing petal out.",
               alg: "F U' R",
               end: "daisy",
               view: "top",
             },
             {
-              t: "2. The white cross",
-              p: "Turn the top until a petal's side color matches the center under it, then turn that side twice (like F2) to send it down to the bottom. Do it for all four petals and you've got a white cross on the bottom.",
+              t: "2. White Cross",
+              p: "Rotate U until a petal's side color matches its center, then turn that face twice (F2) to drop it to the bottom. Repeat for all four edges.",
               alg: "F2 U R2 U B2 U L2",
               view: "bottom",
             },
             {
-              t: "3. White corners",
-              p: "Find a corner on top with white on it. Turn the top until it sits right above where it belongs (between its two colors), hold it at the front right, then do R U R' U' over and over until it drops into place with white on the bottom. Usually 1, 3 or 5 goes.",
+              t: "3. White Corners",
+              p: "Find a white corner in the top layer and turn U until it sits above its matching centers. Hold it at front right and repeat R U R' U' until it locks into the bottom.",
               alg: "R U R' U' R U R' U' R U R' U'",
               view: "bottom",
             },
             {
-              t: "4. Middle layer",
-              p: "Find an edge on top with no yellow on it. Turn the top so its front color matches the front center. If its top color matches the right center, do U R U' R' U' F' U F. If it matches the left, do U' L' U L U F U' F'.",
+              t: "4. Middle Layer",
+              p: "Find a top edge without yellow and turn U to match its front color to the center. Right: U R U' R' U' F' U F. Left: U' L' U L U F U' F'",
               alg: "U R U' R' U' F' U F",
               view: "side",
             },
             {
-              t: "5. Yellow cross",
-              p: "Look at the yellow on top. A line: hold it flat (left to right) and do F R U R' U' F'. An L shape: hold it in the back left and do the same thing. Just a dot: do it once and you'll get an L or a line. Keep going until you have a yellow cross.",
+              t: "5. Yellow Cross",
+              p: "Look at the yellow pattern on top and do F R U R' U' F' until you have a cross. Line: hold it horizontally (left to right). L shape: hold it in the back left corner. Dot: hold from any angle.",
               alg: "F R U R' U' F'",
               view: "top",
             },
             {
-              t: "6. Yellow edges",
-              p: "Turn the top until two edges match their centers. Hold them at the back and the right, then do R U R' U R U2 R' U. If they were opposite each other, do it once from any side and try again.",
+              t: "6. Align Yellow Edges",
+              p: "Turn U until two top edges match their centers. Hold them at the back and right, then do R U R' U R U2 R' U. (If matching edges are opposite, do the alg once from anywhere first.)",
               alg: "R U R' U R U2 R' U",
               view: "top",
             },
             {
-              t: "7. Yellow corners in place",
-              p: "Find a corner that's in the right spot (its three colors match, even if it's twisted). Hold it at the front right and do U R U' L' U R' U' L until all four are in their spots. No corner right yet? Do it once from anywhere first.",
+              t: "7. Position Yellow Corners",
+              p: "Find a corner in the right spot (colors match, even if twisted). Hold it at front right and repeat U R U' L' U R' U' L until all four corners are positioned. (If none match, do the alg once from anywhere first.)",
               alg: "U R U' L' U R' U' L",
               view: "top",
             },
             {
-              t: "8. Twist the last corners",
-              p: "Hold an unfinished corner at the front right. Do R' D' R D until yellow is on top (2 or 4 goes). Then turn ONLY the top (U) to bring the next one to the front right and keep going. Don't turn the whole cube, and don't panic if the bottom looks messy halfway, it fixes itself at the end.",
+              t: "8. Twist Last Corners",
+              p: "Hold an unsolved corner at front right and repeat R' D' R D until yellow faces up. Turn only U to bring the next unsolved corner to front right and repeat, don't rotate the whole cube.",
               alg: "R' D' R D R' D' R D U R' D' R D R' D' R D R' D' R D R' D' R D U'",
               view: "top",
             },
