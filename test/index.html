@@ -16403,12 +16403,20 @@
                   if (seen == null && !(data.solves && data.solves.length))
                     return; // brand new: nothing to compare against, so no pop up on your very first open
                   const body = txt
-                      .slice(m.index + m[0].length)
-                      .split(/^## /m)[0],
-                    items = body
-                      .split("\n")
-                      .filter((l) => /^\s*[-*] /.test(l))
-                      .map((l) => l.replace(/^\s*[-*] /, ""));
+                    .slice(m.index + m[0].length)
+                    .split(/^## /m)[0];
+
+                  // the short version for the pop up lives in a hidden comment under the version heading:
+                  //   <!-- popup
+                  //   • first highlight
+                  //   -->
+                  // GitHub doesn't show comments, so the full list on the patch notes page stays as it is.
+                  // no popup comment? then it just shows every line, like before
+                  const short = /<!--\s*popup([\s\S]*?)-->/.exec(body);
+                  const items = (short ? short[1] : body)
+                    .split("\n")
+                    .filter((l) => /^\s*[-*•] /.test(l))
+                    .map((l) => l.replace(/^\s*[-*•] /, "").trim());
                   if (!items.length) return;
                   const pop = mk(
                     "div",
@@ -16418,7 +16426,7 @@
                       "aria-modal": "true",
                       "aria-labelledby": "notesT",
                     },
-                    `<div class="box"><h2 id="notesT">What's new in FaceT ${esc(ver.split(" ")[0])}</h2><ul class="notesl">${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><div class="acts"><a class="btn" href="https://github.com/jumbledlearner/Facet/blob/main/CHANGELOG.md" target="_blank" rel="noopener">All patch notes</a><button class="btn pri" id="notesOk">${["Nice one", "Cool", "Yaldi", "Swish", "Dope", "Minted"][Math.floor(Math.random() * 6)]}</button></div></div>`,
+                    `<div class="box"><h2 id="notesT">What's new in FaceT ${esc(ver.split(" ")[0])}</h2><ul class="notesl">${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><div class="acts"><a class="btn" href="https://github.com/jumbledlearner/Facet/blob/main/CHANGELOG.md" target="_blank" rel="noopener">See all changes</a><button class="btn pri" id="notesOk">${["Nice one", "Cool", "Yaldi", "Swish", "Dope", "Minted"][Math.floor(Math.random() * 6)]}</button></div></div>`,
                   );
                   document.body.append(pop);
                   const close = () => pop.remove();
