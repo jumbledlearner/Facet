@@ -1151,9 +1151,15 @@
         margin-left: 4px;
       }
 
-      .sm-msg {
-        font-size: 14px;
+      .sm-rep {
         margin: 6px 0 0;
+      }
+
+      /* which go you're on, like 1/3 */
+      .sm-count {
+        font-size: 16px;
+        font-weight: 700;
+        color: color-mix(in srgb, var(--acc) 70%, var(--ink));
       }
       /* green = done. amber = halfway through a double turn */
       .sm-alg .g {
@@ -2470,6 +2476,14 @@
       #pracBox .tg-h {
         color: var(--amb);
       }
+
+      /* small print after the undo moves: what it was waiting for and what the cube sent */
+      .want {
+        display: block;
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--mut);
+      }
     </style>
     <style>
       #pracBox {
@@ -2614,6 +2628,45 @@
 
       .pracq {
         margin-top: 6px;
+      }
+
+      .pracq + .pracq {
+        margin-left: 6px;
+      }
+
+      /* practice box: the case pictures (flat and 3D) next to the moves */
+      #pracBox .pbody {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 8px;
+      }
+
+      #pracBox .pbody > div {
+        flex: 1;
+        min-width: 0;
+      }
+
+      #pracBox .ppics {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 8px;
+      }
+
+      #pracBox .ppics svg {
+        width: 60px;
+        height: 60px;
+      }
+
+      @media (max-width: 480px) {
+        #pracBox .pbody {
+          flex-wrap: wrap;
+        }
+
+        #pracBox .pbody > div {
+          flex-basis: 100%;
+        }
       }
 
       .spot[data-n] {
@@ -3434,6 +3487,15 @@
         color: var(--acc);
         margin-right: 6px;
       }
+      /* fast solve moves go green once you've done them */
+      .scr .wrong {
+        color: var(--ink);
+      }
+
+      .scr b.fdone {
+        color: var(--grn);
+      }
+
       .howto .box {
         width: min(480px, 100%);
       }
@@ -7039,7 +7101,12 @@
           return { face: f, q, label: lab(f, q) };
         };
         const toCubeLabel = (m) => lab(wb ? FMAP[m.face] : m.face, m.q);
-        let cube = Engine.solved(scheme());
+        // starts from the last state your real cube was in (the shim remembers it), so a refresh doesn't show a solved cube
+        let cube =
+          (SDK &&
+            SDK.getFacelets &&
+            Engine.fromFacelets(SDK.getFacelets(), wb)) ||
+          Engine.solved(scheme());
         let mode = "full",
           nMoves = 4,
           drill = "f2l",
@@ -7074,6 +7141,12 @@
           "drill-f2l": 5,
           "drill-oll": 6,
           "drill-pll": 7,
+          // All = OLL and PLL mixed, so it's whichever one you're on right now. without this it never knew when a case was done
+          get "drill-all"() {
+            const ak = (smartAtt && smartAtt.ak) || (drillCur && drillCur.ak),
+              a = ak && data.algs[ak];
+            return a && a.stage === "oll" ? 6 : 7;
+          },
         };
         const modeKey = () => (mode === "drill" ? "drill-" + drill : mode);
         const MODENAME = {
@@ -7521,7 +7594,7 @@
         let drillCur = null,
           pendingCase = null,
           smartAtt = null,
-          smartMsg = "",
+          smartMsg = "", // how the last go went. not shown anywhere right now (it sat under the next case and looked like it was about that one)
           skipK = null,
           smartProg = 0;
         const smartOn = () => mode === "drill" && set("order") === "smart";
@@ -7572,13 +7645,17 @@
             ck,
             ak,
             mode: m,
-            memory: forceMem || !(m === "show" || m === "learn"),
+            // brand new cases always show their moves. otherwise it's from memory if you know it, or if you've hit Ready
+            memory:
+              forceMem ||
+              (m !== "show" && (memStay || m !== "learn")),
             peek: false,
           };
           forceMem = false;
           smartProg = 0;
           drawSmart();
         }
+        let memStay = false; // Ready switches this on and it stays on for every case after, until you hit Show the alg
         let forceMem = false; // set when you hit Ready or Restart mid go, so the fresh go starts from memory
         const fmtDur = (ms) =>
           ms < 3600e3
@@ -8643,8 +8720,6 @@
                 } catch (e) {}
             }
           }
-          smartMsg =
-            caseTitle(r.key, data.algs[algKeyFor(r.key)]) + ": " + smartMsg;
           smartAtt.done = true;
         }
         // TODO: three good tracker checks: AUF before starting, an M slice reported as two turns,
@@ -8695,6 +8770,8 @@
             } else if (p === bp && i === vfix.best) best = i;
           }
           if (bp < 1) best = vfix.best;
+          // the gyro already said how you're holding it, so one or two lucky matches aren't enough to change our mind
+          if (vfix.gyro && best !== vfix.best && bp < 3) best = vfix.best;
           const changed = best !== vfix.best;
           vfix.best = best;
           if (bp >= 3) vfix.lock = true; // three moves matching one way of holding it = that's how you're holding it, stop guessing. 3 seemed enough, might need more
@@ -8703,6 +8780,18 @@
             data.settings.vrot = best;
           }
           return { m: vmap(m, best), changed, state: sts[best] };
+        }
+        // what a drill alg should finish: OLL done, last layer done (bar a U turn), or F2L done
+        function drillGoal(st) {
+          if (st === "oll") return (t) => Analysis.ollDone(t);
+          if (st === "pll")
+            return (t) =>
+              [0, 1, 2, -1].some((q) => {
+                const c = Engine.clone(t);
+                if (q) Engine.apply(c, { face: "U", q });
+                return Analysis.allSolved(c);
+              });
+          return (t) => level(t) >= 5;
         }
         function trackStart(alg, S0) {
           trk = null;
@@ -8714,7 +8803,7 @@
           }
           if (!toks.length) return;
           const tracks = [];
-          for (let n = 0; n < (virt ? 1 : 4); n++)
+          for (let n = 0; n < (virt && virtI == null ? 1 : 4); n++)
             for (const auf of ["", "U", "U2", "U'"]) {
               const pre = ("y ".repeat(n) + auf).trim();
               let seq;
@@ -8761,6 +8850,14 @@
                 pre: pre ? Trainer.faceTurns(Engine.parse(pre)).length : 0,
               });
             }
+          // angles where the alg wouldn't actually solve it get dropped. before this, every move could go green
+          // from the wrong angle and then it just sat there, because the case wasn't done
+          const a0 = smartAtt && data.algs[smartAtt.ak];
+          if (a0) {
+            const ok = drillGoal(a0.stage),
+              good = tracks.filter((t) => ok(t.st[t.st.length - 1]));
+            if (good.length) tracks.splice(0, tracks.length, ...good);
+          }
           trk = {
             alg,
             toks,
@@ -8771,7 +8868,12 @@
             off: [],
           };
           vfix = virt
-            ? { S0: Engine.clone(S0), raw: [], best: vrotPref() }
+            ? {
+                S0: Engine.clone(S0),
+                raw: [],
+                best: virtI == null ? vrotPref() : virtI,
+                gyro: virtI != null,
+              }
             : null;
           drawTrack();
         }
@@ -8818,10 +8920,11 @@
             t.auf && k >= t.pre
               ? `<span class="g" title="Lined up the case first">(${esc(t.auf)})</span> `
               : "";
+          const done = []; // which moves are green, so the pink trigger boxes know how full to be
           return (
             auf +
-            trk.toks
-              .map((tk, i) => {
+            trigWrap(
+              trk.toks.map((tk, i) => {
                 const end = t.ends[i],
                   start = i ? t.ends[i - 1] : t.pre;
                 let cls;
@@ -8831,9 +8934,12 @@
                   cur = i;
                   cls = trk.half && k === start ? "h" : "c";
                 } else cls = "r";
+                done.push(cls === "g");
                 return `<span class="${cls}">${esc(tk.label)}</span>`;
-              })
-              .join(" ")
+              }),
+              trk.toks.map((tk) => tk.label),
+              done,
+            )
           );
         }
         function drawTrack() {
@@ -8974,6 +9080,8 @@
             T.offm = [];
             T.offraw = [];
             T.aufHint = false;
+            T.rotHint = "";
+            T.want = "";
             T.plan = null;
           } else {
             const h = T.best.half[T.k];
@@ -9006,6 +9114,9 @@
               // done from the wrong angle (you started at the very beginning and the turns match the alg)
               (T.offraw || (T.offraw = [])).push({ face: m.face, q: m.q });
               T.aufHint = T.k === 0 && tkLooksLikeAlg(T);
+              T.rotHint = T.rotHint || tkMissedRot(T); // stays up until you're back on the alg. the rotation you seem to have skipped, like x'. empty if you haven't
+              if (T.offraw.length === 1)
+                T.want = tkWaiting(T, m); // what it was waiting for vs what the cube sent, worked out on the first wrong turn
               if (!T.plan && st.length)
                 T.plan = st
                   .slice()
@@ -9014,6 +9125,81 @@
             }
           }
         }
+        // what the tracker was waiting for, next to what the cube really sent. faces are yellow on top, green in front.
+        // an alg move can come from a different face on the cube: after an x' your U is really the back, so the cube sends B
+        function tkWaiting(T, m) {
+          const t = T.best,
+            e = t.seq && t.seq[T.k];
+          if (!e) return "";
+          const i = t.ends.findIndex((x) => x > T.k),
+            tok = T.k >= t.pre && i >= 0 ? T.toks[i].label : "";
+          const a = lab(e.face, e.q),
+            b = lab(m.face, m.q);
+          return tok
+            ? `Waiting for ${tok} (${a} on the cube), got ${b}`
+            : `Waiting for ${a}, got ${b}`;
+        }
+        // squash turns of the same face together (R then R = R2), so they can be compared with an alg
+        function squash(ms) {
+          const out = [];
+          for (const m of ms) {
+            const top = out[out.length - 1];
+            if (top && top.face === m.face) {
+              const nq = (((top.q + m.q) % 4) + 4) % 4;
+              if (nq === 0) out.pop();
+              else top.q = nq === 3 ? -1 : nq;
+            } else out.push({ face: m.face, q: m.q });
+          }
+          return out;
+        }
+        // did you do the alg without its x, y or z? the cube can't tell us it got tipped over, only which faces turned. so do the alg
+        // again with the rotations taken out, and see if that matches what you turned. 2 wrong turns in a row that fit is enough
+        // (a guess, 1 would go off on normal mistakes)
+        function tkMissedRot(T) {
+          const rots = T.toks.filter((t) => "xyz".includes(t.face));
+          if (!rots.length || !T.best.seq) return "";
+          const did = squash(
+            T.best.seq.slice(0, T.k).concat(T.offraw || []),
+          );
+          if (did.length < T.k + 2) return "";
+          const qn = (q) => ((q % 4) + 4) % 4,
+            bare = T.toks
+              .filter((t) => !"xyz".includes(t.face))
+              .map((t) => t.label)
+              .join(" ");
+          if (!T.bareSeqs) {
+            T.bareSeqs = [];
+            for (let n = 0; n < 4; n++)
+              for (const auf of ["", "U", "U2", "U'"])
+                try {
+                  T.bareSeqs.push(
+                    squash(
+                      Trainer.faceTurns(
+                        Engine.parse(
+                          ("y ".repeat(n) + auf + " " + bare).trim(),
+                        ),
+                      ),
+                    ),
+                  );
+                } catch (e) {}
+          }
+          const hit = T.bareSeqs.some(
+            (q) =>
+              q.length >= did.length &&
+              did.every(
+                (d, i) => d.face === q[i].face && qn(d.q) === qn(q[i].q),
+              ),
+          );
+          return hit ? rots[0].label : "";
+        }
+        const ROTSAY = {
+          x: "tip the whole cube so the front goes to the top",
+          "x'": "tip the whole cube so the top comes to the front",
+          y: "spin the whole cube so the right side comes to the front",
+          "y'": "spin the whole cube so the left side comes to the front",
+          z: "tip the whole cube over to the right",
+          "z'": "tip the whole cube over to the left",
+        };
         // AUF needed check: squash the turns you did since going off (R then R = R2, like the cube reports them),
         // then see if they match the start of the alg, from any side you might be holding it. 4 turns so one
         // lucky match doesn't set it off. 4 is a guess
@@ -9054,7 +9240,9 @@
           // right alg from the wrong angle gets its own line, and the undo moves take you back to the start of the case
           const head = T.aufHint
             ? `<span class="wrong">Right moves, wrong angle</span>, likely needed a U turn first. Restart case: `
-            : `<span class="wrong">Wrong turn.</span> Undo with `;
+            : T.rotHint
+              ? `<span class="wrong">Missed the ${esc(T.rotHint)}?</span> ${ROTSAY[T.rotHint] ? `That one means ${ROTSAY[T.rotHint]}, then carry on. ` : ""}Undo with `
+              : `<span class="wrong">Wrong turn.</span> Undo with `;
           return (
             head +
             T.plan
@@ -9062,7 +9250,10 @@
                 (l, i) =>
                   `<span class="${i < done ? "fixd" : "fix"}">${esc(l)}</span>`,
               )
-              .join(" ")
+              .join(" ") +
+            (T.want && !T.aufHint
+              ? ` <span class="want">${esc(T.want)}</span>`
+              : "")
           );
         } // fix moves in yellow, green once you've done them
         function tkHTML(T) {
@@ -9224,7 +9415,7 @@
           let undo = "";
           if (els.length && !scrambling())
             for (const T of htr)
-              if (T && T.off && T.k >= 2) {
+              if (T && T.off && (T.k >= 2 || T.aufHint || T.rotHint)) {
                 undo = tkUndo(T);
                 if (undo) break;
               }
@@ -9306,12 +9497,13 @@
             }
             acc += w[i];
           }
-          return ms
-            .map(
+          return trigWrap(
+            ms.map(
               (m, i) =>
                 `<span class="${cur < 0 || i < cur ? "d" : i === cur ? "c" : "r"}">${esc(m.label)}</span>`,
-            )
-            .join(" ");
+            ),
+            ms.map((m) => m.label),
+          );
         }
         const TAGC = {
             show: "#f59e0b",
@@ -9321,7 +9513,7 @@
             practice: "#8b929c",
           },
           TAGN = {
-            show: "Show",
+            show: "New case",
             learn: "Learn",
             drill: "Drill",
             check: "Check",
@@ -9358,8 +9550,7 @@
             const showAlg = !att.memory || att.peek;
             mid = `<div><div class="sm-alg" id="smAlg">${showAlg ? (trk && trk.alg === a.alg ? trackHTML() : algTokens(a.alg, 0)) : `<span class="r" style="font-size:18px">${att.mode === "check" ? "Recall check. Execute the alg from memory." : "From memory this time, no moves shown."}</span>`}</div><div class="sm-undo" id="smUndo" aria-live="polite"></div>
       <p class="sub" style="margin:4px 0 0">${att.mode === "show" ? "New case, follow the moves to learn it. Already know it? Tap Ready (or do R×4) to try from memory." : att.mode === "learn" && !att.memory ? "Once you think you've got it, hit Ready and try it from memory." : ""}</p>
-      <p class="sub sm-rep" style="margin:4px 0 0">${set("hold") === "on" ? "Staying on this one until you tap Next case." : `Go ${Math.min((drillCur ? drillCur.done : 0) + 1, reps())} of ${reps()} on this case.`}</p>
-      ${smartMsg ? `<p class="sm-msg">${esc(smartMsg)}</p>` : ""}
+      <p class="sub sm-rep">${set("hold") === "on" ? "Staying on this one until you tap Next case." : `<b class="sm-count">${Math.min((drillCur ? drillCur.done : 0) + 1, reps())}/${reps()}</b>`}</p>
       <div class="sm-btns"><button class="btn sm" data-sm="skip">Next case<span class="k">L×4</span></button><button class="btn sm" data-sm="hold" aria-pressed="${set("hold") === "on"}">${set("hold") === "on" ? "Staying on this case" : "Stay on this case"}</button>${!att.memory ? '<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>' : att.peek ? "" : '<button class="btn sm" data-sm="peek">Show the alg</button>'}${virt ? '<button class="btn sm" data-sm="restart">Restart case<span class="k">D×4</span></button>' : '<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button>'}</div></div>`;
           }
           el.innerHTML = `<div class="sm-grid">${left || "<div></div>"}${mid}<details class="sm-next"${att ? "" : " open"}><summary class="sub">Up next (${q.length})</summary><ol class="sm-q">${q.map((x) => `<li${att && x.k === att.ck ? ' class="cur"' : ""} data-peek="${esc(x.k)}" tabindex="0" role="button" aria-expanded="${peekK === x.k}"><span class="dotc" style="background:${TAGC[x.tag]}"></span><span class="n">${esc(caseTitle(x.k, data.algs[algKeyFor(x.k)]))}</span><span class="t" style="color:${TAGC[x.tag]}">${TAGN[x.tag]}</span></li>${peekK === x.k ? '<li class="peek" id="peekBox"></li>' : ""}`).join("")}</ol></details></div>`;
@@ -9368,6 +9559,7 @@
           if (!smartOn()) return;
           if (a === "reset" && virt) a = "restart";
           if (a === "ready") {
+            memStay = true;
             if (smartAtt && !smartAtt.memory) {
               if (phase === "solving" && virt) {
                 forceMem = true;
@@ -9386,6 +9578,7 @@
               startScramble(false);
             }
           } else if (a === "peek") {
+            memStay = false;
             if (smartAtt) {
               smartAtt.peek = true;
               drawSmart();
@@ -9991,6 +10184,12 @@
         function showGyro() {
           gyroRaf = 0;
           const base = viewBase();
+          // virtual case: turn it so it starts off facing you properly, whatever way up your real cube is
+          const pose = (M) => {
+            if (typeof virt !== "undefined" && virt && virtRef)
+              return Engine.mul(M, T(virtRef));
+            return wb ? Engine.mul(M, Z2) : M;
+          };
           if (gyroM) {
             if (!gyroShown || set("anim") === "off") gyroShown = gyroM.slice();
             else {
@@ -10001,11 +10200,11 @@
             if (tr(gyroShown, gyroM) < 2.9995)
               gyroRaf = requestAnimationFrame(showGyro); // keep gliding until it's basically caught up
             cubeEl.style.transform =
-              base + " " + toCss(wb ? Engine.mul(gyroShown, Z2) : gyroShown);
+              base + " " + toCss(pose(gyroShown));
             return;
           }
           cubeEl.style.transform = gyroM
-            ? base + " " + toCss(wb ? Engine.mul(gyroM, Z2) : gyroM)
+            ? base + " " + toCss(pose(gyroM))
             : base;
         }
         showGyro();
@@ -10039,7 +10238,7 @@
             return;
           }
           const moves = Trainer.merge(
-            Trainer.faceTurns(Engine.invert(Engine.parse(a.alg))),
+            Engine.invert(Trainer.faceTurns(Engine.parse(a.alg))),
           );
           const nm =
             a.stage === "f2l" ? `${a.name} (${SLOTNAME[a.slot]})` : a.name;
@@ -10266,7 +10465,7 @@
             pick = data.algs[pak];
           st = pick.stage; // with All picked, this is whichever one it chose
           beginAttempt(pak);
-          const inv = Trainer.faceTurns(Engine.invert(Engine.parse(pick.alg)));
+          const inv = Engine.invert(Trainer.faceTurns(Engine.parse(pick.alg)));
           const U = () => Trainer.mv("U", [1, 2, -1][(Math.random() * 3) | 0]);
           const ll = (n) => {
             const pool =
@@ -10292,7 +10491,9 @@
           };
           const pre = st === "pll" ? [U()] : ll(2);
           return {
-            T: Solver.fromMoves(Trainer.merge(pre.concat(inv, [U()]))),
+            T: Solver.fromMoves(
+              Trainer.merge(pre.concat(inv, randomAuf() ? [U()] : [])),
+            ), // no U turn on the end, so it comes up like its picture
             note: `Drill: ${pick.name}. ${drillNote()} Timer stops when the ${st === "f2l" ? "F2L is" : st === "oll" ? "OLL is" : "cube is"} done.`,
           };
         }
@@ -10303,6 +10504,20 @@
         // ==== Virtual cube: the case goes on the on screen cube and you solve it there. The real cube's state doesn't matter ====
         const setupMode = () => (set("setup") === "scr" ? "scr" : "virt");
         let virt = false;
+        // how you were holding the cube when the virtual case came up (gyro only). the case always shows up yellow on top, green in front
+        // and then follows your hand from there, and the turns get matched to it, so it doesn't matter how you hold the real one
+        let virtRef = null, // the grip, snapped to the nearest of the 24 ways to hold a cube
+          virtI = null; // which of Engine.ROTS turns your real moves into moves on the virtual cube. null = no gyro, guess it instead
+        function virtGrip() {
+          virtRef = gyroM ? snap(gyroM, null) : null;
+          if (!virtRef) {
+            virtI = null;
+            return;
+          }
+          const M = (wb ? Engine.mul(virtRef, T(Z2)) : virtRef).join();
+          const i = Engine.ROTS.findIndex((r) => r.map(Math.round).join() === M);
+          virtI = i < 0 ? null : i;
+        }
         function leaveVirtual() {
           if (!virt) return;
           virt = false;
@@ -10314,10 +10529,10 @@
           }
         }
         // Should the virtual case come up turned by a random U, or exactly like its picture?
-        // Default: like the picture while you're learning it (Show / Learn), turned at random once you know it (Drill / Check),
-        // so you get used to spotting it from any side.
+        // Default: always like the picture, so the alg works straight away with no U turn first.
+        // the other two are in Settings if you want to practice spotting it from any side.
         function randomAuf() {
-          const v = (data.settings || {}).vauf || "learned";
+          const v = (data.settings || {}).vauf || "never";
           if (v === "always") return true;
           if (v === "never") return false;
           return !!(
@@ -10326,8 +10541,10 @@
             !["show", "learn"].includes(smartAtt.mode)
           );
         }
+        // st = the case's own stage (oll, pll or f2l), never "all".
+        // turns the alg into plain face turns first, then flips it. the other way round, algs that end up rotated (a u or a y in them) came out at the wrong angle
         function caseMoves(a, st) {
-          const inv = Trainer.faceTurns(Engine.invert(Engine.parse(a.alg))),
+          const inv = Engine.invert(Trainer.faceTurns(Engine.parse(a.alg))),
             U = () => Trainer.mv("U", [1, 2, -1][(Math.random() * 3) | 0]),
             turn = randomAuf();
           const ll = (n) => {
@@ -10376,8 +10593,9 @@
           beginAttempt(ak);
           const a = data.algs[ak],
             c = Engine.solved(scheme());
-          for (const m of caseMoves(a, st)) Engine.apply(c, m);
+          for (const m of caseMoves(a, a.stage)) Engine.apply(c, m);
           virt = true;
+          virtGrip();
           cube = c;
           resetSticky();
           render();
@@ -10770,8 +10988,9 @@
               anim(m);
             }
           } else {
+            if (virt && virtI != null) m = vmap(m, virtI); // virtual cube without the smart tracker: the gyro says which face you turned
             Engine.apply(cube, m);
-            log.push({ m, view, t: now - t0 });
+            log.push({ m, view: virt ? null : view, t: now - t0 });
             anim(m);
           }
           if (gyroM && log.length) {
@@ -11411,8 +11630,52 @@
             .map((x) => x.trim());
           return /^(PLL|OLL)/.test(p[0]) && p[1] ? p[1] : p[0];
         };
-        function hintBlock(picHTML, head, line, alg, extra, rk) {
-          return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div style="flex:1"><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${algGroupHTML(alg)}</div><button class="btn sm pracq" data-pq="${esc(alg)}" data-pn="${esc(pracNameFrom(head))}">Practice this</button>${trigToggle(alg)}${rk ? recogHTML(rk) : ""}</div>${extra || ""}</div>`;
+        // ---- Use different alg ----
+        // flips through the algs FaceT knows for a case: yours first, then the ones saved under it, then the library.
+        // only changes what's on screen until you refresh. your main alg stays the same (finish with a different one and it offers to switch)
+        const altPick = {}; // case key -> which one is showing
+        function altList(key, a) {
+          const out = [a.alg],
+            seen = new Set([algNorm(a.alg)]);
+          const more = (a.alts || []).concat(
+            a.stage === "f2l" ? [] : algLib()[key] || [],
+          );
+          for (const x of more) {
+            const n = algNorm(x);
+            if (!n || seen.has(n)) continue;
+            seen.add(n);
+            out.push(x);
+          }
+          return out;
+        }
+        // the case with whichever alg is showing right now
+        function withAlt(key, a) {
+          if (!altPick[key]) return a;
+          const L = altList(key, a),
+            alg = L[altPick[key] % L.length];
+          return alg === a.alg ? a : Object.assign({}, a, { alg });
+        }
+        function altBtn(key, a) {
+          const n = a ? altList(key, a).length : 0;
+          return n > 1
+            ? `<button class="btn sm pracq" data-altk="${esc(key)}">Use different alg</button>`
+            : "";
+        }
+        document.addEventListener("click", (e) => {
+          const b = e.target.closest("[data-altk]");
+          if (!b) return;
+          const k = b.dataset.altk,
+            a = data.algs[k];
+          if (!a) return;
+          altPick[k] = ((altPick[k] || 0) + 1) % altList(k, a).length;
+          htr = []; // forget the old alg's tracking, otherwise it thinks you're still halfway through it
+          hintHTML = "";
+          bLevel = -1;
+          live();
+          document.querySelector(`[data-altk="${CSS.escape(k)}"]`)?.focus();
+        });
+        function hintBlock(picHTML, head, line, alg, extra, rk, ak) {
+          return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div style="flex:1"><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${algGroupHTML(alg)}</div><button class="btn sm pracq" data-pq="${esc(alg)}" data-pn="${esc(pracNameFrom(head))}">Practice this</button>${ak ? altBtn(ak, data.algs[ak]) : ""}${trigToggle(alg)}${rk ? recogHTML(rk) : ""}</div>${extra || ""}</div>`;
         }
         // ---- trigger notes ----
         // breaks an alg into the bits you already know: "Fat sexy · M' · Reverse sexy". the leftover moves show as they are
@@ -11625,7 +11888,9 @@
                   return r(x) - r(y);
                 });
               if (!opts.length) continue;
-              const [sl, a] = opts[0];
+              const sl = opts[0][0],
+                fk = key.key + "@" + sl,
+                a = withAlt(fk, opts[0][1]);
               const rot = turnTo(vs, sl),
                 d = Analysis.describePair(bs, s);
               out.push(
@@ -11636,6 +11901,8 @@
                     match(key.a - a.a),
                   a.alg,
                   iso3d(bs, s, 64),
+                  "",
+                  fk,
                 ),
               );
             }
@@ -11645,7 +11912,8 @@
             for (let i = 0; i < (k || 0); i++)
               Engine.apply(v, { face: "y", q: 1 });
             const key = Analysis.ollKey(v),
-              a = data.algs[key.key];
+              a0 = data.algs[key.key],
+              a = a0 && withAlt(key.key, a0);
             if (a)
               out.push(
                 hintBlock(
@@ -11657,10 +11925,13 @@
                   a.alg,
                   "",
                   key.key,
+                  key.key,
                 ),
               );
           } else if (lv === 6) {
-            const a = data.algs[Analysis.pllKey(bs)];
+            const pk = Analysis.pllKey(bs),
+              a0 = data.algs[pk],
+              a = a0 && withAlt(pk, a0);
             let v = Engine.clone(bs);
             for (let i = 0; i < (k || 0); i++)
               Engine.apply(v, { face: "y", q: 1 });
@@ -11680,7 +11951,8 @@
                     : "Turn the top until it matches the picture",
                   a.alg,
                   "",
-                  Analysis.pllKey(bs),
+                  pk,
+                  pk,
                 ),
               );
           }
@@ -11798,7 +12070,7 @@
             let v = Engine.clone(bState);
             for (let i = 0; i < (kk || 0); i++)
               Engine.apply(v, { face: "y", q: 1 });
-            h = `<h2>${esc(st.label)}: ${esc(st.stage === "oll" ? caseName(Analysis.ollKey(v).key) || st.name : st.name)}</h2><div class="pair" style="display:flex;gap:10px;align-items:center">${Cases.svg(v, st.stage === "oll")}<p>${esc((st.detail || []).join(" "))}${gyroM ? "" : " Seen with green in front."}<br><span class="sub">${esc((st.stage === "pll" ? Cases.pllTip(v) :"" /*Cases.ollTip(v)  tip for oll prob do same with pll*/).replace("In this picture", "On your cube").replace("in this picture", "on your cube"))}</span></p></div>`;
+            h = `<h2>${esc(st.label)}: ${esc(st.stage === "oll" ? caseName(Analysis.ollKey(v).key) || st.name : st.name)}</h2><div class="pair" style="display:flex;gap:10px;align-items:center">${Cases.svg(v, st.stage === "oll")}<p>${"" /* esc((st.detail || []).join(" ")) was the Edges oriented / Corners oriented line, the picture shows it already */}${gyroM ? "" : " Seen with green in front."}<br><span class="sub">${esc((st.stage === "pll" ? Cases.pllTip(v) :"" /*Cases.ollTip(v)  tip for oll prob do same with pll*/).replace("In this picture", "On your cube").replace("in this picture", "on your cube"))}</span></p></div>`;
           } else h = "<h2>Solved</h2>";
           if (loose && sticky.dip > 0 && lv < 7)
             h +=
@@ -12610,6 +12882,28 @@
               startScramble(true);
             } catch (e) {}
         } // the cube's moved, so make a fresh scramble from where it is now
+        // flat and 3D picture of the case you're practicing. empty for triggers like sexy, they're not a case
+        // F2L only counts if you picked it from a real F2L alg, since sexy and friends look like one too
+        function pracPics(alg) {
+          if (!alg || set("pics") === "off") return "";
+          try {
+            const c = Analysis.caseOfAlg(Engine.parse(Analysis.expand(alg)));
+            if (!c) return "";
+            const n = algNorm(alg);
+            if (
+              c.stage === "f2l" &&
+              !Object.values(data.algs).some(
+                (a) => a.stage === "f2l" && algNorm(a.alg) === n,
+              )
+            )
+              return "";
+            const st = Cases.startState(alg),
+              f2l = c.stage === "f2l";
+            return `<span class="ppics">${algPic({ stage: c.stage, alg, slot: c.slot })}${iso3d(st, f2l ? c.slot || "FR" : "FR", 60, !f2l)}</span>`;
+          } catch (e) {
+            return "";
+          }
+        }
         function pracDraw() {
           const el = $("pracBox");
           if (!prac) {
@@ -12619,8 +12913,8 @@
           el.hidden = false;
           const back = prac.T && prac.T.off ? tkUndo(prac.T) : "";
           el.innerHTML = `<div class="ph">Practising <b>${esc(prac.name)}</b>${prac.n ? `<span class="pcount">×${prac.n}</span>` : ""}<button class="btn sm" id="pracRe" style="margin-left:auto">Restart</button><button class="btn sm pri" id="pracDone">Done</button></div>
-    <div class="pa">${prac.T ? tkHTML(prac.T) : algGroupHTML(prac.alg)}</div>${trigToggle(prac.alg)}${back ? `<div><span class="undo2">${back}</span></div>` : ""}
-    <div class="sub">${prac.n ? `<span class="pn">${esc(doneMsg(prac.n))}</span>` : "Do it on your cube, any angle. Nothing gets saved, just practice."}</div>`;
+    <div class="pbody">${(prac.pics ??= pracPics(prac.alg))}<div><div class="pa">${prac.T ? tkHTML(prac.T) : algGroupHTML(prac.alg)}</div>${trigToggle(prac.alg)}${back ? `<div><span class="undo2">${back}</span></div>` : ""}
+    <div class="sub">${prac.n ? `<span class="pn">${esc(doneMsg(prac.n))}</span>` : "Do it on your cube, any angle. Nothing gets saved, just practice."}</div></div></div>`;
           fitAlgs();
         }
         function pracMove(m) {
@@ -12669,7 +12963,7 @@
           const el = $("lastAlg");
           if (!el) return;
           const c = lastCard;
-          if (!c) {
+          if (!c || (c.two && mode === "drill")) {
             el.hidden = true;
             el.innerHTML = "";
             return;
@@ -12782,7 +13076,7 @@
           lastDraw();
         }
         function lastTwo(rows) {
-          if (set("two") !== "on") return;
+          if (set("two") !== "on" || mode === "drill") return; // not in drills, you're only doing the one alg
           const two = [];
           for (const r of rows || [])
             if (r.two) {
@@ -14930,7 +15224,10 @@
             return;
           if (smartOn() && phase !== "ready" && phase !== "solving") {
             const dm = virt
-                ? vmap(toFrame(face, prime), vrotPref())
+                ? vmap(
+                    toFrame(face, prime),
+                    virtI == null ? vrotPref() : virtI,
+                  )
                 : toFrame(face, prime),
               g = gestureOf(dm.face, dm.q);
             if (g && GEST[g]) setTimeout(() => smartAct(GEST[g]), 0);
@@ -14993,13 +15290,40 @@
         }
         let resyncT = null;
         let lastMoveAt = 0;
+        let firstState = false; // true from connecting until the cube tells us what state it's in
+        // the cube just told us where it really is: show that, and if you haven't started the scramble yet, make one that starts from there
+        function takeState(p) {
+          cube = p;
+          resetSticky();
+          render();
+          live();
+          if (
+            phase === "scrambling" &&
+            scrIdx === 0 &&
+            !offStack.length &&
+            mode !== "drill"
+          )
+            try {
+              startScramble(true);
+            } catch (e) {}
+        }
         function onState(f) {
           if (virt) return;
           if (phase === "solving" || performance.now() - lastMoveAt < 700)
             return;
           const parsed = Engine.fromFacelets(f, wb);
           if (!parsed) return;
-          if (Engine.sameState(parsed, cube)) return;
+          if (Engine.sameState(parsed, cube)) {
+            firstState = false;
+            return;
+          }
+          // the first state after connecting always counts, even if a scramble is already up. the old scramble started
+          // from the wrong place, so it gets swapped for a fresh one
+          if (firstState) {
+            firstState = false;
+            takeState(parsed);
+            return;
+          }
           clearTimeout(resyncT);
           resyncT = setTimeout(() => {
             if (phase === "solving" || performance.now() - lastMoveAt < 700)
@@ -15259,6 +15583,7 @@
                 spotClearView();
               } catch (e) {}
               connCal = true;
+              firstState = true;
             }
             spotWasConn = !!d.connected;
             // the note under the cube: wait a few seconds after connecting before saying "no gyro",
@@ -15289,24 +15614,13 @@
           SDK.onReady((r) => {
             const d = r && r.device;
             if (d) $("dev").textContent = devText(d);
+            // cube hasn't answered yet? then onState picks it up when it does, no guessing that it's solved
+            if (SDK.stateKnown && !SDK.stateKnown()) return;
             const f = SDK.getFacelets && SDK.getFacelets();
-            if (f) {
-              const p = Engine.fromFacelets(f, wb);
-              if (p) {
-                cube = p;
-                render();
-                live();
-                // the startup scramble guessed the cube was solved. now we know where it really is, so make a fresh one if you've not started it yet
-                if (
-                  phase === "scrambling" &&
-                  scrIdx === 0 &&
-                  !offStack.length &&
-                  mode !== "drill"
-                )
-                  try {
-                    startScramble(true);
-                  } catch (e) {}
-              }
+            const p = f && Engine.fromFacelets(f, wb);
+            if (p && !virt && phase !== "solving") {
+              firstState = false;
+              takeState(p);
             }
           });
           SDK.onMove((e) => onMove(e.face, !!e.prime));
@@ -15335,6 +15649,7 @@
               }
               gyroM = driftFix(qToM(q));
               recGyro();
+              if (phase === "fast" && window.fastGrip) window.fastGrip();
               if (!gyroSeen) {
                 gyroSeen = true;
                 $("cal").hidden = false;
@@ -15752,10 +16067,10 @@
             const aufLab = mk(
               "label",
               {},
-              '<span>Virtual cube cases</span><select id="sVauf"><option value="learned">Like the picture while learning, any angle once learned</option><option value="never">Always like the picture</option><option value="always">Always at a random angle</option></select>',
+              '<span>Drill cases show up</span><select id="sVauf"><option value="never">Always like the picture</option><option value="learned">Like the picture while learning, any angle once learned</option><option value="always">Always at a random angle</option></select>',
             );
             setPanel.querySelector(".sets").append(aufLab);
-            $("sVauf").value = (data.settings || {}).vauf || "learned";
+            $("sVauf").value = (data.settings || {}).vauf || "never";
             $("sVauf").addEventListener("change", () => {
               data.settings = data.settings || {};
               data.settings.vauf = $("sVauf").value;
@@ -15912,6 +16227,7 @@
               if (SDK.getDevice && SDK.getDevice().connected)
                 $("solvedBtn").click();
               else {
+                SDK.markSolved && SDK.markSolved(); // not connected, so this just makes it remember solved
                 cube = Engine.solved(scheme());
                 resetSticky();
                 render();
@@ -16059,13 +16375,53 @@
               cube,
               (t) => Analysis.allSolved(t),
             );
+            fast.said = [];
             return !!fast.T;
           }
+          // the letter for a face the way you're holding the cube right now. no gyro = yellow (or white) on top, green in front
+          function fastLab(face, q) {
+            if (!gyroM || !fast.grip) return lab(face, q);
+            const raw = wb ? FMAP[face] : face;
+            return lab(FACEOF(Engine.app(fast.grip, Engine.FACEDIR[raw])), q);
+          }
+          // you tipped or turned the whole cube: redo the letters for the moves that are left
+          window.fastGrip = () => {
+            if (!fast || phase !== "fast" || !gyroM) return;
+            const g = snap(gyroM, fast.grip || null);
+            if (fast.grip && g.join() === fast.grip.join()) return;
+            fast.grip = g;
+            fastDraw();
+          };
           function fastDraw() {
             if (!fast) return;
             const T = fast.T;
+            let h = `<span class="fasth">Fast solve</span> `;
+            if (T) {
+              const ends = T.best.ends;
+              fast.said ||= []; // moves you've done keep the letter they had when you did them
+              let next = -1;
+              h += T.toks
+                .map((m, i) => {
+                  const done = T.k >= ends[i];
+                  if (!done && next < 0) next = i;
+                  const l =
+                    done && fast.said[i]
+                      ? fast.said[i]
+                      : (fast.said[i] = fastLab(m.face, m.q));
+                  return `<b class="${done ? "fdone" : T.off ? "" : i === next ? (T.half ? "half" : "next") : ""}">${esc(l)}</b>`;
+                })
+                .join("");
+              // wrong turn: how to get back, in the letters for how you're holding it
+              if (T.off && T.offm)
+                h += `<span class="msg"><span class="wrong">Wrong turn.</span> Undo with <span class="undo">${T.offm
+                  .slice()
+                  .reverse()
+                  .map((x) => esc(fastLab(x.face, x.q === 2 ? 2 : -x.q)))
+                  .join(" ")}</span></span>`;
+            }
             showScr(
-              `<span class="fasth">Fast solve</span> <span class="alg">${T ? tkHTML(T) : ""}</span>${T && T.off ? `<span class="msg">${tkUndo(T)}</span>` : ""}<span class="msg">Hold it ${wb ? "yellow" : "white"} on top, green in front, and follow along. Timed for fun from your first turn. <a href="#" id="fastStop">Stop</a></span>`,
+              h +
+                `<span class="msg">${gyroM ? "Hold it however you like, the moves follow your hands." : `Hold it ${wb ? "yellow" : "white"} on top, green in front, and follow along.`} Timed for fun from your first turn. <a href="#" id="fastStop">Stop</a></span>`,
             );
             const s = $("fastStop");
             if (s)
@@ -16102,7 +16458,7 @@
               pracClose();
             } catch (e) {}
             closeRecon();
-            fast = { n: 0, t0: 0 };
+            fast = { n: 0, t0: 0, grip: gyroM ? snap(gyroM, null) : null };
             if (!fastPlan()) {
               fast = null;
               showScr(

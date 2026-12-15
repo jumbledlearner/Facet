@@ -4,7 +4,12 @@
   const LIB_URL='https://esm.sh/gan-web-bluetooth@3.0.2';
   const SOLVED='UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
   const L={ready:[],move:[],gyro:[],state:[],dev:[]};
-  let facelets=SOLVED, quat=null, cal=null, conn=null, sub=null, device={connected:false,deviceName:'',hasGyro:false}, reqT=null;
+  // remember the last state the cube was in, so after a refresh FaceT shows that until the real cube connects. FaceTest keeps its own
+  const STATE_KEY=/\/test\//.test(location.pathname)?'cs.state.test':'cs.state.v1';
+  function loadState(){ try{ const f=localStorage.getItem(STATE_KEY); return /^[URFDLB]{54}$/.test(f||'')?f:SOLVED; }catch(e){ return SOLVED; } }
+  function keepState(f){ facelets=f; try{ localStorage.setItem(STATE_KEY,f); }catch(e){} }
+  let known=false; // has the cube told us its real state since it connected?
+  let facelets=loadState(), quat=null, cal=null, conn=null, sub=null, device={connected:false,deviceName:'',hasGyro:false}, reqT=null;
   const emit=(k,v)=>L[k].forEach(f=>{ try{ f(v); }catch(e){ console.error(e); } });
   const on=k=>f=>{ L[k].push(f); return ()=>{ L[k]=L[k].filter(x=>x!==f); }; };
   // quaternion helpers
@@ -46,14 +51,14 @@
     const lib=await loadLib();
     if(conn) disconnect();
     const c=await lib.connectGanCube(askMac);
-    conn=c; quat=null; cal=loadCal(c.deviceMAC||c.deviceName);   // remember the last calibration for this cube
+    conn=c; known=false; quat=null; cal=loadCal(c.deviceMAC||c.deviceName);   // remember the last calibration for this cube
     setDevice({connected:true, hasGyro:false, battery:undefined, deviceName:(c.deviceName||'GAN cube'), mac:c.deviceMAC||''});
     sub=c.events$.subscribe(ev=>{
       if(conn!==c) return;
       if(ev.type==='MOVE'){
         emit('move',{move:ev.move, face:'URFDLB'[ev.face], prime:ev.direction===1, timestamp:ev.localTimestamp??performance.now()});
         clearTimeout(reqT); reqT=setTimeout(()=>{ if(conn===c) c.sendCubeCommand({type:'REQUEST_FACELETS'}).catch(()=>{}); },250);
-      } else if(ev.type==='FACELETS'){ facelets=ev.facelets; emit('state',facelets); }
+      } else if(ev.type==='FACELETS'){ known=true; keepState(ev.facelets); emit('state',facelets); }
       else if(ev.type==='GYRO'){ quat=toFrame(ev.quaternion); if(!device.hasGyro) setDevice({hasGyro:true}); emit('gyro',rel(quat)); }
       else if(ev.type==='HARDWARE'){ const d={}; if(ev.gyroSupported!=null) d.hasGyro=!!ev.gyroSupported; if(ev.hardwareName) d.deviceName=ev.hardwareName; setDevice(d); }
       else if(ev.type==='BATTERY'){ setDevice({battery:ev.batteryLevel}); }
@@ -67,10 +72,10 @@
   window.acubemy={
     version:'app', SOLVED_FACELETS:SOLVED, FACES:'URFDLB',
     onReady:on('ready'), onMove:on('move'), onGyro:on('gyro'), onStateChange:on('state'), onDeviceChange:on('dev'),
-    getDevice:()=>device, getFacelets:()=>facelets, getQuaternion:()=>quat&&rel(quat), isSolved:()=>facelets===SOLVED,
+    getDevice:()=>device, getFacelets:()=>facelets, stateKnown:()=>known, getQuaternion:()=>quat&&rel(quat), isSolved:()=>facelets===SOLVED,
     calibrateGyro:()=>{ if(quat){ cal=quat; try{ localStorage.setItem('cs.cal.'+(device.mac||device.deviceName),JSON.stringify(cal)); }catch(e){} } },
     // app only extras
     connect, disconnect, preload:()=>loadLib().then(()=>true,()=>false), forgetMacs,
-    markSolved:async()=>{ if(conn){ await conn.sendCubeCommand({type:'REQUEST_RESET'}); await conn.sendCubeCommand({type:'REQUEST_FACELETS'}); } },
+    markSolved:async()=>{ if(conn){ await conn.sendCubeCommand({type:'REQUEST_RESET'}); await conn.sendCubeCommand({type:'REQUEST_FACELETS'}); } keepState(SOLVED); },
   };
 })();
