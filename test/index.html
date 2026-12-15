@@ -14709,6 +14709,26 @@
         const TESTCOPY = /\/test\//.test(location.pathname);
         const STORE = TESTCOPY ? "cs.data.test" : "cs.data.v1";
         if (TESTCOPY) document.title = "FaceTest";
+        // who gets the Edit code button in FaceTest. there's no logins, so: any browser that already had FaceTest data when
+        // this landed keeps it, anyone opening FaceTest for the first time after that never sees it. it's decided once and remembered.
+        // new phone or cleared your data? open FaceTest with ?edit=on at the end of the link (?edit=off hides it again)
+        // it only hides the button, nobody can change the code without access to the repo anyway
+        const CANEDIT = (() => {
+          if (!TESTCOPY) return false;
+          try {
+            const q = new URLSearchParams(location.search).get("edit");
+            if (q === "on" || q === "off")
+              localStorage.setItem("facet.edit", q);
+            if (!localStorage.getItem("facet.edit"))
+              localStorage.setItem(
+                "facet.edit",
+                localStorage.getItem(STORE) ? "on" : "off",
+              );
+            return localStorage.getItem("facet.edit") === "on";
+          } catch (e) {
+            return false;
+          }
+        })();
         let saveT = null,
           storeOk = true;
         function backupOut() {
@@ -15309,7 +15329,12 @@
         }
         function onState(f) {
           if (virt) return;
-          if (phase === "solving" || performance.now() - lastMoveAt < 700)
+          // just connected: listen to the cube even if you're already turning it, until what's on screen matches.
+          // after that, states that turn up right after a turn get skipped because they can be a move behind
+          if (
+            phase === "solving" ||
+            (!firstState && performance.now() - lastMoveAt < 700)
+          )
             return;
           const parsed = Engine.fromFacelets(f, wb);
           if (!parsed) return;
@@ -15320,8 +15345,7 @@
           // the first state after connecting always counts, even if a scramble is already up. the old scramble started
           // from the wrong place, so it gets swapped for a fresh one
           if (firstState) {
-            firstState = false;
-            takeState(parsed);
+            takeState(parsed); // stays on until the next state agrees (checked just above)
             return;
           }
           clearTimeout(resyncT);
@@ -16926,7 +16950,7 @@
 
           // ========== Edit code (FaceTest only): opens this copy's code on GitHub ==========
           // PC: github.dev (VS Code in the browser). phone: GitHub's own edit page, easier on a small screen
-          if (TESTCOPY) {
+          if (CANEDIT) {
             const phone = /Android|iPhone|iPad/i.test(navigator.userAgent);
             const url = phone
               ? "https://github.com/jumbledlearner/Facet/edit/main/test/index.html"

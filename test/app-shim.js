@@ -1,7 +1,8 @@
 // This is what lets FaceT run on its own. It gives the app the same `acubemy` interface the plugin uses,
-// but talks to the cube over Web Bluetooth using the open source gan-web-bluetooth library (GAN Gen2/Gen3/Gen4 cubes).
+// but talks to the cube over Web Bluetooth using the open source smartcube-web-bluetooth library (GAN, MoYu, QiYi, GiiKER and GoCube).
+// the library lives in smartcube.js, right next to this file. where it's from and how to rebuild it is at the top of that file
 (function(){
-  const LIB_URL='https://esm.sh/gan-web-bluetooth@3.0.2';
+  const LIB_URL='./smartcube.js';
   const SOLVED='UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
   const L={ready:[],move:[],gyro:[],state:[],dev:[]};
   // remember the last state the cube was in, so after a refresh FaceT shows that until the real cube connects. FaceTest keeps its own
@@ -30,7 +31,9 @@
   // detection run, and only show the box if that fails.
   const macKey=dev=>'cs.mac.'+(dev&&dev.name||'');
   const savedMac=dev=>{ try{ return localStorage.getItem(macKey(dev))||null; }catch(e){ return null; } };
+  let macDev=null; // the cube we last gave a MAC for, so a wrong one can be forgotten
   function askMac(dev,isFallback){
+    macDev=dev;
     if(!isFallback) return Promise.resolve(savedMac(dev));
     return new Promise(res=>{
       const box=document.getElementById('macBox'); if(!box){ res(null); return; }
@@ -43,28 +46,41 @@
     });
   }
   function loadCal(id){ try{ const v=JSON.parse(localStorage.getItem('cs.cal.'+id)||'null'); return v&&typeof v.w==='number'?v:null; }catch(e){ return null; } }
-  function forgetMacs(){ try{ Object.keys(localStorage).filter(k=>k.startsWith('cs.mac.')).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
+  // the library keeps its own copy of the MAC too (smartcube-ble-mac), so clear both
+  function forgetMacs(){ try{ Object.keys(localStorage).filter(k=>k.startsWith('cs.mac.')||k.startsWith('smartcube-ble-mac:')).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
 
   function dropConn(){ try{ sub&&sub.unsubscribe(); }catch(e){} sub=null; conn=null; clearTimeout(reqT); }
   async function connect(){
     if(!navigator.bluetooth){ throw new Error('This browser has no Bluetooth access. Use Chrome on Android, Windows, Mac or Linux.'); }
     const lib=await loadLib();
     if(conn) disconnect();
-    const c=await lib.connectGanCube(askMac);
+    macDev=null;
+    let c;
+    try{ c=await lib.connectSmartCube(askMac); }
+    catch(e){
+      // wrong MAC = the cube's data is gibberish and it times out. forget it, so next time you get to type it again
+      if(macDev && /MAC|timed out/i.test(String(e&&e.message))){ try{ localStorage.removeItem(macKey(macDev)); }catch(x){} }
+      throw e;
+    }
+    // 2x2s connect fine but FaceT has no idea what to do with one
+    if(/251|MY22/i.test(c.deviceName||'')){ try{ c.disconnect(); }catch(e){} throw new Error("that looks like a 2x2, FaceT only does 3x3 for now."); }
+    const can=c.capabilities||{}; // what this cube can do, not all of them have a gyro or can be reset
     conn=c; known=false; quat=null; cal=loadCal(c.deviceMAC||c.deviceName);   // remember the last calibration for this cube
-    setDevice({connected:true, hasGyro:false, battery:undefined, deviceName:(c.deviceName||'GAN cube'), mac:c.deviceMAC||''});
+    setDevice({connected:true, hasGyro:false, battery:undefined, deviceName:(c.deviceName||'Smart cube'), mac:c.deviceMAC||''});
     sub=c.events$.subscribe(ev=>{
       if(conn!==c) return;
       if(ev.type==='MOVE'){
-        emit('move',{move:ev.move, face:'URFDLB'[ev.face], prime:ev.direction===1, timestamp:ev.localTimestamp??performance.now()});
-        clearTimeout(reqT); reqT=setTimeout(()=>{ if(conn===c) c.sendCubeCommand({type:'REQUEST_FACELETS'}).catch(()=>{}); },250);
-      } else if(ev.type==='FACELETS'){ known=true; keepState(ev.facelets); emit('state',facelets); }
+        // read the turn from its name (like R'), not from ev.direction. MoYu numbers its directions differently to GAN
+        const mv=String(ev.move||'').trim(), face=mv[0]||'URFDLB'[ev.face];
+        for(let i=0;i<(mv.includes('2')?2:1);i++) emit('move',{move:ev.move, face, prime:mv.includes("'"), timestamp:ev.localTimestamp??performance.now()});
+        clearTimeout(reqT); if(can.facelets!==false) reqT=setTimeout(()=>{ if(conn===c) c.sendCommand({type:'REQUEST_FACELETS'}).catch(()=>{}); },250);
+      } else if(ev.type==='FACELETS'){ if((ev.facelets||'').length!==54) return; known=true; keepState(ev.facelets); emit('state',facelets); }
       else if(ev.type==='GYRO'){ quat=toFrame(ev.quaternion); if(!device.hasGyro) setDevice({hasGyro:true}); emit('gyro',rel(quat)); }
       else if(ev.type==='HARDWARE'){ const d={}; if(ev.gyroSupported!=null) d.hasGyro=!!ev.gyroSupported; if(ev.hardwareName) d.deviceName=ev.hardwareName; setDevice(d); }
       else if(ev.type==='BATTERY'){ setDevice({battery:ev.batteryLevel}); }
       else if(ev.type==='DISCONNECT'){ dropConn(); setDevice({connected:false}); }
     });
-    for(const type of ['REQUEST_HARDWARE','REQUEST_FACELETS','REQUEST_BATTERY']){ try{ await c.sendCubeCommand({type}); }catch(e){ console.warn(type,e); } }
+    for(const type of ['REQUEST_HARDWARE','REQUEST_FACELETS','REQUEST_BATTERY']){ try{ await c.sendCommand({type}); }catch(e){ console.warn(type,e); } }
     emit('ready',{permissions:['moves','state','gyro'],device});
   }
   function disconnect(){ const c=conn; dropConn(); try{ c&&c.disconnect(); }catch(e){} setDevice({connected:false}); }
@@ -76,6 +92,8 @@
     calibrateGyro:()=>{ if(quat){ cal=quat; try{ localStorage.setItem('cs.cal.'+(device.mac||device.deviceName),JSON.stringify(cal)); }catch(e){} } },
     // app only extras
     connect, disconnect, preload:()=>loadLib().then(()=>true,()=>false), forgetMacs,
-    markSolved:async()=>{ if(conn){ await conn.sendCubeCommand({type:'REQUEST_RESET'}); await conn.sendCubeCommand({type:'REQUEST_FACELETS'}); } keepState(SOLVED); },
+    markSolved:async()=>{ if(conn){
+      if(conn.capabilities && conn.capabilities.reset===false) throw new Error("this cube can't be reset from here. Try resetting it in its own app.");
+      await conn.sendCommand({type:'REQUEST_RESET'}); await conn.sendCommand({type:'REQUEST_FACELETS'}); } keepState(SOLVED); },
   };
 })();
