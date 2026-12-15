@@ -16513,7 +16513,36 @@
             const url = phone
               ? "https://github.com/jumbledlearner/Facet/edit/main/test/index.html"
               : "https://github.dev/jumbledlearner/Facet/blob/main/test/index.html";
-            const b = mk("a", { class: "btn sm editcode", href: url, target: "_blank", rel: "noopener", title: "Saving there updates FaceTest about a minute later" }, "Edit code");
+            const b = mk(
+              "a",
+              {
+                class: "btn sm editcode",
+                href: url,
+                target: "_blank",
+                rel: "noopener",
+                title: "Commit & Push there and FaceTest updates about a minute later",
+              },
+              "Edit code",
+            );
+
+            // on a PC it opens in its own smaller window on the right half of the screen, so it can sit next to FaceT
+            // (GitHub won't let its editor show inside FaceT itself, it blocks that)
+            // on a phone there's no side windows, so it just opens like a normal link
+            b.addEventListener("click", (e) => {
+              if (phone) return;
+              const w = Math.round(screen.availWidth / 2);
+              const h = screen.availHeight;
+              const left = (screen.availLeft || 0) + w;
+              const top = screen.availTop || 0;
+              // "facetcode" means tapping it again reuses the same window instead of opening loads
+              const win = window.open(url, "facetcode", `popup,width=${w},height=${h},left=${left},top=${top}`);
+              if (win) {
+                e.preventDefault();
+                win.focus();
+              }
+              // if the browser blocked the window, win is null, so the link just opens as a normal tab instead
+            });
+
             const tb = document.querySelector(".testb");
             (tb || $("dev")).after(b);
           }
