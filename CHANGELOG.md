@@ -1,5 +1,77 @@
 # Facet patch notes
 
+## 1.15 (15 Dec 2026)
+<!-- popup
+• The live cube and replays are smoother. Turns and gyro glide instead of jumping.
+• Hints stay while you turn, and OLL/PLL tell you which U move to start with.
+• If you have a solve you want to keep, you can Save it with its replay and scramble.
+• New logo (T perm)
+-->
+- FaceT has a new name (T for turn) and a new logo, the T perm with its headlights in green, blue, green over red. Same on the app icon and browser tab. Tap the wee level gauge next to it to see your level
+- Patch notes pop up whenever there's a new version. the Nice one button mixes it up a bit
+- A scramble's waiting as soon as you open the app, and it makes a fresh one from your cube's position when you connect. picking a mode gets one ready straight away too
+- Your last time, PB, ao5 and ao100 sit under the timer now. the line under the timer is bigger and easier to read
+- The cube celebrates every time it's solved, timed or not
+- Wee reset cube link under the cube for when the screen and your real cube fall out of sync
+- The live cube and replays are way smoother, turns and the gyro glide instead of jumping
+- Gyro calibrates itself when your cube connects (hold white on top, green in front, can turn it off in Settings), and quietly straightens itself out when you hold the cube still so it stops creeping round. "calibrate" in the note under the cube is a link now
+
+### Hints
+- The alg in your hints stays put while you're doing it instead of vanishing halfway
+- Going off an alg says Wrong move in red, what it was waiting for and what your cube did, with the fix in yellow going green as you do it (still testing this on a real cube)
+- PLL and OLL hints tell you which U turn to do first, worked out from the side you're actually holding, and only show a U turn that works
+- Triggers in your algs (sexy, sledgehammer...) get a little pink box under their moves that fills up as you do them
+- Algs made of other algs, like City done as sexy + sledge + U + sune, count as the one case they solve
+- F2L cases have a little 3D picture now (just the pair in color), and the left side ones aren't a mirror image any more
+- Once you start the scramble the case hint gets out of the way, and comes back when you're ready to solve
+- New setting to hide the best cross and live case readout while solving, the breakdown still shows everything after
+- Every OLL and PLL has a recognition hint, put them in your own words with Add/edit recognition hint
+- OLLs have proper names with their number, like Kite (OLL 9), Crab (OLL 25) and Tank with headlights (OLL 23). your counts move over
+- More algs button on every OLL and PLL. pick a different one and it becomes yours, with a link to speedcube.quest for loads more
+- Do an OLL or PLL with a different alg to your saved one (even one FaceT's never seen) and it asks if you want to switch
+
+### Practice
+- Practice box: hit Practice this on a hint, tap a tag under the cube, or pick from the Practice an alg menu (now in More…). OLL, PLL, F2L and Triggers groups, each with a flat and a 3D picture. it goes green as you do it, counts how many you've nailed and closes itself when you go do something else
+- Little card under the hint showing the last alg you did, tap it to drill it
+- FaceT spots when you 2 look OLL or PLL and offers the 1 look alg after the solve
+- New practice scrambles in More…: Last layer, Last slot + LL, and RU, LU, RUF and MU gens. done how you solve (yellow top, green front), with their own Training section in Stats
+- Patterns in More…: Checkerboard, Cube in a cube, Superflip, Tetris and more. do the moves and it celebrates
+- Easy cross and Easy xcross: full solves where the cross takes exactly the moves you pick. Cross, XCross and the easy modes have a row of move buttons now
+- Fast solve: shows the moves to solve your cube from wherever it is
+- How to solve: the beginner method step by step, daisy to last corners
+- Going way off a scramble just gives you a fresh one from where your cube is, no more 300 move undo list
+
+### Train tab
+- Pick OLL, PLL, F2L or All up top, it starts on OLL and remembers
+- Tick which case groups you want to drill (Dot, Fish, Awkward, G perms...)
+- Order is Smart, Weakest or Random. Weakest leaves new cases out unless you tick Include new cases
+- Each case is New, Learning or Known, so Train shows something like "OLL: 14 known · 6 learning · 37 new"
+- Practising from the search on Train counts towards your memory progress now
+
+### Cross
+- Perfect cross: nail it in the fewest moves possible in cross training and you get confetti and a big Perfect!
+- Stars for your cross: silver ☆ for an xcross, gold ★ for a perfect xcross
+- The breakdown shows your cross moves next to the best (like 8 moves, best was 5), and any xcross you missed
+
+### Stats
+- Save solve: name it and keep the replay and scramble for good, under Saved solves
+- Lucky stuff badges in your history: XCross, Free pair, OLL skip, PLL skip, LL skip and PB
+- New PB pop up with a big celebration, bonus XP and Save this replay (every session counts, so no cheating with new ones)
+- Now vs Best: your current single, ao5, ao12, ao50 and ao100 next to your best, with "nearly a PB!" when you're close
+- Insights: your average splits against what you'd need for your sub goal, with TPS and turns for each stage. shows up after 100 full solves. set your sub goal in Settings
+- Rotations for every stage in the breakdown, green, yellow or red against your average or sub goal
+- Alg count can be a bar graph or a pie chart now
+
+### Tags and pop ups
+- Each tag under the cube has a wee ✕, plus a hide button and a "Tap a case to practice" line
+- Hide the tags and you get a "Stop these infernal popups" link
+- Sexy works its way back up to HAWT every time the tags reset, Stats just says sexy
+- Alg pop ups and confetti work on PCs with animations turned off, and there's an Off option for the pop ups
+
+### Levels
+- Levelling up pops up a card with confetti for each unlock, with a Try it button. unlocks are more spread out
+- Dev options at the bottom of Settings: Reset level or Reset everything (needs a second tap)
+
 ## (14 Dec 2026)
 - Test branch has been added, so there will be less updates here, patches will come through when features are more solidified rather than whenever I have added, removed, added again, removed, added yet again, then decided to ultimately remove,  or changed something
 - 
