@@ -16525,10 +16525,42 @@
               "Edit code",
             );
 
+            // ---------- setting: where Edit code opens ----------
+            // "side" = its own window on the right half (default). "here" = this window turns into the editor,
+            // handy for streaming one window on Discord. coming back reloads FaceT, so you tap Connect cube again
+            // (the cube tells FaceT its state when it connects, so the cube on screen still matches)
+            const editWhere = () => data.settings.editWin || "side";
+            const editCard = mk(
+              "section",
+              { class: "card" },
+              `<h3>Edit code (FaceTest only)</h3>
+  <label class="sets"><span>Edit code opens in</span>
+    <select id="editWin">
+      <option value="side">A side window</option>
+      <option value="here">This window</option>
+    </select>
+  </label>
+  <p class="note">This window is handy for streaming just FaceTest. Go back with the back arrow or Alt + ←, then tap Connect cube again.</p>`,
+            );
+            const vSetEl = $("vSet");
+            if (vSetEl) vSetEl.append(editCard);
+            const editSel = editCard.querySelector("#editWin");
+            editSel.value = editWhere();
+            editSel.addEventListener("change", () => {
+              data.settings.editWin = editSel.value;
+              backupOut();
+            });
+
             // on a PC it opens in its own smaller window on the right half of the screen, so it can sit next to FaceT
             // (GitHub won't let its editor show inside FaceT itself, it blocks that)
             // on a phone there's no side windows, so it just opens like a normal link
             b.addEventListener("click", (e) => {
+              // "this window": swap FaceT for the editor in the same window. saving happens on the way out (pagehide)
+              if (editWhere() === "here") {
+                e.preventDefault();
+                location.href = url;
+                return;
+              }
               if (phone) return;
               const w = Math.round(screen.availWidth / 2);
               const h = screen.availHeight;
