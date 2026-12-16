@@ -1363,6 +1363,11 @@
         --grn: #5db08a;
         --amb: #d4a65e;
         --red: #dd7480;
+        /* goal bars: quiet green up to your goal, bright green if you beat it */
+        --gq: #3f6b52;
+        --gb: #6cc28b;
+        --gy: #e0b04f;
+        --gr: #e0737f;
         color-scheme: dark;
       }
 
@@ -1378,6 +1383,10 @@
         --grn: #2b8560;
         --amb: #946510;
         --red: #b23b49;
+        --gq: #a5cdb8;
+        --gb: #2f9a6c;
+        --gy: #dba32f;
+        --gr: #cf5565;
         color-scheme: light;
       }
 
@@ -3803,16 +3812,65 @@
         border-radius: 4px;
         min-width: 3px;
       }
-      /* the goal mark */
-      .strk u {
+      /* goal bars: one piece up to the goal, then yellow, then red */
+      .strk.gz {
+        display: block;
+        overflow: hidden;
+        min-width: 60px;
+      }
+      .strk.gz i {
         position: absolute;
-        top: -5px;
-        width: 3px;
-        height: 18px;
-        margin-left: -1px;
-        border-radius: 2px;
-        background: var(--ink);
-        box-shadow: 0 0 0 2px var(--bg);
+        top: 0;
+        border-radius: 0;
+        min-width: 4px;
+        background: none;
+      }
+      .strk.gz i + i {
+        box-shadow: -2px 0 0 var(--bg);
+      }
+      .strk.gz i.saved {
+        min-width: 0;
+        box-sizing: border-box;
+        border: 1.5px dashed var(--soft);
+        border-left: 0;
+        border-radius: 0 4px 4px 0;
+        box-shadow: none;
+      }
+      /* VS your goal or VS your average */
+      .vsw {
+        position: relative;
+        display: inline-block;
+      }
+      .vsb {
+        font: inherit;
+        color: var(--ink);
+        background: none;
+        border: 0;
+        padding: 8px 8px 8px 0;
+        margin: -8px 0;
+        cursor: pointer;
+      }
+      .vsb::after {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        margin: 0 3px 3px 8px;
+        border: solid var(--soft);
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
+      }
+      .vsw .xmenu {
+        left: 0;
+        right: auto;
+        min-width: 180px;
+      }
+      .vsw .xi {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 40px;
+        align-items: center;
       }
       .srgap {
         margin: 6px 0 0;
@@ -4103,8 +4161,12 @@
           display: inline-flex;
           margin-bottom: 10px;
         }
-        #cubeBtn:has(.batt:not([hidden])) #cubeLine {
+        /* just the battery, or "Cube" until there's a reading. the full line pushes Settings onto its own row */
+        #cubeLine {
           display: none;
+        }
+        #cubeBtn:not(:has(.batt:not([hidden])))::before {
+          content: "Cube";
         }
         .sessq > span:first-child {
           display: none;
@@ -4953,6 +5015,7 @@
               </select>
             </div>
           </div>
+          <div id="vsRecon"></div>
           <div id="rsteps"></div>
         </div>
         <p class="note">
@@ -13320,7 +13383,107 @@
         const GOAL_NEAR = 1.25;
         const goalCls = (t, aim) =>
           t <= aim ? "under" : t <= aim * GOAL_NEAR ? "near" : "over";
-        const goalCol = { under: "var(--grn)", near: "var(--amb)", over: "var(--red)" };
+        // the bar itself. quiet green up to the goal, yellow till 25% over, red after that.
+        // beat the goal and it goes bright green, with a dashed bit for the time you saved. top = the time at the far right end
+        function goalBars(t, aim, top) {
+          const pc = (x) => Math.max(0, Math.min(100, (x / top) * 100)).toFixed(1),
+            seg = (a, b, c) =>
+              a < top
+                ? `<i style="left:${pc(a)}%;width:${(pc(b) - pc(a)).toFixed(1)}%;background:var(--${c})"></i>`
+                : "",
+            tip = `title="${vsAvg() ? "Average" : "Goal"} ${(aim / 1000).toFixed(2)}s"`;
+          if (t <= aim)
+            return `<span class="strk gz" ${tip}>${seg(0, t, "gb")}<i class="saved" style="left:${pc(t)}%;width:${(pc(aim) - pc(t)).toFixed(1)}%"></i></span>`;
+          const y = aim * GOAL_NEAR;
+          return `<span class="strk gz" ${tip}>${seg(0, aim, "gq")}${seg(aim, Math.min(t, y), "gy")}${t > y ? seg(y, t, "gr") : ""}</span>`;
+        }
+        // ---------- VS your goal, or VS your average ----------
+        const vsAvg = () => (data.settings || {}).vs === "avg";
+        // your usual time for each stage: the last 12 solves before this one, best and worst dropped like a normal ao12.
+        // needs 3 to go on. times are per pair for F2L, so a solve with fewer pairs still compares fairly
+        function stageAvg(sv, mode) {
+          const all = data.solves,
+            at = all.indexOf(sv),
+            by = {};
+          let n = 0;
+          for (let i = (at < 0 ? all.length : at) - 1; i >= 0 && n < 12; i--) {
+            const s = all[i];
+            if (
+              s.mode !== sv.mode ||
+              s.sess !== sv.sess ||
+              s.pen === "DNF" ||
+              s.hand ||
+              !s.rows ||
+              !s.rows.length
+            )
+              continue;
+            n++;
+            for (const [name, t, f] of splitRows({ mode, rows: s.rows }))
+              (by[name] = by[name] || []).push(t / f);
+          }
+          const out = {};
+          for (const k in by) {
+            let L = by[k].sort((x, y) => x - y);
+            if (L.length < 3) continue;
+            if (L.length >= 5) L = L.slice(1, -1);
+            out[k] = L.reduce((x, y) => x + y, 0) / L.length;
+          }
+          return out;
+        }
+        // gives back a function: (stage name, its share of the goal) -> the time to beat in ms, 0 if there isn't one
+        // the breakdown passes "full", so it gets Cross, F2L, OLL and PLL whatever mode the solve was in
+        function aimsFor(sv, mode = sv.mode) {
+          if (vsAvg()) {
+            const A = stageAvg(sv, mode);
+            return (name, f) => (A[name] || 0) * f;
+          }
+          const g = goalFor(sv.mode) != null ? goalSecs() * 1000 : 0;
+          return (name, f) => g * f;
+        }
+        // the heading you tap. where = "split" or "recon", so only that menu opens
+        let vsOpen = "";
+        function vsHTML(sv, where) {
+          const canGoal = !goalSecs() || goalFor(sv.mode) != null,
+            goalT = goalSecs() ? `VS sub ${goalSecs()}` : "VS a goal",
+            label = vsAvg()
+              ? "VS your average"
+              : goalFor(sv.mode) != null
+                ? goalT
+                : "Last solve",
+            it = (v, t, on) =>
+              `<button class="xi" data-vs="${v}" aria-pressed="${on}">${t}<span>${on ? "✓" : ""}</span></button>`;
+          return `<span class="vsw"><button class="vsb" data-vsb="${where}" aria-expanded="${vsOpen === where}">${label}</button><div class="xmenu" ${vsOpen === where ? "" : "hidden"}>${canGoal ? it("goal", goalT, !vsAvg() && !!goalSecs()) : ""}${it("avg", "VS your average", vsAvg())}</div></span>`;
+        }
+        function vsDraw() {
+          drawSplit();
+          const el = $("vsRecon");
+          if (el && rp.sv) el.innerHTML = vsHTML(rp.sv, "recon");
+        }
+        document.addEventListener("click", (e) => {
+          const b = e.target.closest("[data-vsb]"),
+            c = e.target.closest("[data-vs]");
+          if (b) vsOpen = vsOpen === b.dataset.vsb ? "" : b.dataset.vsb;
+          else if (c) {
+            vsOpen = "";
+            data.settings = data.settings || {};
+            data.settings.vs = c.dataset.vs;
+            backupOut();
+            if (c.dataset.vs === "goal" && !goalSecs()) window.goalSoon(true);
+            if (!$("recon").hidden && rp.sv) {
+              // the breakdown too, without losing your place in the replay
+              const i = rp.i;
+              showRecon(rp.sv);
+              if (rp.states) rpSeek(i);
+            }
+          } else if (!vsOpen) return;
+          else vsOpen = "";
+          vsDraw();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key !== "Escape" || !vsOpen) return;
+          vsOpen = "";
+          vsDraw();
+        });
         const goalGap = (t, aim) =>
           `<span class="${goalCls(t, aim)}">${t > aim ? "+" : "−"}${(Math.abs(t - aim) / 1000).toFixed(2)}</span>`;
         // the case readout goes quiet for the first couple of turns after a solve, so one stray turn doesn't start naming cases
@@ -13383,20 +13546,22 @@
           const sv = lastSplit();
           if (!sv)
             return '<p class="note rowsnone">Your splits show up here after a solve.</p>';
-          const L = splitRows(sv),
-            g = goalFor(sv.mode) != null ? goalSecs() * 1000 : 0,
-            top = Math.max(1, ...L.map(([, t, f]) => Math.max(t, g * f))) * 1.04,
-            pc = (x) => ((x / top) * 100).toFixed(1) + "%",
+          const aimOf = aimsFor(sv),
+            L = splitRows(sv).map(([n, t, f, col]) => [n, t, aimOf(n, f), col]),
+            top = Math.max(1, ...L.map(([, t, aim]) => Math.max(t, aim))) * 1.04,
             tps = sv.t ? sv.n / (sv.t / 1000) : 0;
-          const line = ([n, t, f, col]) => {
-            const aim = g * f,
-              gap = g ? goalGap(t, aim) : "<span></span>",
-              c = g ? goalCol[goalCls(t, aim)] : col; // no goal set? then just the stage colors
-            return `<div class="srow"><span class="sn">${n}</span><span class="strk"><i style="width:${pc(t)};background:${c}"></i>${g ? `<u style="left:${pc(aim)}" title="Goal ${(aim / 1000).toFixed(2)}s"></u>` : ""}</span><b>${(t / 1000).toFixed(2)}</b>${gap}</div>`;
-          };
+          const line = ([n, t, aim, col]) =>
+            `<div class="srow"><span class="sn">${n}</span>${
+              aim
+                ? goalBars(t, aim, top)
+                : `<span class="strk"><i style="width:${((t / top) * 100).toFixed(1)}%;background:${col}"></i></span>` // nothing to compare with? then just the stage colors
+            }<b>${(t / 1000).toFixed(2)}</b>${aim ? goalGap(t, aim) : "<span></span>"}</div>`;
           return (
-            `<div class="srows"><div class="srhd"><span>Last solve${g ? ` <span class="sub">against sub ${goalSecs()}</span>` : ""}</span><span class="tpsl"><b>${tps.toFixed(1)}</b> TPS</span></div>` +
+            `<div class="srows"><div class="srhd">${vsHTML(sv, "split")}<span class="tpsl"><b>${tps.toFixed(1)}</b> TPS</span></div>` +
             L.map(line).join("") +
+            (vsAvg() && !L.some((r) => r[2])
+              ? '<p class="sub srgap">Your average shows up here after a few more solves.</p>'
+              : "") +
             f2lGapHTML(sv.mode) +
             "</div>"
           );
@@ -14103,26 +14268,29 @@
             f2lN = f2lRows.reduce((a, r) => a + r.n, 0),
             firstF = rows.findIndex((r) => r.L === 2);
           // a bar for each stage against your goal, right next to the moves that took the time. F2L gets one for all its pairs together
-          const g1 = goalFor(sv.mode) != null ? goalSecs() * 1000 : 0,
-            goalBar = (t, f) => {
-              if (!g1) return "";
-              const aim = g1 * f,
-                pc = (x) => Math.min(100, (x / (aim * 2)) * 100).toFixed(1) + "%"; // the goal's always halfway along
-              return `<div class="strk gbar"><i style="width:${pc(t)};background:${goalCol[goalCls(t, aim)]}"></i><u style="left:50%" title="Goal ${(aim / 1000).toFixed(2)}s"></u></div>`;
-            },
-            stShare = { 1: SHARE.cross, 6: SHARE.oll, 7: SHARE.pll };
+          const aimOf = aimsFor(sv, "full"),
+            goalBar = (t, aim) =>
+              aim ? goalBars(t, aim, aim * 2).replace("strk gz", "strk gz gbar") : "", // the goal's always halfway along
+            stShare = { 1: SHARE.cross, 6: SHARE.oll, 7: SHARE.pll },
+            stName = { 1: "Cross", 6: "OLL", 7: "PLL" },
+            f2lAim = aimOf("F2L", (SHARE.f2l / 4) * f2lRows.length);
+          $("vsRecon").innerHTML = vsHTML(sv, "recon");
+          $("vsRecon").hidden = !rows.length || !!sv.hand;
           $("rsteps").innerHTML = rows
             .map((r, k) => {
-              const share = r.name === "Already solved" ? 0 : stShare[r.L] || 0,
-                gGap = (t, f) => (g1 && f ? " " + goalGap(t, g1 * f) : "");
+              const aim =
+                  r.name !== "Already solved" && stShare[r.L]
+                    ? aimOf(stName[r.L], stShare[r.L])
+                    : 0,
+                gGap = (t, a) => (a ? " " + goalGap(t, a) : "");
               const exec = r.time - r.pause,
                 tps = exec > 0 && r.n ? r.n / (exec / 1000) : 0,
                 pre = r.name === "Already solved";
               return (
                 (k === firstF && f2lRows.length
-                  ? `<div class="sgrp">F2L <span class="sub">[${(f2lT / 1000).toFixed(2)}]</span>${gGap(f2lT, (SHARE.f2l / 4) * f2lRows.length)}<span class="sub"> · ${f2lN} turns · ${f2lRows.length} pair${f2lRows.length === 1 ? "" : "s"}</span>${goalBar(f2lT, (SHARE.f2l / 4) * f2lRows.length)}</div>`
+                  ? `<div class="sgrp">F2L <span class="sub">[${(f2lT / 1000).toFixed(2)}]</span>${gGap(f2lT, f2lAim)}<span class="sub"> · ${f2lN} turns · ${f2lRows.length} pair${f2lRows.length === 1 ? "" : "s"}</span>${goalBar(f2lT, f2lAim)}</div>`
                   : "") +
-                `<div class="step${r.L >= 2 && r.L <= 5 ? " ind" : ""}" data-k="${k}"><div class="sh"><span class="dotc" style="background:${STCOL[r.L - 1]}"></span>${esc(STAGES[r.L - 1][1])} <span class="sub">[${(r.time / 1000).toFixed(2)}]</span>${gGap(r.time, share)}${pre ? '<span class="bd">already solved</span>' : r.L > 1 && r.name ? `<span class="bd">${r.cols ? sw(r.cols) + " " : ""}${esc(r.name)}</span>` : ""}${!pre && r.key && algKeyFor(r.key) ? `<button class="btn sm pdbtn" data-pd="${k}">${pd && pd.k === k ? "Hide alg" : "Show alg"}</button>` : ""}</div>${share ? goalBar(r.time, share) : ""}${pd && pd.k === k ? '<div class="pd" id="pdBox"></div>' : ""}${r.mv ? `<div class="mv">${fmtStr(r.mv)}</div>` : ""}${r.L === 1 && sv.cx ? crossLine(sv.cx) : ""}${r.two ? twoTag(r) : ""}${r.slip ? '<div class="sm"><span class="sub">Went wrong here and had to go back, so it\'s not counted in your case stats.</span></div>' : ""}${pre ? "" : `<div class="sm">${r.n} turn${r.n === 1 ? "" : "s"}${sv.gyro ? " · " + rotTag(r) : ""}${r.L > 1 ? ` · <span class="${r.pause === maxPause && r.pause > 300 ? "pause-hi" : ""}">pause ${(r.pause / 1000).toFixed(2)}s</span>` : ""}${tps ? ` · ${tps.toFixed(1)} TPS` : ""}</div>`}</div>`
+                `<div class="step${r.L >= 2 && r.L <= 5 ? " ind" : ""}" data-k="${k}"><div class="sh"><span class="dotc" style="background:${STCOL[r.L - 1]}"></span>${esc(STAGES[r.L - 1][1])} <span class="sub">[${(r.time / 1000).toFixed(2)}]</span>${gGap(r.time, aim)}${pre ? '<span class="bd">already solved</span>' : r.L > 1 && r.name ? `<span class="bd">${r.cols ? sw(r.cols) + " " : ""}${esc(r.name)}</span>` : ""}${!pre && r.key && algKeyFor(r.key) ? `<button class="btn sm pdbtn" data-pd="${k}">${pd && pd.k === k ? "Hide alg" : "Show alg"}</button>` : ""}</div>${goalBar(r.time, aim)}${pd && pd.k === k ? '<div class="pd" id="pdBox"></div>' : ""}${r.mv ? `<div class="mv">${fmtStr(r.mv)}</div>` : ""}${r.L === 1 && sv.cx ? crossLine(sv.cx) : ""}${r.two ? twoTag(r) : ""}${r.slip ? '<div class="sm"><span class="sub">Went wrong here and had to go back, so it\'s not counted in your case stats.</span></div>' : ""}${pre ? "" : `<div class="sm">${r.n} turn${r.n === 1 ? "" : "s"}${sv.gyro ? " · " + rotTag(r) : ""}${r.L > 1 ? ` · <span class="${r.pause === maxPause && r.pause > 300 ? "pause-hi" : ""}">pause ${(r.pause / 1000).toFixed(2)}s</span>` : ""}${tps ? ` · ${tps.toFixed(1)} TPS` : ""}</div>`}</div>`
               );
             })
             .join("");

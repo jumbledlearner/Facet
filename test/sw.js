@@ -2,7 +2,7 @@
 // Bump VERSION whenever the app files change so phones grab the new copy.
 // the same file runs the real app and the test copy (/Facet/test/). each one keeps its own cache and only looks after its own pages
 const TEST = self.location.pathname.includes('/test/');
-const VERSION = (TEST ? 'test-' : 'cs-') + 'v64';
+const VERSION = (TEST ? 'test-' : 'cs-') + 'v65';
 const SHELL = ['./', 'index.html', 'app-shim.js', 'smartcube.js', 'replay-export.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'maskable-512.png'];
 const CDN = [];   // nothing from other sites any more, the Bluetooth library is in smartcube.js now
