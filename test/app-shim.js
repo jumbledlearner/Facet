@@ -89,7 +89,8 @@
     version:'app', SOLVED_FACELETS:SOLVED, FACES:'URFDLB',
     onReady:on('ready'), onMove:on('move'), onGyro:on('gyro'), onStateChange:on('state'), onDeviceChange:on('dev'),
     getDevice:()=>device, getFacelets:()=>facelets, stateKnown:()=>known, getQuaternion:()=>quat&&rel(quat), isSolved:()=>facelets===SOLVED,
-    calibrateGyro:()=>{ if(quat){ cal=quat; try{ localStorage.setItem('cs.cal.'+(device.mac||device.deviceName),JSON.stringify(cal)); }catch(e){} } },
+    // solveWay = you're holding it yellow on top, green in front. everything else counts from white on top, so flip it over (a z2) before saving
+    calibrateGyro:(solveWay)=>{ if(quat){ cal=solveWay?qmul(quat,{w:0,x:0,y:0,z:1}):quat; try{ localStorage.setItem('cs.cal.'+(device.mac||device.deviceName),JSON.stringify(cal)); }catch(e){} } },
     // app only extras
     connect, disconnect, preload:()=>loadLib().then(()=>true,()=>false), forgetMacs,
     markSolved:async()=>{ if(conn){

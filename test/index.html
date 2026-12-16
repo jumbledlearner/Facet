@@ -1843,6 +1843,10 @@
       }
 
       body.focus .timer {
+        font-size: clamp(86px, 27vw, 176px);
+      }
+      /* timer hidden: the words (Set phasers to solve) don't need to be huge */
+      body.focus .timer.hid {
         font-size: clamp(32px, 7vw, 56px);
       }
 
@@ -1960,6 +1964,15 @@
         color: var(--grn);
       }
 
+      .hint .alg .tg-n,
+      .pd .tg-n,
+      .spamb .alg .tg-n,
+      #pracBox .tg-n {
+        color: var(--acc);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+
       .hint .alg .tg-h {
         color: var(--amb);
       }
@@ -1995,7 +2008,7 @@
         border-color: var(--acc);
       }
 
-      body.drillc .modes > *:not(#dWrap):not(#modeSeg):not(span),
+      body.drillc .modes > *:not(#dWrap):not(#dPick):not(#modeSeg):not(span),
       body.drillc #scr.virt,
       body.drillc #chips,
       body.drillc #now,
@@ -3927,6 +3940,7 @@
       }
       body.handrun #handBar,
       body.handrun #aoLine,
+      body.handrun .statusrow,
       body.handrun .grid > section:last-child {
         display: none !important;
       }
@@ -3966,6 +3980,436 @@
       .recon.nosplit > .note {
         display: none;
       }
+      /* ========== the cube button ========== */
+      .cubewrap {
+        position: relative;
+      }
+      .cubewrap[hidden] {
+        display: none;
+      }
+      #cubeBtn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+      #cubeMenu {
+        left: auto;
+        right: 0;
+        min-width: 210px;
+      }
+      #cubeMenu .xi span {
+        display: block;
+        color: var(--soft);
+        font-size: 12px;
+      }
+      #cubeMenu .xi {
+        display: block;
+        width: 100%;
+        text-align: left;
+      }
+      .dpick .dset {
+        width: fit-content;
+      }
+      .cmhd {
+        padding: 6px 12px;
+        font-size: 12px;
+        color: var(--soft);
+      }
+      body.cubeon .devrow,
+      body.cubeon #connBtn,
+      .bar #cal {
+        display: none !important;
+      }
+      .near {
+        color: var(--amb);
+      }
+      .srow .near {
+        font:
+          600 14px ui-monospace,
+          monospace;
+        text-align: right;
+      }
+      #split {
+        margin-top: 10px;
+      }
+      #split[hidden],
+      body.focus #split,
+      body.focus .scrwrap {
+        display: none;
+      }
+      .now {
+        min-height: 0;
+      }
+      .gbar {
+        margin: 7px 0 6px;
+        max-width: 340px;
+      }
+      #rsteps .over {
+        color: var(--red);
+      }
+      #rsteps .under {
+        color: var(--grn);
+      }
+      #rsteps .over,
+      #rsteps .under,
+      #rsteps .near {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .scrwrap {
+        position: relative;
+      }
+      #scrNew,
+      .editphone {
+        display: none;
+      }
+      #scrNew svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      /* ========== phones ========== */
+      #phoneCard .opts summary {
+        display: none;
+      }
+      @media (max-width: 600px) {
+        .lvg {
+          flex: 1 1 0 !important;
+          min-width: 0 !important;
+          margin-left: 4px !important;
+          overflow: hidden;
+        }
+        .bar #connBtn,
+        #cubeBtn {
+          padding: 0 12px;
+          white-space: nowrap;
+        }
+        .bar .testb,
+        .bar .editcode,
+        .bar #themeBtn,
+        .devrow.quiet {
+          display: none !important;
+        }
+        .bar h1 img.logo {
+          width: 30px;
+          height: 30px;
+        }
+        .editphone {
+          display: inline-flex;
+          margin-bottom: 10px;
+        }
+        #cubeBtn:has(.batt:not([hidden])) #cubeLine {
+          display: none;
+        }
+        .sessq > span:first-child {
+          display: none;
+        }
+        .sessq select,
+        .sessq input {
+          width: 100%;
+          max-width: none !important;
+        }
+        .modes .xmenu {
+          left: 0;
+          right: auto;
+        }
+
+        #phoneCard .pcb {
+          display: grid;
+          gap: 10px;
+        }
+        #phoneCard .opts .row,
+        #phoneCard .opts label {
+          display: grid;
+          gap: 8px;
+        }
+        #phoneCard .seg {
+          display: flex;
+        }
+        #phoneCard .seg button {
+          flex: 1 1 auto;
+        }
+        /* ---------- lined up buttons everywhere: same size in a row, edges in line, nothing left on a row by itself ---------- */
+        .view .seg:not([hidden]):not(#modeSeg) {
+          display: flex !important;
+          width: 100%;
+          margin-left: 0 !important;
+        }
+        .view .seg button {
+          flex: 1 1 auto;
+          padding-left: 6px;
+          padding-right: 6px;
+        }
+        #chartSeg {
+          margin-bottom: 8px;
+        }
+        .dpick .dgroups {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px 6px;
+        }
+        .dpick .dgroups > .sub {
+          grid-column: 1 / -1;
+        }
+        .racts {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .racts > * {
+          margin: 0 !important;
+          width: 100%;
+        }
+        .racts .btn,
+        .sm-btns .btn {
+          padding: 0 6px;
+        }
+        .kp6 > div:last-child:nth-child(3n + 1) {
+          grid-column: 1 / -1;
+        }
+        .rscr:has(code) {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 8px;
+        }
+        .rscr code {
+          grid-column: 1 / -1;
+        }
+        .rctl {
+          flex-wrap: nowrap;
+          gap: 6px;
+        }
+        .rctl button {
+          width: 42px;
+          height: 42px;
+          flex: none;
+        }
+        .sm-btns {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 8px;
+        }
+        .sm-btns > .btn:last-child:nth-child(odd) {
+          grid-column: 1 / -1;
+        }
+        #sessbar {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 8px;
+        }
+        #sessbar > label,
+        #sessbar > select,
+        #sessbar > input,
+        #sessbar > span,
+        #sessbar > p {
+          grid-column: 1 / -1;
+        }
+        #sessbar select {
+          flex: 1;
+          max-width: none;
+        }
+        #algAdd,
+        #forgetMac,
+        #bCopy,
+        #bLoad {
+          width: 100%;
+        }
+        #forgetMac {
+          margin-bottom: 6px;
+        }
+        .goalpre {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        /* no room for the level bar next to Connect cube, just the number */
+        body:not(.cubeon) .lvg .lb {
+          display: none;
+        }
+        .ccheck .acts {
+          flex-wrap: wrap;
+        }
+        .ccheck .acts .btn {
+          flex: 1 1 30%;
+        }
+        /* ---------- Solve ---------- */
+        body[data-view="solve"] .modes {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+        body[data-view="solve"] .modes .acts {
+          display: contents;
+        }
+        body[data-view="solve"] #modeSeg,
+        body[data-view="solve"] #newscr,
+        body[data-view="solve"] .modes > label {
+          display: none;
+        }
+        body[data-view="solve"] .xwrap,
+        body[data-view="solve"] .sessq {
+          order: 1;
+          width: 100%;
+        }
+        body[data-view="solve"] .modes:has(.sessq[hidden]) .xwrap {
+          grid-column: 1 / -1;
+        }
+        body[data-view="solve"] .xbtn {
+          width: 100%;
+          min-height: 42px;
+        }
+        body[data-view="solve"] #xcSeg:not([hidden]),
+        body[data-view="solve"] #nSeg:not([hidden]),
+        body[data-view="solve"] .pmwrap {
+          order: 2;
+          grid-column: 1 / -1;
+          display: flex;
+        }
+        body[data-view="solve"]:not(.pmopen) .pmwrap {
+          display: none;
+        }
+        body[data-view="solve"] #xcSeg button,
+        body[data-view="solve"] #nSeg button {
+          flex: 1;
+          padding-left: 4px;
+          padding-right: 4px;
+        }
+        body[data-view="solve"] #scr {
+          padding-right: 60px;
+        }
+        body[data-view="solve"] #scrNew {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 40px;
+          padding: 0;
+          position: absolute;
+          top: 8px;
+          right: 8px;
+        }
+        /* F2L: two dropdowns side by side, Next scramble across the top */
+        .f2lbar:not([hidden]) {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 8px;
+        }
+        .f2lbar .btn {
+          grid-column: 1 / -1;
+          min-height: 42px;
+        }
+        .f2lbar label {
+          display: grid;
+          gap: 4px;
+        }
+        .f2lbar select {
+          width: 100%;
+        }
+        /* timer on the left, cube on the right, everything else full width underneath */
+        body[data-view="solve"]:not(.hand) .grid {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 38vw;
+          gap: 0 10px;
+        }
+        body[data-view="solve"]:not(.hand) .grid > section {
+          display: contents;
+        }
+        body[data-view="solve"]:not(.hand) .grid > section > * {
+          grid-column: 1 / -1;
+        }
+        body[data-view="solve"]:not(.hand) .grid #f2lBar {
+          grid-row: 1;
+        }
+        body[data-view="solve"]:not(.hand) .grid #timer {
+          grid-column: 1;
+          grid-row: 2;
+          align-self: end;
+          font-size: clamp(44px, 14vw, 64px);
+        }
+        body[data-view="solve"]:not(.hand) .grid #aoLine {
+          grid-column: 1;
+          grid-row: 3;
+          align-self: start;
+          gap: 2px 12px;
+        }
+        body[data-view="solve"]:not(.hand) .grid #stage {
+          grid-column: 2;
+          grid-row: 2 / span 2;
+          height: 36vw;
+          margin: 0;
+        }
+        body[data-view="solve"] #aoLine .aox,
+        body[data-view="solve"]:not(.hand) #cubenote,
+        body[data-view="solve"] .cubereset {
+          display: none;
+        }
+        body[data-view="solve"]:not(.hand) .grid .status {
+          font-size: 14px;
+        }
+        /* top to bottom. every one needs its own row, or an empty one lets the rest jump up above the timer */
+        body[data-view="solve"]:not(.hand) .grid .statusrow {
+          grid-row: 4;
+        }
+        body[data-view="solve"]:not(.hand) .grid #handTip {
+          grid-row: 5;
+        }
+        body[data-view="solve"]:not(.hand) .grid #chips {
+          grid-row: 6;
+        }
+        body[data-view="solve"]:not(.hand) .grid #pracBox {
+          grid-row: 7;
+        }
+        body[data-view="solve"]:not(.hand) .grid #now {
+          grid-row: 8;
+        }
+        body[data-view="solve"]:not(.hand) .grid #hint {
+          grid-row: 9;
+        }
+        body[data-view="solve"]:not(.hand) .grid #htrUndo {
+          grid-row: 10;
+        }
+        body[data-view="solve"]:not(.hand) .grid #lastAlg {
+          grid-row: 11;
+        }
+        body[data-view="solve"]:not(.hand) .grid #mvs {
+          grid-row: 12;
+        }
+        body[data-view="solve"]:not(.hand) .grid #split {
+          grid-row: 13;
+        }
+        body[data-view="solve"]:not(.hand) .grid #spots {
+          grid-row: 14;
+        }
+        body[data-view="solve"]:not(.hand) .grid #handLink {
+          grid-row: 15;
+        }
+        body[data-view="solve"]:not(.hand) .grid #cancelBtn {
+          grid-row: 16;
+        }
+        /* solving: big timer, the cube, then your case and alg */
+        body.focus[data-view="solve"]:not(.hand) .grid #timer {
+          grid-column: 1 / -1;
+          text-align: center;
+          font-size: clamp(76px, 25vw, 120px);
+        }
+        body.focus[data-view="solve"]:not(.hand) .grid #timer.hid {
+          font-size: 32px;
+        }
+        body.focus[data-view="solve"]:not(.hand) .grid #aoLine {
+          display: none;
+        }
+        body.focus[data-view="solve"]:not(.hand) .grid #stage {
+          grid-column: 1 / -1;
+          grid-row: 3;
+          height: min(52vw, 230px);
+        }
+        body.focus #spots,
+        body.focus #lastAlg {
+          display: none !important;
+        }
+      }
       /* save a replay */
       .expop .exprev {
         display: block;
@@ -3994,6 +4438,19 @@
       <div class="bar">
         <h1>Case Spotter</h1>
         <span class="dev" id="dev" role="status">No cube connected, captain</span>
+        <!-- cube connected: one button with the battery, everything about the cube is in its menu. it presses the real buttons below, they're just hidden -->
+        <span class="cubewrap" id="cubeWrap" hidden
+          ><button
+            class="btn"
+            id="cubeBtn"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-label="Your cube"
+          >
+            <span id="cubeLine">Cube</span><span aria-hidden="true">▾</span>
+          </button>
+          <div class="xmenu" id="cubeMenu" hidden></div
+        ></span>
         <button class="btn pri" id="connBtn">Connect cube</button>
         <button
           class="btn"
@@ -4020,7 +4477,6 @@
           class="btn"
           id="cal"
           hidden
-          title="Hold the cube white on top and green in front, then tap Calibrate gyro."
         >
           Calibrate gyro
         </button>
@@ -4102,7 +4558,7 @@
             ><span>Calibrate gyro when the cube connects</span
             ><select id="sConnCal">
               <option value="on">
-                On (hold it white on top, green in front)
+                On (hold it yellow on top, green in front)
               </option>
               <option value="off">Off: use the last calibration</option>
             </select></label
@@ -4375,11 +4831,17 @@
           ><button class="btn pri" id="newscr">New scramble</button></span
         >
       </div>
-      <div class="scr" id="scr">
-        <span class="msg"
-          >Pick a mode and hit <b style="font-size: inherit">New scramble</b>.
-          Or scramble it your own way and tap "I've scrambled".</span
-        >
+      <div class="scrwrap">
+        <div class="scr" id="scr">
+          <span class="msg"
+            >Pick a mode and hit <b style="font-size: inherit">New scramble</b>.
+            Or scramble it your own way and tap "I've scrambled".</span
+          >
+        </div>
+        <!-- phones only: New scramble as an arrow on the scramble itself -->
+        <button class="btn icon" id="scrNew" aria-label="New scramble" title="New scramble">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.6v4h-4"/></svg>
+        </button>
       </div>
 
       <!-- the trainer draws its card here when it has a case. the normal solve screen lives underneath. -->
@@ -4427,6 +4889,8 @@
           <div class="stage3d" id="stage">
             <div class="cube" id="cube"></div>
           </div>
+          <!-- your last solve against your goal. under the cube on PC, under the case on phones -->
+          <div id="split" hidden></div>
           <div class="spots" id="spots" hidden></div>
           <p class="note" id="cubenote">
             Live cube: yellow on top, green in front. Change orientation in
@@ -9351,6 +9815,7 @@
             k: 0,
             half: false,
             off: [],
+            grip0: gripNow,
           };
           vfix = virt
             ? {
@@ -9377,6 +9842,7 @@
               }
           if (bt) {
             if (bk > 0 || trk.k === 0) trk.best = bt;
+            if (bk !== trk.k) trk.grip0 = gripNow;
             trk.k = bk;
             trk.half = false;
             trk.off = [];
@@ -9405,6 +9871,7 @@
             t.auf && k >= t.pre
               ? `<span class="g" title="Lined up the case first">(${esc(t.auf)})</span> `
               : "";
+          const rots = rotsDone(trk);
           const done = []; // which moves are green, so the pink trigger boxes know how full to be
           return (
             auf +
@@ -9414,8 +9881,14 @@
                   start = i ? t.ends[i - 1] : t.pre;
                 let cls;
                 if (k >= end && end > start) cls = "g";
-                else if (end <= start) cls = cur < 0 && k >= end ? "g" : "r";
-                else if (cur < 0) {
+                else if (end <= start) {
+                  // a rotation: green once you've done it, otherwise it's the next thing to do
+                  cls = rots[i] ? "g" : "r";
+                  if (!rots[i] && cur < 0) {
+                    cur = i;
+                    cls = "c";
+                  }
+                } else if (cur < 0) {
                   cur = i;
                   cls = trk.half && k === start ? "h" : "c";
                 } else cls = "r";
@@ -9543,6 +10016,7 @@
             k: 0,
             half: false,
             off: 0,
+            grip0: gripNow, // how you were holding it at the last right turn, to spot rotations from there
           };
         }
         // ---------- face letters for how you're holding the cube right now ----------
@@ -9571,10 +10045,53 @@
           const g = snap(gyroM, gripNow);
           if (gripNow && g.join() === gripNow.join()) return;
           gripNow = g;
-          if (htr.some((T) => T && T.off)) htrShow();
-          if (prac && prac.T && prac.T.off) pracDraw();
-          if (pd && pd.T && pd.T.off) pdDraw();
-          if (trk && trk.off.length) drawTrack();
+          // algs with an x, y or z in them get redrawn too, that's how the rotation goes green when you tip the cube
+          const need = (T) => T && (T.off || hasRot(T));
+          if (htr.some(need)) htrShow();
+          if (prac && need(prac.T)) pracDraw();
+          if (pd && need(pd.T)) pdDraw();
+          if (trk && (trk.off.length || hasRot(trk))) drawTrack();
+        }
+        // ---------- rotations inside an alg (the x' in an E perm) ----------
+        // they've got no turns in them, so the cube can't tell us you did one. with a gyro we can see it tip, without one
+        // it counts as done once the next turn is right. they used to go green straight away, which made them look safe to skip
+        const isRotTok = (t) => "xyz".includes(t.face);
+        const hasRot = (T) => T.toks.some(isRotTok);
+        const rotMat = (t) =>
+          Engine.rot("xyz".indexOf(t.face), t.q === 2 ? 2 : -t.q);
+        // which tokens are rotations you've done: true, false, or null for a normal move
+        function rotsDone(T) {
+          const t = T.best,
+            k = T.k,
+            all = t.st.length - 1,
+            begins = (i) => (i ? t.ends[i - 1] : t.pre),
+            isRot = (i) =>
+              i >= 0 && i < T.toks.length && t.ends[i] <= begins(i);
+          return T.toks.map((tk, i) => {
+            if (!isRot(i)) return null;
+            const start = begins(i);
+            if (k !== start) return k > start;
+            if (T.half || (k >= all && all > t.pre)) return true; // halfway through the next move, or the whole alg's done
+            if (!gyroM || !gripNow || !T.grip0) return false;
+            // rotations next to each other (x' y) count as one tip
+            let a = i,
+              b = i;
+            while (isRot(a - 1)) a--;
+            while (isRot(b + 1)) b++;
+            let M = Engine.I.slice();
+            for (let j = a; j <= b; j++) M = Engine.mul(rotMat(T.toks[j]), M);
+            const now = Engine.mul(gripNow, transpose(T.grip0)).join();
+            if (Engine.mul(M, Engine.I).join() === now) return true;
+            // right at the start you might have turned to face the case from another side first
+            if (k === t.pre) {
+              let Y = Engine.I.slice();
+              for (let n = 0; n < 3; n++) {
+                Y = Engine.mul(Engine.rot(1, -1), Y);
+                if (Engine.mul(M, Y).join() === now) return true;
+              }
+            }
+            return false;
+          });
         }
         function tkStep(T, m) {
           let bt = null,
@@ -9588,8 +10105,15 @@
                 }
                 break;
               }
+          // did the gyro see the rotation that comes before this turn? has to be checked before we move on
+          if (gyroM && hasRot(T) && !T.off)
+            T.tipped = rotsDone(T).some(
+              (d, i) =>
+                d && (i ? T.best.ends[i - 1] : T.best.pre) === T.k,
+            ) || (T.tipped && T.k > 0);
           if (bt) {
             if (bk > 0 || T.k === 0) T.best = bt;
+            if (bk !== T.k) T.grip0 = gripNow;
             T.k = bk;
             T.half = false;
             T.off = 0;
@@ -9672,15 +10196,21 @@
           return out;
         }
         // did you do the alg without its x, y or z? the cube can't tell us it got tipped over, only which faces turned. so do the alg
-        // again with the rotations taken out, and see if that matches what you turned. 2 wrong turns in a row that fit is enough
-        // (a guess, 1 would go off on normal mistakes)
+        // again with the rotations taken out, and see if that matches what you turned. 2 turns that fit is enough, counting ones that
+        // went green (the R in an E perm is the same with or without the x'). 1 on its own would go off on normal mistakes
         function tkMissedRot(T) {
           const rots = T.toks.filter((t) => "xyz".includes(t.face));
           if (!rots.length || !T.best.seq) return "";
           const did = squash(
             T.best.seq.slice(0, T.k).concat(T.offraw || []),
           );
-          if (did.length < T.k + 2) return "";
+          if (did.length < Math.max(2, T.k + 1)) return "";
+          // the gyro saw you do it? then it's just a wrong turn
+          const next = T.toks.findIndex(
+            (t, i) =>
+              isRotTok(t) && (i ? T.best.ends[i - 1] : T.best.pre) <= T.k,
+          );
+          if (next < 0 || (gyroM && T.tipped)) return "";
           const qn = (q) => ((q % 4) + 4) % 4,
             bare = T.toks
               .filter((t) => !"xyz".includes(t.face))
@@ -9712,8 +10242,8 @@
           return hit ? rots[0].label : "";
         }
         const ROTSAY = {
-          x: "tip the whole cube so the front goes to the top",
-          "x'": "tip the whole cube so the top comes to the front",
+          x: "tip the whole cube away from you, so the front goes to the top",
+          "x'": "tip the whole cube towards you, so the top comes to the front",
           y: "spin the whole cube so the right side comes to the front",
           "y'": "spin the whole cube so the left side comes to the front",
           z: "tip the whole cube over to the right",
@@ -9790,14 +10320,21 @@
             t.auf && k >= t.pre
               ? `<span class="tg-g">(${esc(t.auf)})</span> `
               : "";
-          const done = [];
+          const done = [],
+            rots = rotsDone(T);
           const html = T.toks.map((tk, i) => {
             const end = t.ends[i],
               start = i ? t.ends[i - 1] : t.pre;
             let cls;
             if (k >= end && end > start) cls = "tg-g";
-            else if (end <= start) cls = cur < 0 && k >= end ? "tg-g" : "";
-            else if (cur < 0) {
+            else if (end <= start) {
+              cls = rots[i] ? "tg-g" : "";
+              // not done yet and it's the next thing to do: highlight it so you don't skip it
+              if (!rots[i] && cur < 0) {
+                cur = i;
+                if (k === start) cls = "tg-n";
+              }
+            } else if (cur < 0) {
               cur = i;
               cls = T.half && k === start ? "tg-h" : "";
             } else cls = "";
@@ -10644,6 +11181,8 @@
           return s;
         };
         const T = (m) => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
+        const transpose = T; // same thing, for places where T is already an alg tracker
+        const GRIP_STICK = 0.6;
         function snap(M, prev) {
           let best = null,
             bs = -9;
@@ -10654,7 +11193,14 @@
               best = R;
             }
           }
-          if (prev && best.join() !== prev.join() && bs < 2.2) return prev;
+          // stick with the old grip until the new one's clearly closer. held halfway between two sides (45 degrees) they score the same,
+          // and it used to flick back and forth there, so one OLL could end up with 7 rotations you never did. 0.6 is a guess, about 12 degrees past halfway
+          if (
+            prev &&
+            best.join() !== prev.join() &&
+            bs - tr(prev, M) < GRIP_STICK
+          )
+            return prev;
           return best;
         }
         const ROTLAB = (() => {
@@ -10770,9 +11316,12 @@
             : base;
         }
         showGyro();
+        // calibrating = "I'm holding it like this right now". yellow on top, green in front, since that's how you hold it to solve
+        // (white on top if that's your setting in Settings)
+        const holdText = () => `${wb ? "yellow" : "white"} on top, green in front`;
         $("cal").onclick = () => {
           try {
-            SDK.calibrateGyro();
+            SDK.calibrateGyro(wb);
             $("cal").textContent = "Calibrated";
             setTimeout(() => ($("cal").textContent = "Calibrate gyro"), 1500);
           } catch (e) {}
@@ -10912,14 +11461,16 @@
         }
         // ---------- F2L starts ----------
         // which pairs are already done: none with 4 left, one slot with 3 left, two with 2 left. Any picks at random
+        const MYF2L = ["mine", "From your solves", null]; // starts you've really had, see myF2lTarget
         const F2LDONE = {
-          4: [["any", "Any", [[]]]],
+          4: [["any", "Any", [[]]], MYF2L],
           3: [
             ["any", "Any", [["FR"], ["FL"], ["BR"], ["BL"]]],
             ["FR", "Front right done", [["FR"]]],
             ["FL", "Front left done", [["FL"]]],
             ["BR", "Back right done", [["BR"]]],
             ["BL", "Back left done", [["BL"]]],
+            MYF2L,
           ],
           2: [
             [
@@ -10939,14 +11490,57 @@
             ["left", "Left two done", [["FL", "BL"]]],
             ["right", "Right two done", [["FR", "BR"]]],
             ["diag", "Diagonal two done", [["FR", "BL"], ["FL", "BR"]]],
+            MYF2L,
           ],
         };
         const f2lSlotPick = () => {
           const L = F2LDONE[f2lPairs()];
           return L.find(([k]) => k === (data.settings || {}).f2ls) || L[0];
         };
+        // a start from one of your own solves: plays it back up to when you had the cross (and 1 or 2 pairs, if that's what you picked)
+        let myF2lLast = ""; // the one you just had, so you don't get it twice in a row
+        function myF2lTarget() {
+          const have = 4 - f2lPairs(),
+            pool = data.solves.filter(
+              (s) =>
+                s.st && s.mv && !s.hand && !String(s.mode).startsWith("drill-") &&
+                s.rows && s.rows.some((r) => r.L === 1 + have && r.i1 != null),
+            );
+          for (let i = 0; i < 40 && pool.length; i++) {
+            const [sv] = pool.splice((Math.random() * pool.length) | 0, 1),
+              key = sv.d + sv.t;
+            if (key === myF2lLast && pool.length) continue;
+            const c = Engine.fromFacelets(sv.st, sv.wb !== false);
+            if (!c) continue;
+            const end = sv.rows.find((r) => r.L === 1 + have).i1;
+            for (const m of Engine.parse(sv.mv.split(" ").slice(0, end + 1).join(" ")))
+              Engine.apply(c, m);
+            // got the cross and a pair in one go? then there's more done than you asked for, so try another solve
+            if (!Analysis.crossDone(c) || Analysis.pairsDone(c).length !== have) continue;
+            const T = Solver.fromFacelets(Engine.toHomeFacelets(c));
+            if (!T) continue;
+            myF2lLast = key;
+            const left = sv.rows.filter((r) => r.L > 1 + have && r.L <= 5),
+              took = left.reduce((a, r) => a + r.time, 0);
+            return {
+              T,
+              note: `From your ${fmt(eff(sv))} solve on ${sv.d.slice(0, 10)}. ${have ? `The last ${4 - have} pairs` : "F2L"} took you ${(took / 1000).toFixed(2)}s that time.`,
+            };
+          }
+          return null;
+        }
         function f2lTarget() {
-          const opts = f2lSlotPick()[2],
+          if (f2lSlotPick()[0] === "mine") {
+            let mine = null;
+            try {
+              mine = myF2lTarget();
+            } catch (e) {
+              console.warn("F2L from your solves", e);
+            }
+            if (mine) return mine;
+          }
+          const noneYet = f2lSlotPick()[0] === "mine", // nothing to use yet, so it's a random one
+            opts = f2lSlotPick()[2] || F2LDONE[f2lPairs()][0][2],
             done = opts[(Math.random() * opts.length) | 0],
             left = Object.keys(SLOTPC).filter((s) => !done.includes(s));
           for (let i = 0; i < 80; i++) {
@@ -10960,8 +11554,9 @@
             const n = left.length;
             return {
               T,
-              note:
-                n === 4
+              note: noneYet
+                ? "No solves to start from yet, do a few full solves first. Here's a random one."
+                : n === 4
                   ? "Cross is solved: time your F2L."
                   : `Cross and ${4 - n} pair${n === 3 ? "" : "s"} solved: time the last ${n} pairs.`,
             };
@@ -11567,7 +12162,8 @@
             (data.settings || {}).autocal === "on"
           ) {
             try {
-              SDK.calibrateGyro();
+              // you've just scrambled, so it's held the scramble way: white on top, apart from the modes scrambled how you solve
+              SDK.calibrateGyro(wb && SOLVE_FRAME.includes(mode));
             } catch (e) {}
           }
           resetSticky();
@@ -11733,9 +12329,38 @@
           }
           return false;
         }
+        // ---------- rotations that cancel out ----------
+        // y, then only top or bottom turns, then y' back again: the U is a U either way, so nothing really happened. most likely your hands
+        // swaying, so take both out. same idea for x with R and L, and z with F and B
+        function tidyRots() {
+          const SIDES = { x: "RL", y: "UD", z: "FB" },
+            rot = (e) => (e.view && e.view.length === 2 && isRotM(e.view[0]) ? e.view[0] : null);
+          for (let i = 1; i < log.length; i++) {
+            const a = rot(log[i]);
+            if (!a || a.q === 2) continue;
+            for (let j = i; j < log.length; j++) {
+              if (j > i && log[j].view && log[j].view.some(isRotM)) {
+                const b = rot(log[j]);
+                if (b && b.face === a.face && b.q === -a.q) {
+                  for (let n = i; n < j; n++) log[n].o = log[i - 1].o;
+                  log[i].view = log[i].view.slice(1);
+                  log[j].view = log[j].view.slice(1);
+                }
+                break;
+              }
+              // goes by the face how you were holding it, not which face it is on the cube
+              const v = log[j].view && log[j].view[log[j].view.length - 1];
+              if (!v || !SIDES[a.face].includes(v.face)) break;
+            }
+          }
+        }
         function finish(t) {
           pd = null;
           phase = "done";
+          if (solveGyro)
+            try {
+              tidyRots();
+            } catch (e) {}
           setTimer(t, "");
           setStatus(
             "Done!" +
@@ -12684,9 +13309,21 @@
             sticky = { lv: l, state: Engine.clone(cube), dip: 0 };
           }
         }
-        // ---------- your last solve in rows, where the "Cube solved" heading used to be ----------
-        // one row per stage, all on the same scale, with a mark for where your goal wants it.
-        // shares the spot with the case readout: goes once you're 2 turns in to something else, comes back after the next solve
+        // ---------- your last solve in rows ----------
+        // one row per stage, all on the same scale, with a mark for where your goal wants it. stays up until the next solve
+        function drawSplit() {
+          const el = $("split");
+          el.hidden = mode === "drill" || mode === "pattern" || handOn();
+          el.innerHTML = el.hidden ? "" : rowsHTML();
+        }
+        // how close you are to the goal: green = there, yellow = a bit over, red = way over. 25% over is a guess for where red starts
+        const GOAL_NEAR = 1.25;
+        const goalCls = (t, aim) =>
+          t <= aim ? "under" : t <= aim * GOAL_NEAR ? "near" : "over";
+        const goalCol = { under: "var(--grn)", near: "var(--amb)", over: "var(--red)" };
+        const goalGap = (t, aim) =>
+          `<span class="${goalCls(t, aim)}">${t > aim ? "+" : "−"}${(Math.abs(t - aim) / 1000).toFixed(2)}</span>`;
+        // the case readout goes quiet for the first couple of turns after a solve, so one stray turn doesn't start naming cases
         let rowState = null, // the cube at the end of the last solve
           rowTurns = 99; // turns since then. one stray turn doesn't clear the rows
         function rowsReset() {
@@ -12753,11 +13390,9 @@
             tps = sv.t ? sv.n / (sv.t / 1000) : 0;
           const line = ([n, t, f, col]) => {
             const aim = g * f,
-              d = (t - aim) / 1000,
-              gap = g
-                ? `<span class="${d > 0 ? "over" : "under"}">${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(2)}</span>`
-                : "<span></span>";
-            return `<div class="srow"><span class="sn">${n}</span><span class="strk"><i style="width:${pc(t)};background:${col}"></i>${g ? `<u style="left:${pc(aim)}" title="Goal ${(aim / 1000).toFixed(2)}s"></u>` : ""}</span><b>${(t / 1000).toFixed(2)}</b>${gap}</div>`;
+              gap = g ? goalGap(t, aim) : "<span></span>",
+              c = g ? goalCol[goalCls(t, aim)] : col; // no goal set? then just the stage colors
+            return `<div class="srow"><span class="sn">${n}</span><span class="strk"><i style="width:${pc(t)};background:${c}"></i>${g ? `<u style="left:${pc(aim)}" title="Goal ${(aim / 1000).toFixed(2)}s"></u>` : ""}</span><b>${(t / 1000).toFixed(2)}</b>${gap}</div>`;
           };
           return (
             `<div class="srows"><div class="srhd"><span>Last solve${g ? ` <span class="sub">against sub ${goalSecs()}</span>` : ""}</span><span class="tpsl"><b>${tps.toFixed(1)}</b> TPS</span></div>` +
@@ -12916,7 +13551,7 @@
           ).join("");
           const st = Analysis.stageOf(bState);
           let h = "";
-          if (rowsUp) h = rowsHTML();
+          if (rowsUp) h = ""; // just solved it, nothing to say. your splits are in their own spot now
           else if (lv >= tgt && (!loose || lv >= 7))
             h =
               phase === "solving" || phase === "done"
@@ -13467,16 +14102,27 @@
             f2lT = f2lRows.reduce((a, r) => a + r.time, 0),
             f2lN = f2lRows.reduce((a, r) => a + r.n, 0),
             firstF = rows.findIndex((r) => r.L === 2);
+          // a bar for each stage against your goal, right next to the moves that took the time. F2L gets one for all its pairs together
+          const g1 = goalFor(sv.mode) != null ? goalSecs() * 1000 : 0,
+            goalBar = (t, f) => {
+              if (!g1) return "";
+              const aim = g1 * f,
+                pc = (x) => Math.min(100, (x / (aim * 2)) * 100).toFixed(1) + "%"; // the goal's always halfway along
+              return `<div class="strk gbar"><i style="width:${pc(t)};background:${goalCol[goalCls(t, aim)]}"></i><u style="left:50%" title="Goal ${(aim / 1000).toFixed(2)}s"></u></div>`;
+            },
+            stShare = { 1: SHARE.cross, 6: SHARE.oll, 7: SHARE.pll };
           $("rsteps").innerHTML = rows
             .map((r, k) => {
+              const share = r.name === "Already solved" ? 0 : stShare[r.L] || 0,
+                gGap = (t, f) => (g1 && f ? " " + goalGap(t, g1 * f) : "");
               const exec = r.time - r.pause,
                 tps = exec > 0 && r.n ? r.n / (exec / 1000) : 0,
                 pre = r.name === "Already solved";
               return (
                 (k === firstF && f2lRows.length
-                  ? `<div class="sgrp">F2L <span class="sub">[${(f2lT / 1000).toFixed(2)}] · ${f2lN} turns · ${f2lRows.length} pair${f2lRows.length === 1 ? "" : "s"}</span></div>`
+                  ? `<div class="sgrp">F2L <span class="sub">[${(f2lT / 1000).toFixed(2)}]</span>${gGap(f2lT, (SHARE.f2l / 4) * f2lRows.length)}<span class="sub"> · ${f2lN} turns · ${f2lRows.length} pair${f2lRows.length === 1 ? "" : "s"}</span>${goalBar(f2lT, (SHARE.f2l / 4) * f2lRows.length)}</div>`
                   : "") +
-                `<div class="step${r.L >= 2 && r.L <= 5 ? " ind" : ""}" data-k="${k}"><div class="sh"><span class="dotc" style="background:${STCOL[r.L - 1]}"></span>${esc(STAGES[r.L - 1][1])} <span class="sub">[${(r.time / 1000).toFixed(2)}]</span>${pre ? '<span class="bd">already solved</span>' : r.L > 1 && r.name ? `<span class="bd">${r.cols ? sw(r.cols) + " " : ""}${esc(r.name)}</span>` : ""}${!pre && r.key && algKeyFor(r.key) ? `<button class="btn sm pdbtn" data-pd="${k}">${pd && pd.k === k ? "Hide alg" : "Show alg"}</button>` : ""}</div>${pd && pd.k === k ? '<div class="pd" id="pdBox"></div>' : ""}${r.mv ? `<div class="mv">${fmtStr(r.mv)}</div>` : ""}${r.L === 1 && sv.cx ? crossLine(sv.cx) : ""}${r.two ? twoTag(r) : ""}${r.slip ? '<div class="sm"><span class="sub">Went wrong here and had to go back, so it\'s not counted in your case stats.</span></div>' : ""}${pre ? "" : `<div class="sm">${r.n} turn${r.n === 1 ? "" : "s"}${sv.gyro ? " · " + rotTag(r) : ""}${r.L > 1 ? ` · <span class="${r.pause === maxPause && r.pause > 300 ? "pause-hi" : ""}">pause ${(r.pause / 1000).toFixed(2)}s</span>` : ""}${tps ? ` · ${tps.toFixed(1)} TPS` : ""}</div>`}</div>`
+                `<div class="step${r.L >= 2 && r.L <= 5 ? " ind" : ""}" data-k="${k}"><div class="sh"><span class="dotc" style="background:${STCOL[r.L - 1]}"></span>${esc(STAGES[r.L - 1][1])} <span class="sub">[${(r.time / 1000).toFixed(2)}]</span>${gGap(r.time, share)}${pre ? '<span class="bd">already solved</span>' : r.L > 1 && r.name ? `<span class="bd">${r.cols ? sw(r.cols) + " " : ""}${esc(r.name)}</span>` : ""}${!pre && r.key && algKeyFor(r.key) ? `<button class="btn sm pdbtn" data-pd="${k}">${pd && pd.k === k ? "Hide alg" : "Show alg"}</button>` : ""}</div>${share ? goalBar(r.time, share) : ""}${pd && pd.k === k ? '<div class="pd" id="pdBox"></div>' : ""}${r.mv ? `<div class="mv">${fmtStr(r.mv)}</div>` : ""}${r.L === 1 && sv.cx ? crossLine(sv.cx) : ""}${r.two ? twoTag(r) : ""}${r.slip ? '<div class="sm"><span class="sub">Went wrong here and had to go back, so it\'s not counted in your case stats.</span></div>' : ""}${pre ? "" : `<div class="sm">${r.n} turn${r.n === 1 ? "" : "s"}${sv.gyro ? " · " + rotTag(r) : ""}${r.L > 1 ? ` · <span class="${r.pause === maxPause && r.pause > 300 ? "pause-hi" : ""}">pause ${(r.pause / 1000).toFixed(2)}s</span>` : ""}${tps ? ` · ${tps.toFixed(1)} TPS` : ""}</div>`}</div>`
               );
             })
             .join("");
@@ -15200,6 +15846,7 @@
         });
         let statMode = null; // null = follow whatever mode you're in
         function stats() {
+          drawSplit();
           ensureSessions();
           data.cs ||= {};
           if (sessUI === "") drawSess();
@@ -16224,6 +16871,8 @@
           live();
           stats();
         }
+        const phoneMQ = matchMedia("(max-width: 600px)"); // same width the phone styles use
+        const isPhone = () => phoneMQ.matches;
         // the More… button: a little menu built from the hidden dropdown, so Patterns can fold away
         let xPatOpen = false;
         function xDraw() {
@@ -16232,7 +16881,20 @@
             el = $("xMenu");
           if (!xm || !b) return;
           const sel = xm.selectedOptions[0];
-          b.textContent = (xm.value && sel ? sel.textContent : "More…") + " ▾";
+          // on phones this one button does every mode. on PC the main three have their own buttons and this is just the rest
+          const ph = isPhone() && document.body.dataset.view === "solve",
+            main = [
+              ["full", "Full solve"],
+              ["cross", "Cross"],
+              ["f2l", "F2L"],
+            ],
+            cur = mode === "xcross" ? "cross" : mode;
+          b.textContent =
+            (xm.value && sel
+              ? sel.textContent
+              : ph
+                ? (main.find(([v]) => v === cur) || main[0])[1]
+                : "More…") + " ▾";
           b.classList.toggle("on", !!xm.value);
           const item = (o) =>
             `<button class="xi${o.value === xm.value ? " cur" : ""}" data-xv="${esc(o.value)}">${esc(o.textContent)}</button>`;
@@ -16241,6 +16903,14 @@
             ),
             pats = [...xm.querySelectorAll("optgroup option")];
           el.innerHTML =
+            (ph
+              ? main
+                  .map(
+                    ([v, n]) =>
+                      `<button class="xi${v === cur ? " cur" : ""}" data-xm="${v}">${n}</button>`,
+                  )
+                  .join("")
+              : "") +
             top.map(item).join("") +
             `<button class="xi xg" data-xg="1">Patterns <span>${xPatOpen ? "▾" : "▸"}</span></button>` +
             (xPatOpen
@@ -16274,6 +16944,13 @@
           if (e.target.closest("[data-xg]")) {
             xPatOpen = !xPatOpen;
             xDraw();
+            return;
+          }
+          const mm = e.target.closest("[data-xm]");
+          if (mm) {
+            $("xMenu").hidden = true;
+            $("xBtn").setAttribute("aria-expanded", "false");
+            $("modeSeg").querySelector(`[data-m="${mm.dataset.xm}"]`).click();
             return;
           }
           const b = e.target.closest("[data-xv]");
@@ -17054,8 +17731,24 @@
             return `No gyro detected, 3D view stays locked to ${bottom} on bottom and green in front.`;
           return `Live cube: ${top} on top, green in front. Change orientation in Settings.`;
         }
+        // the note once there's a gyro. the link does the same as Calibrate gyro
+        function gyroNote() {
+          $("cubenote").innerHTML =
+            `Your cube, if it looks off hold ${holdText()}, and hit <a href="#" id="calLink">calibrate</a>`;
+          $("calLink").onclick = (e) => {
+            e.preventDefault();
+            $("cal").click();
+          };
+        }
+        // everywhere that says how to hold it for calibrating, so it follows your cross color
+        function drawHoldText() {
+          $("cal").title = `Hold the cube ${holdText()}, then tap Calibrate gyro.`;
+          $("sConnCal").options[0].textContent = `On (hold it ${holdText()})`;
+          if (gyroSeen) gyroNote();
+        }
         function setCross(white) {
           wb = white;
+          drawHoldText();
           // the note under the cube follows the color setting (until the gyro note takes over)
           if (!gyroSeen && $("cubenote"))
             $("cubenote").textContent = cubeNoteText();
@@ -17158,6 +17851,46 @@
           if (!d.connected) return devLine.text;
           return devLine.text + (d.deviceName ? " · " + d.deviceName : "");
         }
+        // ---------- the cube button, top right ----------
+        function drawCubeBtn(d) {
+          $("cubeWrap").hidden = !d.connected;
+          document.body.classList.toggle("cubeon", !!d.connected);
+          $("cubeLine").textContent = devLine.text || "Cube";
+          if (!d.connected) cubeMenu(false);
+        }
+        function cubeMenu(open) {
+          const el = $("cubeMenu"),
+            d = SDK.getDevice();
+          el.hidden = !open;
+          $("cubeBtn").setAttribute("aria-expanded", String(!!open));
+          if (!open) return;
+          el.innerHTML =
+            (d.deviceName ? `<div class="cmhd">${esc(d.deviceName)}</div>` : "") +
+            (d.hasGyro || gyroSeen
+              ? `<button class="xi" data-cb="cal">Calibrate gyro <span>${holdText()}</span></button>`
+              : "") +
+            `<button class="xi" data-cb="reset">Reset cube <span>solve it first</span></button><button class="xi" data-cb="off">Disconnect</button>`;
+        }
+        $("cubeBtn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          cubeMenu($("cubeMenu").hidden);
+        });
+        $("cubeMenu").addEventListener("click", (e) => {
+          e.stopPropagation();
+          const b = e.target.closest("[data-cb]");
+          if (!b) return;
+          cubeMenu(false);
+          const v = b.dataset.cb;
+          if (v === "cal") {
+            $("cal").click();
+            setStatus("Gyro calibrated.");
+          } else if (v === "reset") $("solvedBtn").click();
+          else $("connBtn").click();
+        });
+        document.addEventListener("click", () => cubeMenu(false));
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") cubeMenu(false);
+        });
         // no battery reading yet is normal. leave it hidden rather than showing 0% and giving me a fright.
         // the cube's battery, as a little icon next to Calibrate gyro
         function drawBatt(d) {
@@ -17166,7 +17899,7 @@
             b = document.createElement("span");
             b.id = "batt";
             b.className = "batt";
-            $("cal").before(b);
+            $("cubeLine").after(b);
           }
           const v =
             d && d.connected && d.battery != null
@@ -17316,6 +18049,7 @@
               : "Connect cube";
             $("connBtn").classList.toggle("pri", !d.connected);
             $("solvedBtn").hidden = !d.connected;
+            drawCubeBtn(d);
             drawHand();
             if (!d.connected && phase === "solving") {
               setStatus(
@@ -17340,12 +18074,13 @@
           SDK.onStateChange(onState);
           if (SDK.calibrateGyro) {
             const _cal = SDK.calibrateGyro;
+            drawHoldText();
             SDK.calibrateGyro = (...a) => {
               yawFix = 0;
               return _cal(...a);
             };
           } // fresh calibration = drift fix starts from zero
-          // the gyro calibrates itself on the first reading after the cube connects (Settings to turn off). assumes you're holding it white on top, green in front
+          // the gyro calibrates itself on the first reading after the cube connects (Settings to turn off). assumes you're holding it how you solve: yellow on top, green in front
           if (SDK.onGyro)
             SDK.onGyro((q) => {
               if (!q) return;
@@ -17353,10 +18088,12 @@
                 connCal = false;
                 if (set("conncal") !== "off")
                   try {
-                    SDK.calibrateGyro();
-                    setStatus(
-                      "Gyro calibrated. If the cube on screen looks off, hold it white on top, green in front and tap calibrate.",
-                    );
+                    SDK.calibrateGyro(wb);
+                    // no message about it on phones, it's clutter there and you can see if the cube's off
+                    if (!isPhone())
+                      setStatus(
+                        `Gyro calibrated. If the cube on screen looks off, hold it ${holdText()} and tap calibrate.`,
+                      );
                   } catch (e) {}
                 return;
               }
@@ -17368,12 +18105,7 @@
               if (!gyroSeen) {
                 gyroSeen = true;
                 $("cal").hidden = false;
-                $("cubenote").innerHTML =
-                  'Your cube, if it looks off hold white on top green in front, and hit <a href="#" id="calLink">calibrate</a>';
-                $("calLink").onclick = (e) => {
-                  e.preventDefault();
-                  $("cal").click();
-                };
+                gyroNote();
               } // the link does the same as the Calibrate gyro button
               if (!gyroRaf) gyroRaf = requestAnimationFrame(showGyro);
             });
@@ -17456,7 +18188,8 @@
             );
           if (grid.nextElementSibling && !grid.nextElementSibling.id)
             grid.nextElementSibling.remove();
-          vTimer.append(modes, opts, $("scr"), $("smart"), grid, recon);
+          vTimer.append(modes, opts, $("scr").parentNode, $("smart"), grid, recon);
+          $("scrNew").onclick = () => $("newscr").click();
           vStats.append(statsCard);
           vAlgs.append(algsCard);
           setPanel.hidden = false;
@@ -17570,6 +18303,57 @@
             ).join(""),
           );
           document.body.append(nav);
+          // ---------- phones: the bits you hardly touch live in Settings, so the Solve screen fits without scrolling ----------
+          // it's the same buttons, just moved, and they go back to the Solve screen if the window gets wider
+          const phoneCard = mk(
+            "section",
+            { class: "card", id: "phoneCard", hidden: "" },
+            '<h3>Solve screen</h3><div class="pcb"></div>',
+          );
+          vSet.querySelector(".vhead").after(phoneCard);
+          const themeLab = mk(
+            "label",
+            {},
+            '<span>Light or dark</span><select id="sTheme"><option value="">Same as your device</option><option value="light">Light</option><option value="dark">Dark</option></select>',
+          );
+          setPanel.querySelector(".sets").prepend(themeLab);
+          $("sTheme").onchange = () => {
+            data.settings = data.settings || {};
+            data.settings.theme = $("sTheme").value || undefined;
+            applyTheme();
+            backupOut();
+          };
+          function placePhone() {
+            const p = isPhone(),
+              box = phoneCard.querySelector(".pcb");
+            phoneCard.hidden = !p;
+            if (p) {
+              opts.open = true;
+              box.append(opts);
+              // Train still needs I've scrambled on its own screen
+              if (mode === "drill") acts.insertBefore($("mine"), $("newscr"));
+              else box.append($("mine"));
+              box.append($("installBtn"));
+            } else {
+              if (opts.parentNode === box) opts.open = false;
+              modes.after(opts);
+              acts.insertBefore($("mine"), $("newscr"));
+              $("connBtn").after($("installBtn"));
+            }
+            xDraw();
+          }
+          $("mine").addEventListener("click", () => {
+            if (view === "settings") showView("solve");
+          });
+          phoneMQ.addEventListener("change", placePhone);
+          // "No cube connected" is clutter on a phone, the Connect button already says it. errors still show
+          new MutationObserver(() => {
+            $("dev").parentNode.classList.toggle(
+              "quiet",
+              /^No cube/.test($("dev").textContent),
+            );
+          }).observe($("dev"), { childList: true, characterData: true, subtree: true });
+          $("dev").parentNode.classList.toggle("quiet", /^No cube/.test($("dev").textContent));
           let view = "solve";
           window.placeRecon = (inStats) => {
             if (inStats && view === "stats") vStats.prepend(recon);
@@ -17598,6 +18382,7 @@
                   : b.removeAttribute("aria-current"));
             setBtn.setAttribute("aria-pressed", String(v === "settings"));
             if (v === "stats") stats();
+            placePhone();
             window.scrollTo(0, 0);
           }
           nav.addEventListener("click", (e) => {
@@ -17632,6 +18417,8 @@
             const t =
               (data.settings && data.settings.theme) ||
               (sysDark.matches ? "dark" : "light");
+            const pickT = (data.settings && data.settings.theme) || "";
+            if ($("sTheme").value !== pickT) $("sTheme").value = pickT;
             if (document.documentElement.dataset.theme === t) return;
             document.documentElement.dataset.theme = t;
             themeBtn.innerHTML = t === "dark" ? IC.sun : IC.moon;
@@ -17706,7 +18493,7 @@
                 return SDK.getDevice && SDK.getDevice().hasGyro
                   ? "Waiting for the gyro…"
                   : "This cube doesn't have a gyro, so the picture stays put with white on the bottom and green in front.";
-              return "This is how FaceT thinks you're holding the cube. Rotate it and the picture should follow. If it's off, hold it white on top and green in front, then hit Calibrate gyro.";
+              return "This is how FaceT thinks you're holding the cube. Rotate it and the picture should follow. If it's off, hold it " + holdText() + ", then hit Calibrate gyro.";
             }
             function openCheck() {
               if (!cc.hidden) return;
@@ -18555,9 +19342,10 @@
                 pb =
                   (data.pbs || {})[modeKey()] ??
                   (ok.length ? Math.min(...ok) : null);
-              al.innerHTML = `<span>last <b>${list.length ? fmt(eff(list[list.length - 1])) : "–"}</b></span><span>PB <b>${fmtN(pb)}</b></span><span>ao5 <b>${fmtN(a5)}</b></span><span>ao100 <b>${fmtN(a100)}</b></span>${goalFor(modeKey()) != null ? `<span>goal <b>${fmt(goalFor(modeKey()))}</b></span>` : ""}`;
+              al.innerHTML = `<span class="aox">last <b>${list.length ? fmt(eff(list[list.length - 1])) : "–"}</b></span><span>PB <b>${fmtN(pb)}</b></span><span>ao5 <b>${fmtN(a5)}</b></span><span class="aox">ao100 <b>${fmtN(a100)}</b></span>${goalFor(modeKey()) != null ? `<span>goal <b>${fmt(goalFor(modeKey()))}</b></span>` : ""}`;
             };
             drawAoLine();
+            drawSplit();
           }
 
           // ========== overall PB: beat your all time best for a mode (every session counts, so a fresh session can't farm it) ==========
@@ -18829,6 +19617,10 @@
 
             const tb = document.querySelector(".testb");
             (tb || $("dev")).after(b);
+            // phones: it's in Settings with the rest of the FaceTest bits
+            const bp = b.cloneNode(true);
+            bp.classList.add("editphone");
+            editCard.querySelector("h3").after(bp);
           }
 
           showView(mode === "drill" ? "train" : "solve");
