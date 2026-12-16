@@ -3726,6 +3726,268 @@
         display: none;
       }
     </style>
+    <style>
+      /* last solve in rows: name, bar with the goal mark, time, how far over or under */
+      .now {
+        min-height: 158px; /* same height for the rows and the case, so the cube doesn't jump about */
+      }
+      body.drillc .now,
+      body.hand .now {
+        min-height: 0;
+      }
+      .srows {
+        padding: 2px 0 6px;
+      }
+      .srhd {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 14px;
+        color: var(--soft);
+        margin-bottom: 6px;
+      }
+      .tpsl {
+        font-size: 14px;
+        color: var(--soft);
+      }
+      .tpsl b {
+        font:
+          700 18px ui-monospace,
+          monospace;
+        color: var(--ink);
+      }
+      .srow {
+        display: grid;
+        grid-template-columns: 54px minmax(0, 1fr) 52px 54px;
+        gap: 8px;
+        align-items: center;
+        height: 27px;
+        font-size: 14px;
+      }
+      .srow b,
+      .srow .over,
+      .srow .under {
+        font:
+          600 14px ui-monospace,
+          monospace;
+        text-align: right;
+      }
+      .srow .over {
+        color: var(--red);
+      }
+      .srow .under {
+        color: var(--grn);
+      }
+      .strk {
+        position: relative;
+        height: 8px;
+        border-radius: 4px;
+        background: var(--panel2);
+      }
+      .strk i {
+        display: block;
+        height: 100%;
+        border-radius: 4px;
+        min-width: 3px;
+      }
+      /* the goal mark */
+      .strk u {
+        position: absolute;
+        top: -5px;
+        width: 3px;
+        height: 18px;
+        margin-left: -1px;
+        border-radius: 2px;
+        background: var(--ink);
+        box-shadow: 0 0 0 2px var(--bg);
+      }
+      .srgap {
+        margin: 6px 0 0;
+        font-size: 13px;
+      }
+      .rowsnone {
+        margin: 4px 0;
+      }
+      /* spamming an alg */
+      .spam h2 {
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+      }
+      .spamx {
+        color: var(--acc);
+        font-variant-numeric: tabular-nums;
+      }
+      .spamb {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        margin: 4px 0 8px;
+      }
+      .spamb .alg {
+        font-size: 18px;
+      }
+      .spamb .alg .tg-g {
+        color: var(--grn);
+      }
+      .spamb .lpics {
+        display: inline-flex;
+        gap: 4px;
+        flex: none;
+      }
+      /* F2L: Next scramble and the dropdowns, above the cube */
+      .f2lbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        align-items: center;
+        margin-bottom: 6px;
+      }
+      .f2lbar label {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        font-size: 13px;
+        color: var(--soft);
+      }
+      /* goal pop up */
+      .goalrow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin: 8px 0 10px;
+      }
+      .goalrow .btn {
+        width: 46px;
+        min-height: 46px;
+        font-size: 22px;
+      }
+      .goalrow label {
+        font-size: 26px;
+        font-weight: 600;
+      }
+      .goalrow input {
+        width: 100px;
+        font: inherit;
+        text-align: center;
+        padding: 6px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--panel2);
+        color: var(--ink);
+      }
+      .goalpre {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        justify-content: center;
+      }
+      .goalpre [aria-pressed="true"] {
+        color: var(--ink);
+        border-color: var(--acc);
+        background: color-mix(in srgb, var(--acc) 22%, var(--panel2));
+      }
+      .goalsp {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin: 12px 0;
+        text-align: center;
+      }
+      .goalsp div {
+        background: var(--panel2);
+        border-radius: 10px;
+        padding: 8px 4px;
+      }
+      .goalsp span {
+        display: block;
+        font-size: 12px;
+        color: var(--soft);
+      }
+      .goalsp b {
+        font:
+          700 16px ui-monospace,
+          monospace;
+      }
+      /* timer without a smart cube */
+      body.hand #hint,
+      body.hand #now,
+      body.hand #lastAlg,
+      body.hand #spots,
+      body.hand #htrUndo,
+      body.hand #mvs,
+      body.hand #mine,
+      body.hand .cubereset,
+      body.hand details.opts label:has(#hintSeg) {
+        display: none !important;
+      }
+      body.hand #cubenote {
+        display: block !important;
+      }
+      body.handrun #handBar,
+      body.handrun #aoLine,
+      body.handrun .grid > section:last-child {
+        display: none !important;
+      }
+      body.hand #handPad {
+        min-height: min(44vh, 400px);
+        touch-action: none; /* holding it shouldn't scroll the page */
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: pointer;
+      }
+      body.handrun .timer:not(.hid) {
+        font-size: clamp(86px, 27vw, 176px);
+      }
+      body.handrun #handPad {
+        min-height: 90vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .timer.wait {
+        color: var(--red);
+      }
+      .timer.go {
+        color: var(--grn);
+      }
+      .handbar {
+        display: flex;
+        gap: 8px;
+        margin: 4px 0 8px;
+      }
+      .handbar .btn.on {
+        color: var(--ink);
+        border-color: var(--acc);
+        background: color-mix(in srgb, var(--acc) 22%, var(--panel2));
+      }
+      .recon.nosplit .rgrid,
+      .recon.nosplit > .note {
+        display: none;
+      }
+      /* save a replay */
+      .expop .exprev {
+        display: block;
+        margin: 8px auto;
+        max-width: 100%;
+        max-height: 46vh;
+        border-radius: 12px;
+      }
+      .exbar {
+        height: 8px;
+        border-radius: 4px;
+        background: var(--panel2);
+        overflow: hidden;
+        margin: 12px 0;
+      }
+      .exbar i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: var(--acc);
+      }
+    </style>
   </head>
   <body>
     <div class="wrap">
@@ -3949,7 +4211,6 @@
         <div class="seg" role="group" aria-label="Mode" id="modeSeg">
           <button data-m="full" aria-pressed="true">Full solve</button
           ><button data-m="cross" aria-pressed="false">Cross</button
-          ><button data-m="xcross" aria-pressed="false">XCross</button
           ><button data-m="f2l" aria-pressed="false">F2L</button
           ><button data-m="drill" aria-pressed="false">Case drill</button>
         </div>
@@ -3964,6 +4225,17 @@
           </button>
           <div id="xMenu" class="xmenu" hidden></div
         ></span>
+        <!-- Cross and XCross share one button up top, this picks which one -->
+        <div
+          class="seg"
+          id="xcSeg"
+          role="group"
+          aria-label="Cross or XCross"
+          hidden
+        >
+          <button data-xc="cross">Cross</button
+          ><button data-xc="xcross">XCross</button>
+        </div>
         <select
           id="xMode"
           class="xmode"
@@ -4054,7 +4326,9 @@
           <span class="seg" role="group" aria-label="Timer" id="timerSeg"
             ><button data-t="on" aria-pressed="true">On</button
             ><button data-t="off" aria-pressed="false">
-              Off (live aid)
+              Off (live aid)</button
+            ><button data-t="hand" aria-pressed="false">
+              No smart cube
             </button></span
           ></label
         >
@@ -4111,8 +4385,9 @@
       <!-- the trainer draws its card here when it has a case. the normal solve screen lives underneath. -->
       <section class="card smart" id="smart" hidden></section>
       <div class="grid">
-        <section class="card">
+        <section class="card" id="handPad">
           <div class="timer" id="timer">0.00</div>
+          <div class="handbar" id="handBar" hidden></div>
           <button class="btn sm" id="cancelBtn" hidden>Cancel solve</button>
           <div class="statusrow">
             <div class="status" id="status"></div>
@@ -4127,6 +4402,7 @@
               >+</a
             >
           </div>
+          <p class="note" id="handTip" hidden></p>
           <div class="chips" id="chips"></div>
           <div id="pracBox" hidden></div>
           <div class="now" id="now"></div>
@@ -4136,6 +4412,18 @@
           <div class="mvs" id="mvs"></div>
         </section>
         <section class="card">
+          <div class="f2lbar" id="f2lBar" hidden>
+            <button class="btn sm pri" id="f2lNext">Next scramble</button>
+            <label
+              >Pairs left
+              <select id="f2lP">
+                <option>4</option>
+                <option>3</option>
+                <option>2</option>
+              </select></label
+            >
+            <label>Slots <select id="f2lS"></select></label>
+          </div>
           <div class="stage3d" id="stage">
             <div class="cube" id="cube"></div>
           </div>
@@ -4143,6 +4431,9 @@
           <p class="note" id="cubenote">
             Live cube: yellow on top, green in front. Change orientation in
             Settings.
+          </p>
+          <p class="note" id="handLink" hidden>
+            No smart cube? <a href="#" id="handGo">Use it as a normal timer</a>
           </p>
         </section>
       </div>
@@ -6870,6 +7161,8 @@
                 !(s.c[0] === s.c[1] && s.c[1] === s.c[2]) &&
                 (s.c[0] === s.c[1] || s.c[1] === s.c[2]),
             );
+            // a solid bar on all four sides = nothing left to swap, so it's a skip
+            if (bar.length === 4) return "PLL skip! Just turn the top to finish.";
             const nh = head.length + bar.length; // sides whose two corners match
             const cp =
               nh === 4
@@ -7108,6 +7401,7 @@
             Engine.fromFacelets(SDK.getFacelets(), wb)) ||
           Engine.solved(scheme());
         let mode = "full",
+          lastSolve = "full", // which Solve mode to go back to when you leave Train
           nMoves = 4,
           drill = "f2l",
           hintMode = "now";
@@ -7138,6 +7432,8 @@
           cross: 1,
           xcross: 2,
           f2l: 5,
+          f2l3: 5,
+          f2l2: 5,
           "drill-f2l": 5,
           "drill-oll": 6,
           "drill-pll": 7,
@@ -7148,12 +7444,53 @@
             return a && a.stage === "oll" ? 6 : 7;
           },
         };
-        const modeKey = () => (mode === "drill" ? "drill-" + drill : mode);
+        // F2L with pairs already done gets its own times (f2l3, f2l2), or 2 pairs would smash your 4 pair PB
+        const modeKey = () =>
+          mode === "drill"
+            ? "drill-" + drill
+            : mode === "f2l" && f2lPairs() < 4
+              ? "f2l" + f2lPairs()
+              : mode;
+        // sessions are shared between the F2L ones, so switching pairs doesn't kick you out of your session
+        const sessMode = () => modeKey().replace(/^f2l[23]$/, "f2l");
+        const f2lPairs = () => {
+          const n = +(data.settings || {}).f2lp;
+          return n === 3 || n === 2 ? n : 4;
+        };
+        // ---------- one goal for everything ----------
+        // you pick the full solve time you want and each stage gets its share of it. usual CFOP shares, same as acubemy:
+        // cross 13.3%, F2L 51.7%, OLL 15%, PLL 20%. a pair is a quarter of F2L
+        const SHARE = { cross: 0.133, f2l: 0.517, oll: 0.15, pll: 0.2 };
+        const goalSecs = () => +(data.settings || {}).goal || 0;
+        // the target for a mode in ms, or null if there's no goal (or it's one where a goal makes no sense, like RU gen)
+        function goalFor(k) {
+          const S = SHARE,
+            pair = S.f2l / 4,
+            f = {
+              full: 1,
+              ecross: 1,
+              excross: 1,
+              cross: S.cross,
+              xcross: S.cross + pair,
+              f2l: S.f2l,
+              f2l3: pair * 3,
+              f2l2: pair * 2,
+              ll: S.oll + S.pll,
+              lsll: pair + S.oll + S.pll,
+              "drill-f2l": pair,
+              "drill-oll": S.oll,
+              "drill-pll": S.pll,
+              "drill-all": TARGET["drill-all"] === 6 ? S.oll : S.pll,
+            }[k];
+          return goalSecs() && f ? goalSecs() * 1000 * f : null;
+        }
         const MODENAME = {
           full: "Full solve",
           cross: "Cross",
           xcross: "XCross",
           f2l: "F2L",
+          f2l3: "F2L, 3 pairs",
+          f2l2: "F2L, 2 pairs",
           ll: "Last layer",
           lsll: "Last slot + LL",
           pattern: "Patterns",
@@ -7547,7 +7884,7 @@
             if (r.name === "Already solved") continue;
             const isFirst = first;
             first = false;
-            if (!r.key) continue;
+            if (!r.key || r.slip) continue;
             const mv = log.slice(r.i0, r.i1 + 1);
             if (!mv.length) continue;
             let gap = 0,
@@ -8013,7 +8350,131 @@
           L.sort((a, b) => b.len - a.len);
           return (spotLib = L);
         }
+        // ---------- spam detection ----------
+        // the same alg 2 times in a row outside a solve (3 for triggers like sexy, they turn up twice in normal algs) = you're spamming it.
+        // the card stays on that alg with a count and your overall TPS, and nothing else pops up until you do something different.
+        // without this the case kept jumping about, since doing a P shape leaves you on a different case every time
+        const SPAM_N = { alg: 2, trig: 3 },
+          SPAM_GAP = 8000; // ms. longer than this between goes and the count starts again
+        let spamAlg = null, // the run of OLLs or PLLs: {name, kind, alg, n, turns, t0, t1, T}
+          spamTrig = null; // the run of triggers, kept apart because most algs have a sexy or two in them
+        const spamOn = () =>
+          spamAlg && spamAlg.n >= SPAM_N.alg
+            ? spamAlg
+            : spamTrig && spamTrig.n >= SPAM_N.trig
+              ? spamTrig
+              : null;
+        // turns over time from the very first turn to the last one, gaps between goes included
+        const spamTps = (s) =>
+          s.t1 > s.t0 ? s.turns / ((s.t1 - s.t0) / 1000) : 0;
+        function spamHit(name, kind, alg, len, from, to, times = 1) {
+          if (prac) return; // the practice box does its own counting
+          const trig = kind === "trig";
+          // another alg hiding inside the one you're spamming, and you're still on track? not a new one
+          const on = spamOn();
+          if (on && on.name !== name && on.T && !on.T.off && on.T.k > 0) return;
+          let s = trig ? spamTrig : spamAlg;
+          if (s && s.name === name && from - s.t1 < SPAM_GAP) {
+            s.n += times;
+            s.turns += len;
+            s.t1 = to;
+            s.alg = alg;
+          } else s = { name, kind, alg, n: times, turns: len, t0: from, t1: to };
+          if (trig) {
+            spamTrig = s;
+            if (s.n >= SPAM_N.trig) spamAlg = null;
+          } else {
+            spamAlg = s;
+            spamTrig = null;
+          }
+          if (spamOn() === s) {
+            s.T = tkNew(alg, cube);
+            document.getElementById("swapPop")?.remove();
+          }
+        }
+        // follows your turns along the alg, and lets go once you're clearly doing something else
+        function spamMove(m) {
+          const s = spamOn();
+          if (!s || !s.T) return;
+          tkStep(s.T, m);
+          const following =
+            phase === "scrambling" && scrIdx >= 3 && !offStack.length;
+          if (s.T.off >= 6 || following) spamEnd();
+        }
+        function spamEnd(quiet) {
+          const was = spamOn();
+          spamAlg = spamTrig = null;
+          if (!was || quiet) return;
+          hintHTML = "";
+          bLevel = -1;
+          live();
+          lastDraw();
+        }
+        function spamDraw() {
+          const s = spamOn();
+          if (!s) return;
+          s.pics ??= lastPics(s.alg);
+          const T = s.T,
+            back = T && T.off && T.k >= 2 ? tkUndo(T) : "",
+            tps = spamTps(s);
+          $("now").innerHTML =
+            `<div class="spam"><h2>${esc(spotName(s.name, s.n))} <span class="spamx">×${s.n}</span></h2>` +
+            `<div class="spamb">${s.pics}<div class="alg">${T ? tkHTML(T) : esc(s.alg)}</div></div>` +
+            (back ? `<div><span class="undo2">${back}</span></div>` : "") +
+            (tps ? `<div class="tpsl"><b>${tps.toFixed(1)}</b> TPS overall</div>` : "") +
+            `</div>`;
+          hintHTML = "";
+          bLevel = -1;
+          htr = [];
+          $("hint").innerHTML = "";
+          $("htrUndo").innerHTML = "";
+          $("mvs").innerHTML = "";
+          document.body.classList.remove("htr-off");
+          $("lastAlg").hidden = true;
+        }
+        // ---------- is this really the same alg done a few times in a row? ----------
+        // goes through the turns and cuts them wherever F2L is back in one piece. if the bits go round in a loop, it's one alg repeated.
+        // one alg can be more than one bit (a Y perm is two OLLs stuck together), so it looks for the shortest loop.
+        // has to be the raw turns: once they're tidied up the joins cancel (R F' F R becomes R2) and 3 Y perms look like one huge new alg
+        function splitReps(seg) {
+          const s = Engine.solved();
+          for (const m of Engine.invert(seg)) Engine.apply(s, m);
+          const bits = [];
+          let cur = [];
+          for (const m of seg) {
+            Engine.apply(s, m);
+            cur.push(m);
+            if (Analysis.crossDone(s) && Analysis.pairsDone(s).length === 4) {
+              const b = stripAuf(Trainer.merge(cur));
+              if (b.length >= 4) bits.push({ b, raw: cur });
+              cur = [];
+            }
+          }
+          const n = bits.length;
+          for (let p = 1; p <= n / 2; p++) {
+            if (n % p || !bits.every((x, i) => sameAlg(x.b, bits[i % p].b)))
+              continue;
+            const out = [];
+            for (let i = 0; i < n; i += p)
+              out.push(
+                stripAuf(
+                  Trainer.merge(bits.slice(i, i + p).flatMap((x) => x.raw)),
+                ),
+              );
+            return out;
+          }
+          return null;
+        }
+        // the longest alg FaceT knows, in face turns. anything a good bit longer than that isn't one alg
+        let longAlg = 0;
+        function longestAlg() {
+          if (!longAlg)
+            for (const e of spotLibrary())
+              if (e.kind !== "trig") longAlg = Math.max(longAlg, e.len);
+          return longAlg;
+        }
         function spotMove(m) {
+          m.at = performance.now(); // for the spam TPS
           if (phase === "solving" || phase === "ready" || smartOn() || pd) {
             spotBuf = [];
             spotEv = [];
@@ -8033,6 +8494,7 @@
           }
           clearTimeout(spotT);
           spotT = setTimeout(spotPause, 650);
+          spamMove(m);
           const buf = Trainer.merge(spotBuf),
             counts = spotCounts();
           for (const e of spotLibrary()) {
@@ -8061,6 +8523,7 @@
             spotHits++;
             spotLastName = e.name;
             spotLastKind = e.kind;
+            spamHit(e.name, e.kind, e.alg, e.len, spotBuf[j].at, m.at);
             try {
               lastSet(e.name);
               swapOffer(e);
@@ -8069,6 +8532,7 @@
               name: e.name,
               start,
               len: e.len,
+              kind: e.kind,
               el: spotFloat(
                 spotName(e.name, c.n - (spotBase[e.name] || 0)),
                 e.kind,
@@ -8082,6 +8546,7 @@
             }
             break;
           }
+          if (spamOn()) spamDraw();
         }
         // backup plan for algs that aren't in your list (a Ub done a different way, an alg you've not saved yet):
         // when you stop turning for a sec and F2L is back in one piece, look at what the moves since last time actually DID.
@@ -8120,7 +8585,10 @@
           spotSeg = [];
           spotSegStart = spotN;
           spotSegLL = false;
-          const ms = Trainer.merge(seg);
+          // the same alg a few times over? then it's that one, done that many times
+          const reps = splitReps(seg),
+            ms = reps ? reps[0] : Trainer.merge(seg),
+            times = reps ? reps.length : 1;
           if (ms.length < 7) return;
           let c = null;
           try {
@@ -8137,6 +8605,12 @@
               .map((ev) => ev.name);
             if (inside.length === 1 && inside[0] === name) return;
             if (inside.includes(name) && inside.length === 1) return;
+            // all the same alg (3 Y perms in a row), each one's been counted already
+            const algs = spotEv.filter(
+              (ev) => ev.start >= start && ev.kind !== "trig",
+            );
+            if (algs.length > 1 && algs.every((ev) => ev.name === algs[0].name))
+              return;
           }
           spotEv = spotEv.filter((ev) => {
             if (ev.start >= start) {
@@ -8151,11 +8625,20 @@
             return true;
           }); // swallow triggers done inside it
           const k = counts[name] || { n: 0, kind: c.stage };
-          k.n++;
+          k.n += times;
           counts[name] = k;
           spotHits++;
           spotLastName = name;
           spotLastKind = c.stage;
+          spamHit(
+            name,
+            c.stage,
+            pauseAlg(ms),
+            ms.length * times,
+            seg[0].at,
+            seg[seg.length - 1].at,
+            times,
+          );
           try {
             lastSet(name);
             swapOffer({
@@ -8170,10 +8653,12 @@
             name,
             start,
             len: ms.length,
+            kind: c.stage,
             el: spotFloat(name, c.stage),
           });
           drawSpots();
           backupOut();
+          if (spamOn()) spamDraw();
         }
         // the pop up name over the cube. pops in with a little bounce, floats up and fades, kinda like the sims.
         // style is unlockable with levels (Settings, Alg pop ups): pop, jelly, big pop, bubble, sparkle, firework, rainbow
@@ -8956,9 +9441,9 @@
                   trk.off
                     .slice()
                     .reverse()
-                    .map((m) => lab(m.face, -m.q))
+                    .map((m) => gripLab(m.face, -m.q))
                     .join(" "),
-                )}</span>`;
+                )}</span>${gripNote()}`;
             }, 300);
           else if (
             trk &&
@@ -9060,6 +9545,37 @@
             off: 0,
           };
         }
+        // ---------- face letters for how you're holding the cube right now ----------
+        // gyro: works out which way up the cube is in your hands, so "undo with F'" is always the face that's actually in front of you.
+        // no gyro: we can't know, so it stays yellow (or white) on top, green in front, and the text says so
+        let gripNow = null; // the grip, snapped to the nearest of the 24 ways to hold a cube
+        function gripLab(face, q) {
+          if (!gyroM) return lab(face, q);
+          const O = gripNow || snap(gyroM, null);
+          // same maths the picture uses: a virtual case starts off facing you, your real cube follows the gyro
+          const M =
+            virt && virtRef
+              ? Engine.mul(O, T(virtRef))
+              : wb
+                ? Engine.mul(O, Z2)
+                : O;
+          return lab(FACEOF(Engine.app(M, Engine.FACEDIR[face])), q);
+        }
+        const gripNote = () =>
+          gyroM
+            ? ""
+            : ` <span class="want">(${wb ? "yellow" : "white"} on top, green in front)</span>`;
+        // you tipped or turned the whole cube: redo the letters in whatever undo line is showing
+        function gripChanged() {
+          if (!gyroM) return;
+          const g = snap(gyroM, gripNow);
+          if (gripNow && g.join() === gripNow.join()) return;
+          gripNow = g;
+          if (htr.some((T) => T && T.off)) htrShow();
+          if (prac && prac.T && prac.T.off) pracDraw();
+          if (pd && pd.T && pd.T.off) pdDraw();
+          if (trk && trk.off.length) drawTrack();
+        }
         function tkStep(T, m) {
           let bt = null,
             bk = -1;
@@ -9081,7 +9597,7 @@
             T.offraw = [];
             T.aufHint = false;
             T.rotHint = "";
-            T.want = "";
+            T.want = null;
             T.plan = null;
           } else {
             const h = T.best.half[T.k];
@@ -9121,23 +9637,26 @@
                 T.plan = st
                   .slice()
                   .reverse()
-                  .map((x) => lab(x.face, -x.q));
+                  .map((x) => ({ face: x.face, q: x.q === 2 ? 2 : -x.q })); // just the turns, the letters get worked out when it's shown
             }
           }
         }
-        // what the tracker was waiting for, next to what the cube really sent. faces are yellow on top, green in front.
+        // what the tracker was waiting for, next to what the cube really sent. keeps the turns themselves,
+        // tkWaitText turns them into letters for how you're holding it.
         // an alg move can come from a different face on the cube: after an x' your U is really the back, so the cube sends B
         function tkWaiting(T, m) {
           const t = T.best,
             e = t.seq && t.seq[T.k];
-          if (!e) return "";
+          if (!e) return null;
           const i = t.ends.findIndex((x) => x > T.k),
             tok = T.k >= t.pre && i >= 0 ? T.toks[i].label : "";
-          const a = lab(e.face, e.q),
-            b = lab(m.face, m.q);
-          return tok
-            ? `Waiting for ${tok} (${a} on the cube), got ${b}`
-            : `Waiting for ${a}, got ${b}`;
+          return { tok, e: { face: e.face, q: e.q }, m: { face: m.face, q: m.q } };
+        }
+        function tkWaitText(w) {
+          const need = gripLab(w.e.face, w.e.q),
+            got = gripLab(w.m.face, w.m.q);
+          if (!w.tok || w.tok === need) return `Waiting for ${need}, got ${got}`;
+          return `Waiting for ${w.tok} (${need} ${gyroM ? "how you're holding it" : "on the cube"}), got ${got}`;
         }
         // squash turns of the same face together (R then R = R2), so they can be compared with an alg
         function squash(ms) {
@@ -9247,12 +9766,14 @@
             head +
             T.plan
               .map(
-                (l, i) =>
-                  `<span class="${i < done ? "fixd" : "fix"}">${esc(l)}</span>`,
+                (x, i) =>
+                  // moves you've already undone keep the letter they had when you did them
+                  `<span class="${i < done ? "fixd" : "fix"}">${esc(i < done && x.said ? x.said : (x.said = gripLab(x.face, x.q)))}</span>`,
               )
               .join(" ") +
+            gripNote() +
             (T.want && !T.aufHint
-              ? ` <span class="want">${esc(T.want)}</span>`
+              ? ` <span class="want">${esc(tkWaitText(T.want))}</span>`
               : "")
           );
         } // fix moves in yellow, green once you've done them
@@ -9840,13 +10361,28 @@
         function placeAll() {
           if (disp) for (const c of disp) place(c);
         }
+        // ---------- scramble preview ----------
+        // shows the cube as it'll look after the scramble, until a piece moves. only changes the picture, never the real cube
+        let previewing = false,
+          wantPreview = false; // set by Next scramble, so the next one that gets made shows its preview
+        function showPreview() {
+          if (!scrStates.length) return;
+          cancelAnimationFrame(araf);
+          araf = 0;
+          aq = [];
+          previewing = true;
+          disp = Engine.clone(scrStates[scrStates.length - 1]);
+          placeAll();
+        }
         // jump the picture straight to the real cube (resets, resyncs, new scrambles)
         function render() {
+          previewing = false;
           cancelAnimationFrame(araf);
           araf = 0;
           aq = [];
           disp = Engine.clone(cube);
           placeAll();
+          if (phase === "hand") showPreview(); // no smart cube: there's nothing live to show, so it's always the scramble
         }
         const frot = (axis, a) => {
           const c = Math.cos(a),
@@ -9866,7 +10402,13 @@
           aq.push(m);
           if (!araf) nextTurn();
         }
-        function nextTurn() {
+        // from = when the last turn ended, so the next one carries straight on instead of losing a frame in between
+        function nextTurn(from) {
+          // animation off, or miles behind: no sliding, just land on the result
+          while (aq.length && (set("anim") === "off" || aq.length > 8)) {
+            Engine.apply(disp, aq.shift());
+            if (!aq.length) placeAll();
+          }
           if (!aq.length) {
             araf = 0;
             if (!Engine.sameState(disp, cube)) render();
@@ -9874,31 +10416,31 @@
           }
           const m = aq.shift(),
             sp = Engine.moveSpec(m);
-          if (set("anim") === "off" || aq.length > 8) {
-            Engine.apply(disp, m);
-            placeAll();
-            araf = requestAnimationFrame(nextTurn);
-            return;
-          }
+          placeAll();
           const sel = disp.filter((c) =>
             sp.layers.includes(Engine.pos(c)[sp.axis]),
           );
           const dur =
               (Math.abs(sp.q) === 2 ? 230 : 150) / (1 + aq.length * 0.8),
-            t0 = performance.now();
+            t0 = from || performance.now();
           const step = (now) => {
-            const t = Math.min(1, (now - t0) / dur),
+            const t = Math.max(0, Math.min(1, (now - t0) / dur)),
               e = 1 - Math.pow(1 - t, 3);
-            const M = frot(sp.axis, (sp.q * e * Math.PI) / 2);
-            for (const c of sel) place(c, M);
-            if (t < 1) araf = requestAnimationFrame(step);
-            else {
+            if (t < 1) {
+              const M = frot(sp.axis, (sp.q * e * Math.PI) / 2);
+              for (const c of sel) place(c, M);
+              araf = requestAnimationFrame(step);
+            } else {
               Engine.apply(disp, m);
-              placeAll();
-              araf = requestAnimationFrame(nextTurn);
+              if (aq.length) nextTurn(Math.max(t0 + dur, now - 30));
+              else {
+                placeAll();
+                nextTurn();
+              }
             }
           };
-          araf = requestAnimationFrame(step);
+          if (from) step(performance.now());
+          else araf = requestAnimationFrame(step);
         }
         const ro = new ResizeObserver(() => {
           S = Math.max(
@@ -10179,8 +10721,22 @@
             ] || VIEWS.flat
           );
         }
-        // smooth gyro: each frame the cube on screen moves 45% of the way to the latest reading (45% picked by feel: smooth but still snappy)
-        let gyroShown = null;
+        // ---------- smooth gyro ----------
+        // the cube only sends the gyro about 11 to 16 times a second, but the screen draws 60 to 120 times a second.
+        // so each step gets spread over the real gap between readings: it arrives just as the next one turns up, like the replay does.
+        // goes by time and not frames, so a 60 Hz phone and a 120 Hz monitor move the same
+        let gyroShown = null, // what's on screen right now
+          gyroFrom = null, // where the current glide started
+          gyroAt = 0, // when it started
+          gyroGap = 80; // how long a glide takes in ms, follows the cube's own timing
+        function gyroTarget() {
+          const now = performance.now(),
+            gap = now - gyroAt;
+          // long gaps are the cube sitting still, or a dropped reading. don't let those slow everything down
+          if (gap > 20 && gap < 200) gyroGap += (gap - gyroGap) * 0.15;
+          gyroFrom = gyroShown ? gyroShown.slice() : null;
+          gyroAt = now;
+        }
         function showGyro() {
           gyroRaf = 0;
           const base = viewBase();
@@ -10191,14 +10747,20 @@
             return wb ? Engine.mul(M, Z2) : M;
           };
           if (gyroM) {
-            if (!gyroShown || set("anim") === "off") gyroShown = gyroM.slice();
-            else {
-              gyroShown = orthoM(
-                gyroShown.map((v, i) => v + (gyroM[i] - v) * 0.45),
-              );
-            }
-            if (tr(gyroShown, gyroM) < 2.9995)
-              gyroRaf = requestAnimationFrame(showGyro); // keep gliding until it's basically caught up
+            // 1.05 = a touch longer than the gap, so a slightly late reading doesn't make it stop and start
+            const f = Math.min(
+              1,
+              (performance.now() - gyroAt) / (gyroGap * 1.05),
+            );
+            // over 120 degrees in one go (just calibrated, or a big gap) there's no sensible in between, so jump
+            if (!gyroFrom || set("anim") === "off" || tr(gyroFrom, gyroM) < 0)
+              gyroShown = gyroM.slice();
+            else
+              gyroShown =
+                f >= 1
+                  ? gyroM.slice()
+                  : orthoM(gyroFrom.map((v, i) => v + (gyroM[i] - v) * f));
+            if (f < 1) gyroRaf = requestAnimationFrame(showGyro); // keep gliding until it's caught up
             cubeEl.style.transform =
               base + " " + toCss(pose(gyroShown));
             return;
@@ -10306,21 +10868,105 @@
             ? Solver.fromMoves(tail, Solver.randomState([], FIXCROSS))
             : null;
         }
+        // which solver pieces make up each slot, and how many y turns take the front right slot there
+        const SLOTPC = {
+          FR: { c: 4, e: 8, y: 0 },
+          FL: { c: 5, e: 9, y: 1 },
+          BL: { c: 6, e: 10, y: 2 },
+          BR: { c: 7, e: 11, y: 3 },
+        };
+        // an xcross in exactly N moves, with the pair in any of the 4 slots. gives back the position and which slot it is
         function xcrossTarget(N) {
-          for (let i = 0; i < 60; i++) {
-            const c = Solver.randomState(),
-              x = xcrossIdx(toEng(c));
-            if (
-              x &&
-              !Trainer.xcrossWithin(x.c, x.pc, x.pe, N - 1) &&
-              Trainer.xcrossWithin(x.c, x.pc, x.pe, N)
-            )
-              return c;
+          const slots = Object.keys(SLOTPC),
+            // the easiest slot has to be exactly N, otherwise "in 6 moves" could have a sneaky 4 somewhere else
+            easiest = (e) =>
+              slots.some((s) => xcWithin(e, s, N - 1))
+                ? null
+                : slots
+                    .slice()
+                    .sort(() => Math.random() - 0.5)
+                    .find((s) => xcWithin(e, s, N)) || null,
+            stop = performance.now() + 350; // ms, so it never holds up the next scramble for long
+          if (N >= 5)
+            while (performance.now() < stop) {
+              const T = Solver.randomState(),
+                slot = easiest(toEng(T));
+              if (slot) return { T, slot };
+            }
+          // short ones hardly ever turn up by luck: start with the cross and one pair done, then mix it up with N moves
+          let spare = null;
+          for (let i = 0; i < 25; i++) {
+            const want = slots[(Math.random() * 4) | 0],
+              P = SLOTPC[want],
+              tail = Trainer.xcrossTail(N);
+            if (!tail) continue;
+            const T = Solver.fromMoves(
+                yTurn(tail, P.y),
+                Solver.randomState([P.c], [4, 5, 6, 7, P.e]),
+              ),
+              slot = easiest(toEng(T));
+            if (slot) return { T, slot };
+            spare ||= { T, slot: want };
           }
-          const tail = Trainer.xcrossTail(N);
-          return tail
-            ? Solver.fromMoves(tail, Solver.randomState([4], [4, 5, 6, 7, 8]))
-            : null;
+          return spare;
+        }
+        // ---------- F2L starts ----------
+        // which pairs are already done: none with 4 left, one slot with 3 left, two with 2 left. Any picks at random
+        const F2LDONE = {
+          4: [["any", "Any", [[]]]],
+          3: [
+            ["any", "Any", [["FR"], ["FL"], ["BR"], ["BL"]]],
+            ["FR", "Front right done", [["FR"]]],
+            ["FL", "Front left done", [["FL"]]],
+            ["BR", "Back right done", [["BR"]]],
+            ["BL", "Back left done", [["BL"]]],
+          ],
+          2: [
+            [
+              "any",
+              "Any",
+              [
+                ["FR", "FL"],
+                ["BR", "BL"],
+                ["FL", "BL"],
+                ["FR", "BR"],
+                ["FR", "BL"],
+                ["FL", "BR"],
+              ],
+            ],
+            ["front", "Front two done", [["FR", "FL"]]],
+            ["back", "Back two done", [["BR", "BL"]]],
+            ["left", "Left two done", [["FL", "BL"]]],
+            ["right", "Right two done", [["FR", "BR"]]],
+            ["diag", "Diagonal two done", [["FR", "BL"], ["FL", "BR"]]],
+          ],
+        };
+        const f2lSlotPick = () => {
+          const L = F2LDONE[f2lPairs()];
+          return L.find(([k]) => k === (data.settings || {}).f2ls) || L[0];
+        };
+        function f2lTarget() {
+          const opts = f2lSlotPick()[2],
+            done = opts[(Math.random() * opts.length) | 0],
+            left = Object.keys(SLOTPC).filter((s) => !done.includes(s));
+          for (let i = 0; i < 80; i++) {
+            const T = Solver.randomState(
+              done.map((s) => SLOTPC[s].c),
+              FIXCROSS.concat(done.map((s) => SLOTPC[s].e)),
+            );
+            // none of the others done by luck
+            if (left.some((s) => Solver.solvedPiece(T, SLOTPC[s].c, SLOTPC[s].e)))
+              continue;
+            const n = left.length;
+            return {
+              T,
+              note:
+                n === 4
+                  ? "Cross is solved: time your F2L."
+                  : `Cross and ${4 - n} pair${n === 3 ? "" : "s"} solved: time the last ${n} pairs.`,
+            };
+          }
+          return {};
         }
         function genTarget() {
           if (pendingSetup) {
@@ -10351,11 +10997,11 @@
               : {};
           }
           if (k === "xcross") {
-            const T = xcrossTarget(+nMoves);
-            return T
+            const x = xcrossTarget(+nMoves);
+            return x
               ? {
-                  T,
-                  note: `XCross (cross + front-right pair) in exactly ${nMoves} moves.`,
+                  T: x.T,
+                  note: `XCross in exactly ${nMoves} moves: cross + ${SLOTNAME[x.slot]} pair.`,
                 }
               : {};
           }
@@ -10372,11 +11018,11 @@
               : {};
           }
           if (k === "excross") {
-            const T = xcrossTarget(+nMoves);
-            return T
+            const x = xcrossTarget(+nMoves);
+            return x
               ? {
-                  T,
-                  note: `Full solve. There's an xcross (cross + front right pair) in ${nMoves} moves.`,
+                  T: x.T,
+                  note: `Full solve. There's an xcross in ${nMoves} moves: cross + ${SLOTNAME[x.slot]} pair.`,
                 }
               : {};
           }
@@ -10440,21 +11086,7 @@
               note: `${MODENAME[k]}: solve it with just ${GEN.join(" and ").replace(/ and (?=.* and)/, ", ")} moves, holding it how you solve.`,
             };
           }
-          if (k === "f2l") {
-            for (let i = 0; i < 60; i++) {
-              const c = R([], FIXCROSS);
-              if (
-                ![
-                  [4, 8],
-                  [5, 9],
-                  [6, 10],
-                  [7, 11],
-                ].some(([a, b]) => Solver.solvedPiece(c, a, b))
-              )
-                return { T: c, note: "Cross is solved: time your F2L." };
-            }
-            return {};
-          }
+          if (mode === "f2l") return f2lTarget();
           let st = k.slice(6);
           const list = drillList(st);
           if (!list.length)
@@ -10716,6 +11348,11 @@
             showScr(`<span class="msg">${esc(g.err)}</span>`);
             return;
           }
+          // no smart cube: it can't tell us where it is, so scrambles always start from solved
+          if (handOn()) {
+            phase = "idle";
+            cube = Engine.solved(scheme());
+          }
           const C =
             Solver.fromFacelets(Engine.toHomeFacelets(cube)) || Solver.ID();
           let moves =
@@ -10737,6 +11374,7 @@
           scrIdx = 0;
           offStack = [];
           halfAt = -1;
+          scrStale = false;
           scrNote = g.note || "";
           curScr = fromSolved ? scramble.map(toCubeLabel).join(" ") : "";
           // for the record, also work out the same position as a scramble from solved (shareable, re usable)
@@ -10772,7 +11410,10 @@
             scrNote =
               (scrNote ? scrNote + " " : "") +
               `Hold it ${wb ? "yellow" : "white"} on top, green in front.`;
-          phase = "scrambling";
+          phase = handOn() ? "hand" : "scrambling";
+          if (phase === "hand" || (wantPreview && mode === "f2l"))
+            showPreview();
+          wantPreview = false;
           if (!auto) {
             setStatus(quip());
             setTimer(0, "");
@@ -10821,10 +11462,12 @@
           let h = scramble
             .map(
               (m, i) =>
-                `<b class="${i < scrIdx ? "done" : i === halfAt ? "half" : i === scrIdx ? "next" : ""}">${esc(lb(m))}</b>`,
+                `<b class="${i < scrIdx ? "done" : i === halfAt ? "half" : i === scrIdx && phase !== "hand" ? "next" : ""}">${esc(lb(m))}</b>`,
             )
             .join("");
-          if (offStack.length)
+          if (scrStale)
+            h += `<span class="msg">You'll get a fresh scramble once you stop turning.</span>`;
+          else if (offStack.length)
             h += `<span class="msg">${offStack.length >= 5 ? "Scrambling your own way? Just tap \"I've scrambled\" when you're done. " : ""}Off track. To undo: <span class="undo">${esc(
               offStack
                 .slice()
@@ -10850,6 +11493,7 @@
               break;
             }
           if (matched >= 0) {
+            scrStale = false;
             scrIdx = matched;
             offStack = [];
             halfAt = -1;
@@ -10896,14 +11540,24 @@
           } catch (e) {} // htrMove first so live() knows if you've just finished the alg
           // way off the scramble (10 moves is a guess), or doing algs while off it? then the undo list is pointless, so wipe it and make a fresh scramble from where the cube is now.
           // only counts algs once you're already off track, so a sune that happens to be inside the scramble never sets it off
-          if (offStack.length >= 10 || (offStack.length && spotHits > hits)) {
-            try {
-              startScramble(false);
-            } catch (e) {}
-            return;
-          } // quietly swaps in a fresh scramble, with a normal funny line
+          // waits until you stop turning: working out a scramble takes a moment, and doing that mid alg made the cube stutter
+          if (offStack.length >= 10 || (offStack.length && spotHits > hits))
+            scrStale = true;
+          clearTimeout(scrT);
+          if (scrStale)
+            scrT = setTimeout(
+              () => {
+                if (phase !== "scrambling" || !scrStale || prac || pd) return;
+                try {
+                  startScramble(!!spamOn()); // quietly swaps in a fresh scramble, with a normal funny line
+                } catch (e) {}
+              },
+              spamOn() ? 2500 : 700,
+            );
           drawScr();
         }
+        let scrStale = false, // you've wandered off this scramble, it needs swapping for a fresh one
+          scrT = 0;
         let inspMs = null;
         function toReady() {
           if (
@@ -10953,6 +11607,15 @@
             t0 = now;
             log = [];
             startState = Engine.clone(cube);
+            solReset();
+            spamEnd(true);
+            // forget the scramble's turns, or the first alg you do after the solve gets muddled up with them
+            spotBuf = [];
+            spotSeg = [];
+            spotEv = [];
+            spotSegStart = spotN;
+            spotSegLL = false;
+            clearTimeout(spotT);
             solveGyro = !!gyroM;
             lastO = gyroM ? snap(gyroM, null) : null;
             stageT = 0;
@@ -10981,6 +11644,7 @@
                 e.view = null;
               });
               log.push({ m, view: null, t: now - t0 });
+              sol = null; // the earlier turns just changed, so work it out again from the start
               render();
             } else {
               Engine.apply(cube, m);
@@ -11017,13 +11681,16 @@
             return;
           }
           if (smartOn() && trk) trackMove(m);
+          const ended = level(cube) >= TARGET[modeKey()];
           try {
             htrMove(m);
-            live();
+            // last turn: bring the readout up to date before the solve gets saved. any other turn can wait until it's been drawn
+            if (ended) live();
+            else liveSoon();
           } catch (e) {
             console.warn("live", e);
           }
-          if (level(cube) >= TARGET[modeKey()]) finish(now - t0);
+          if (ended) finish(now - t0);
           else if (phase === "solving" && !smartOn() && cancelGesture())
             cancelSolve("Solve cancelled with the cube. Nothing was saved.");
         }
@@ -11191,8 +11858,11 @@
           try {
             lastTwo(rec.rows);
           } catch (e) {}
+          rowsReset();
           showRecon(solve);
           stats();
+          live(); // the rows for the solve you just did
+          window.goalSoon && window.goalSoon();
           if (!editKey) drawAlgs();
           drawSmart();
           backupOut();
@@ -12014,41 +12684,240 @@
             sticky = { lv: l, state: Engine.clone(cube), dip: 0 };
           }
         }
+        // ---------- your last solve in rows, where the "Cube solved" heading used to be ----------
+        // one row per stage, all on the same scale, with a mark for where your goal wants it.
+        // shares the spot with the case readout: goes once you're 2 turns in to something else, comes back after the next solve
+        let rowState = null, // the cube at the end of the last solve
+          rowTurns = 99; // turns since then. one stray turn doesn't clear the rows
+        function rowsReset() {
+          rowState = Engine.clone(cube);
+          rowTurns = 0;
+        }
+        function rowsShowing() {
+          if (mode === "drill") return false;
+          return (
+            Analysis.allSolved(cube) ||
+            rowTurns <= 1 ||
+            (!!rowState && Engine.sameState(cube, rowState))
+          );
+        }
+        function lastSplit() {
+          const k = modeKey();
+          for (let i = data.solves.length - 1; i >= 0; i--) {
+            const s = data.solves[i];
+            if (
+              s.mode === k &&
+              s.sess === data.cur &&
+              !s.hand &&
+              s.rows &&
+              s.rows.length
+            )
+              return s;
+          }
+          return null;
+        }
+        // [name, ms, share of the goal, color] for each row
+        function splitRows(sv) {
+          const rows = sv.rows.filter((r) => r.name !== "Already solved"),
+            sum = (L) => L.reduce((a, r) => a + r.time, 0),
+            at = (a, b) => rows.filter((r) => r.L >= a && r.L <= b),
+            pair = SHARE.f2l / 4;
+          if (sv.mode === "xcross")
+            return [["XCross", sum(rows), SHARE.cross + pair, STCOL[0]]];
+          if (/^f2l/.test(sv.mode))
+            return at(2, 5).map((r, i) => [
+              "Pair " + (i + 1),
+              r.time,
+              pair,
+              STCOL[1],
+            ]);
+          const out = [],
+            c = at(1, 1),
+            f = at(2, 5),
+            o = at(6, 6),
+            p = at(7, 7);
+          if (c.length) out.push(["Cross", sum(c), SHARE.cross, STCOL[0]]);
+          if (f.length) out.push(["F2L", sum(f), pair * f.length, STCOL[1]]);
+          if (o.length) out.push(["OLL", sum(o), SHARE.oll, STCOL[5]]);
+          if (p.length) out.push(["PLL", sum(p), SHARE.pll, STCOL[6]]);
+          return out;
+        }
+        function rowsHTML() {
+          const sv = lastSplit();
+          if (!sv)
+            return '<p class="note rowsnone">Your splits show up here after a solve.</p>';
+          const L = splitRows(sv),
+            g = goalFor(sv.mode) != null ? goalSecs() * 1000 : 0,
+            top = Math.max(1, ...L.map(([, t, f]) => Math.max(t, g * f))) * 1.04,
+            pc = (x) => ((x / top) * 100).toFixed(1) + "%",
+            tps = sv.t ? sv.n / (sv.t / 1000) : 0;
+          const line = ([n, t, f, col]) => {
+            const aim = g * f,
+              d = (t - aim) / 1000,
+              gap = g
+                ? `<span class="${d > 0 ? "over" : "under"}">${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(2)}</span>`
+                : "<span></span>";
+            return `<div class="srow"><span class="sn">${n}</span><span class="strk"><i style="width:${pc(t)};background:${col}"></i>${g ? `<u style="left:${pc(aim)}" title="Goal ${(aim / 1000).toFixed(2)}s"></u>` : ""}</span><b>${(t / 1000).toFixed(2)}</b>${gap}</div>`;
+          };
+          return (
+            `<div class="srows"><div class="srhd"><span>Last solve${g ? ` <span class="sub">against sub ${goalSecs()}</span>` : ""}</span><span class="tpsl"><b>${tps.toFixed(1)}</b> TPS</span></div>` +
+            L.map(line).join("") +
+            f2lGapHTML(sv.mode) +
+            "</div>"
+          );
+        }
+        // ---------- F2L trainer against your F2L in full solves ----------
+        // in the trainer the cross is done and you get time to look, so the gap is roughly what planning and lookahead could save you.
+        // only compares the same pairs: 3 left goes against your last 3 pairs in full solves, not all 4
+        function f2lGap(k) {
+          const n = k === "f2l" ? 4 : +k.slice(3),
+            mean = (a) => a.reduce((x, y) => x + y, 0) / a.length,
+            mine = data.solves
+              .filter((s) => s.mode === k && s.pen !== "DNF" && !s.hand)
+              .slice(-12)
+              .map(eff),
+            full = data.solves
+              .filter(
+                (s) =>
+                  s.mode === "full" && s.pen !== "DNF" && s.rows && s.rows.length,
+              )
+              .slice(-50)
+              .map((s) =>
+                s.rows.filter(
+                  (r) =>
+                    r.L >= 6 - n && r.L <= 5 && r.name !== "Already solved",
+                ),
+              )
+              .filter((r) => r.length === n)
+              .map((r) => r.reduce((a, x) => a + x.time, 0));
+          if (mine.length < 3 || full.length < 3) return null; // not enough to say anything
+          return { n, mine: mean(mine), full: mean(full) };
+        }
+        function f2lGapHTML(k) {
+          if (!/^f2l/.test(k)) return "";
+          const G = f2lGap(k);
+          if (!G) return "";
+          const d = (G.full - G.mine) / 1000,
+            what = G.n === 4 ? "F2L" : `the last ${G.n} pairs`;
+          return `<p class="sub srgap">In full solves ${what} takes you ${(G.full / 1000).toFixed(2)}s, here it's ${(G.mine / 1000).toFixed(2)}s. ${d > 0.3 ? `Planning and lookahead could save you about <b>${d.toFixed(1)}s</b>.` : "Barely any gap, so your lookahead's holding up."}</p>`;
+        }
+        // ---------- where you are in a timed solve ----------
+        // keeps the furthest stage you've reached, so an alg that breaks F2L halfway through doesn't throw the case away.
+        // but if it stays broken for longer than an alg, or you stop dead with it broken, it goes by where the cube really is.
+        // it remembers the answer and only adds the new turns, replaying the whole solve every turn made phones drop frames
+        let sol = null,
+          slips = [], // which turns (places in the log) it gave up on an alg and went back a stage, for the breakdown
+          slipT = 0;
+        function solReset() {
+          sol = null;
+          slips = [];
+          clearTimeout(slipT);
+        }
+        // how many turns below your stage before it lets go. off one of your own algs: just past that alg's length.
+        // otherwise DIP_LIMIT, which is longer than any last layer alg
+        function slipLimit() {
+          if (!sol || sol.mx < 5) return DIP_LIMIT;
+          const off = htr.find((T) => T && T.k >= T.best.pre + 2 && T.off >= 4);
+          return off ? Math.max(14, off.best.st.length + 2) : DIP_LIMIT;
+        }
+        function slipBack() {
+          const l = level(sol.s);
+          slips.push(log.length - 1);
+          sol.mx = l;
+          sol.b = Engine.clone(sol.s);
+          sol.t = log.length ? log[log.length - 1].t : 0;
+          sol.i = log.length;
+          sol.dip = 0;
+          htr = []; // let go of the old alg too, or it holds the old case on screen
+          bLevel = -1;
+        }
+        function solTrack() {
+          if (!sol || sol.n > log.length || sol.from !== startState) {
+            const s = Engine.clone(startState);
+            sol = {
+              from: startState,
+              n: 0, // how many turns it's been through
+              s, // the cube now
+              mx: level(s), // furthest stage
+              b: Engine.clone(s), // the cube when you got to that stage, so the case stays put
+              t: 0, // when you got there
+              i: 0, // the first turn after you got there
+              dip: 0, // turns since you dropped below it
+            };
+          }
+          for (; sol.n < log.length; sol.n++) {
+            const e = log[sol.n];
+            Engine.apply(sol.s, e.m);
+            const l = level(sol.s);
+            if (l > sol.mx) {
+              sol.mx = l;
+              sol.b = Engine.clone(sol.s);
+              sol.t = e.t;
+              sol.i = sol.n + 1;
+              sol.dip = 0;
+            } else if (l === sol.mx) {
+              if (l >= 5 && l < 7) sol.b = Engine.clone(sol.s);
+              sol.dip = 0;
+            } else sol.dip++;
+          }
+          if (sol.dip > slipLimit()) slipBack();
+          // stopped turning in the last layer with F2L broken? then you're stuck, not mid alg. 2 seconds is a guess
+          clearTimeout(slipT);
+          if (phase === "solving" && sol.mx >= 5 && sol.dip > 0)
+            slipT = setTimeout(() => {
+              if (phase !== "solving" || !sol || !sol.dip || htrBusy()) return;
+              slipBack();
+              live();
+            }, 2000);
+          return sol;
+        }
+        // during a solve, draw the turn first and do the thinking right after. turns that come in together share one go
+        let liveT = 0;
+        function liveSoon() {
+          if (liveT) return;
+          liveT = 1;
+          requestAnimationFrame(() =>
+            setTimeout(() => {
+              if (!liveT) return;
+              liveT = 0;
+              try {
+                live();
+              } catch (e) {
+                console.warn("live", e);
+              }
+            }, 0),
+          );
+        }
         function live() {
+          liveT = 0;
           let bState = cube,
             lv = level(cube);
           const loose =
-            phase === "idle" || phase === "scrambling" || phase === "setup"; // not timing: the readout just follows the cube
+            phase === "idle" ||
+            phase === "scrambling" ||
+            phase === "setup" ||
+            phase === "hand"; // not timing: the readout just follows the cube
+          if (loose && spamOn()) return spamDraw(); // spamming an alg: the card stays on it, no case swapping
           if (loose && sticky.state && sticky.dip > 0) {
             bState = sticky.state;
             lv = sticky.lv;
           }
-          if (phase === "solving" || phase === "done") {
-            const s = Engine.clone(startState);
-            let mx = level(s);
-            bState = Engine.clone(s);
-            let tb = 0;
-            for (const e of log) {
-              Engine.apply(s, e.m);
-              const l = level(s);
-              if (l > mx) {
-                mx = l;
-                bState = Engine.clone(s);
-                tb = e.t;
-              } else if (l === mx && mx >= 5 && mx < 7)
-                bState = Engine.clone(s);
-            }
-            lv = mx;
-            stageT = tb;
+          if ((phase === "solving" || phase === "done") && startState) {
+            const S = solTrack();
+            bState = S.b;
+            lv = S.mx;
+            stageT = S.t;
           }
-          const tgt = TARGET[modeKey()];
+          const tgt = TARGET[modeKey()],
+            rowsUp = (phase === "done" || loose) && rowsShowing();
           $("chips").innerHTML = STAGES.map(
             ([, n], i) =>
               `<span class="chip ${i >= tgt ? "off" : i < lv ? "ok" : i === lv ? "on" : ""}">${n}</span>`,
           ).join("");
           const st = Analysis.stageOf(bState);
           let h = "";
-          if (lv >= tgt && (!loose || lv >= 7))
+          if (rowsUp) h = rowsHTML();
+          else if (lv >= tgt && (!loose || lv >= 7))
             h =
               phase === "solving" || phase === "done"
                 ? `<h2>${esc(MODENAME[modeKey()])} done</h2>`
@@ -12072,7 +12941,7 @@
               Engine.apply(v, { face: "y", q: 1 });
             h = `<h2>${esc(st.label)}: ${esc(st.stage === "oll" ? caseName(Analysis.ollKey(v).key) || st.name : st.name)}</h2><div class="pair" style="display:flex;gap:10px;align-items:center">${Cases.svg(v, st.stage === "oll")}<p>${"" /* esc((st.detail || []).join(" ")) was the Edges oriented / Corners oriented line, the picture shows it already */}${gyroM ? "" : " Seen with green in front."}<br><span class="sub">${esc((st.stage === "pll" ? Cases.pllTip(v) :"" /*Cases.ollTip(v)  tip for oll prob do same with pll*/).replace("In this picture", "On your cube").replace("in this picture", "on your cube"))}</span></p></div>`;
           } else h = "<h2>Solved</h2>";
-          if (loose && sticky.dip > 0 && lv < 7)
+          if (loose && !rowsUp && sticky.dip > 0 && lv < 7)
             h +=
               '<p class="note">You\'re mid-alg, so this is still the case you started from.</p>';
           if (
@@ -12089,7 +12958,8 @@
               ? '<h2>Solving…</h2><p class="note">Best cross and the live case readout are off (Settings).</p>'
               : h;
           if (lv !== bLevel || phase !== "solving" || lv === 5 || lv === 6) {
-            const nh = lv < tgt || loose ? hintsFor(bState, lv) : "";
+            const nh =
+              (lv < tgt || loose) && !rowsUp ? hintsFor(bState, lv) : "";
             // same alg(s), only the "do U2 first" line changed (it changes as soon as you start the alg): keep the green tracking going, don't restart it.
             // once you're into the alg, leave the line alone too
             const algsOf = (h) =>
@@ -12113,19 +12983,8 @@
             }
           } // busy = mid alg, so bLevel stays put and we try again next move
           hintVis();
-          if (phase === "solving" || phase === "done") {
-            const s = Engine.clone(startState);
-            let from = 0,
-              mx = level(s);
-            log.forEach((e, i) => {
-              Engine.apply(s, e.m);
-              const l = level(s);
-              if (l > mx) {
-                mx = l;
-                from = i + 1;
-              }
-            });
-            $("mvs").innerHTML = fmtMoves(flat(log.slice(from)));
+          if ((phase === "solving" || phase === "done") && sol) {
+            $("mvs").innerHTML = fmtMoves(flat(log.slice(sol.i)));
           } else $("mvs").innerHTML = "";
         }
         const flat = (es) => es.flatMap((e) => e.view || [e.m]);
@@ -12281,6 +13140,13 @@
                     )
                   : false,
             });
+            // the alg went wrong and you had to go back a stage. it all stays in this stage's time, so the stages still add up to the solve,
+            // but it doesn't count as a go at the case or as a 2 look
+            if (L >= 6 && slips.some((n) => n > prevEnd && n < i)) {
+              const r = rows[rows.length - 1];
+              r.slip = true;
+              r.two = false;
+            }
           };
           log.forEach((e, i) => {
             Engine.apply(s, e.m);
@@ -12371,7 +13237,7 @@
         }
         function drawRK(sv) {
           const f = flowOf(sv);
-          const k = [
+          let k = [
             [
               "Time",
               fmt(eff(sv)) +
@@ -12392,6 +13258,11 @@
             );
             k.splice(3, 0, ["Rotations", rtot]);
           }
+          // no smart cube = we only know the time
+          if (sv.hand)
+            k = k
+              .filter(([l]) => l === "Time" || l === "Date")
+              .concat([["Cube", "No smart cube"]]);
           $("rkpis").innerHTML = k
             .map(
               ([l, v]) =>
@@ -12421,7 +13292,7 @@
             return;
           }
           $("racts").innerHTML =
-            `<button class="btn sm ${sv.pen === "+2" ? "on" : ""}" data-r="+2" aria-pressed="${sv.pen === "+2"}">+2</button><button class="btn sm ${sv.pen === "DNF" ? "on" : ""}" data-r="DNF" aria-pressed="${sv.pen === "DNF"}">DNF</button><button class="btn sm ${sv.keep ? "on" : ""}" data-r="keep" aria-pressed="${!!sv.keep}">${sv.keep ? "★ " + esc(sv.name || "Saved") : "☆ Save solve"}</button><button class="btn sm" data-r="del" style="color:var(--red)">${rp.del ? "Tap again to delete" : "Delete"}</button><button class="btn sm" data-r="close" style="margin-left:auto">Close</button>`;
+            `<button class="btn sm ${sv.pen === "+2" ? "on" : ""}" data-r="+2" aria-pressed="${sv.pen === "+2"}">+2</button><button class="btn sm ${sv.pen === "DNF" ? "on" : ""}" data-r="DNF" aria-pressed="${sv.pen === "DNF"}">DNF</button><button class="btn sm ${sv.keep ? "on" : ""}" data-r="keep" aria-pressed="${!!sv.keep}">${sv.keep ? "★ " + esc(sv.name || "Saved") : "☆ Save solve"}</button>${sv.mv && sv.st && sv.ts ? '<button class="btn sm" data-r="export">Export</button>' : ""}<button class="btn sm" data-r="del" style="color:var(--red)">${rp.del ? "Tap again to delete" : "Delete"}</button><button class="btn sm" data-r="close" style="margin-left:auto">Close</button>`;
         }
         // ========== lucky stuff ==========
         // works out the fun bits of a solve from its breakdown: skips, xcross, free pairs, PB. shown as badges in history and the breakdown
@@ -12605,7 +13476,7 @@
                 (k === firstF && f2lRows.length
                   ? `<div class="sgrp">F2L <span class="sub">[${(f2lT / 1000).toFixed(2)}] · ${f2lN} turns · ${f2lRows.length} pair${f2lRows.length === 1 ? "" : "s"}</span></div>`
                   : "") +
-                `<div class="step${r.L >= 2 && r.L <= 5 ? " ind" : ""}" data-k="${k}"><div class="sh"><span class="dotc" style="background:${STCOL[r.L - 1]}"></span>${esc(STAGES[r.L - 1][1])} <span class="sub">[${(r.time / 1000).toFixed(2)}]</span>${pre ? '<span class="bd">already solved</span>' : r.L > 1 && r.name ? `<span class="bd">${r.cols ? sw(r.cols) + " " : ""}${esc(r.name)}</span>` : ""}${!pre && r.key && algKeyFor(r.key) ? `<button class="btn sm pdbtn" data-pd="${k}">${pd && pd.k === k ? "Hide alg" : "Show alg"}</button>` : ""}</div>${pd && pd.k === k ? '<div class="pd" id="pdBox"></div>' : ""}${r.mv ? `<div class="mv">${fmtStr(r.mv)}</div>` : ""}${r.L === 1 && sv.cx ? crossLine(sv.cx) : ""}${r.two ? twoTag(r) : ""}${pre ? "" : `<div class="sm">${r.n} turn${r.n === 1 ? "" : "s"}${sv.gyro ? " · " + rotTag(r) : ""}${r.L > 1 ? ` · <span class="${r.pause === maxPause && r.pause > 300 ? "pause-hi" : ""}">pause ${(r.pause / 1000).toFixed(2)}s</span>` : ""}${tps ? ` · ${tps.toFixed(1)} TPS` : ""}</div>`}</div>`
+                `<div class="step${r.L >= 2 && r.L <= 5 ? " ind" : ""}" data-k="${k}"><div class="sh"><span class="dotc" style="background:${STCOL[r.L - 1]}"></span>${esc(STAGES[r.L - 1][1])} <span class="sub">[${(r.time / 1000).toFixed(2)}]</span>${pre ? '<span class="bd">already solved</span>' : r.L > 1 && r.name ? `<span class="bd">${r.cols ? sw(r.cols) + " " : ""}${esc(r.name)}</span>` : ""}${!pre && r.key && algKeyFor(r.key) ? `<button class="btn sm pdbtn" data-pd="${k}">${pd && pd.k === k ? "Hide alg" : "Show alg"}</button>` : ""}</div>${pd && pd.k === k ? '<div class="pd" id="pdBox"></div>' : ""}${r.mv ? `<div class="mv">${fmtStr(r.mv)}</div>` : ""}${r.L === 1 && sv.cx ? crossLine(sv.cx) : ""}${r.two ? twoTag(r) : ""}${r.slip ? '<div class="sm"><span class="sub">Went wrong here and had to go back, so it\'s not counted in your case stats.</span></div>' : ""}${pre ? "" : `<div class="sm">${r.n} turn${r.n === 1 ? "" : "s"}${sv.gyro ? " · " + rotTag(r) : ""}${r.L > 1 ? ` · <span class="${r.pause === maxPause && r.pause > 300 ? "pause-hi" : ""}">pause ${(r.pause / 1000).toFixed(2)}s</span>` : ""}${tps ? ` · ${tps.toFixed(1)} TPS` : ""}</div>`}</div>`
               );
             })
             .join("");
@@ -12617,6 +13488,7 @@
               ? Engine.fromFacelets(sv.st, sv.wb !== false)
               : null;
           $("rplay").hidden = !start;
+          $("recon").classList.toggle("nosplit", !!sv.hand);
           if (start) {
             rp.moves = sv.mv
               ? sv.mv
@@ -12660,6 +13532,32 @@
             gap = j > 0 ? ts[j] - ts[j - 1] : 150;
           return Math.max(40, Math.min(150, gap * 0.9));
         }
+        // how the cube was being held at time t (after i turns), or null if there's no gyro recording
+        function rpGrip(i, t) {
+          const or = rp.sv && rp.sv.or;
+          let o = -1;
+          if (or && or.length) {
+            for (let j = Math.min(i, or.length) - 1; j >= 0; j--)
+              if (or[j] >= 0) {
+                o = or[j];
+                break;
+              }
+            if (o < 0) o = or.find((x) => x >= 0) ?? -1;
+          }
+          let R = o >= 0 ? Engine.ROTS[o] : null;
+          const gy = rp.sv && rp.sv.gy;
+          if (gy && gy.length) {
+            let k = 0;
+            while (k + 1 < gy.length && gy[k + 1][0] <= t) k++;
+            R = gy[k].slice(1); // smooth version, if recorded
+            const nx = gy[k + 1];
+            if (nx && nx[0] > gy[k][0] && t > gy[k][0]) {
+              const f = Math.min(1, (t - gy[k][0]) / (nx[0] - gy[k][0]));
+              R = orthoM(R.map((v, q) => v + (nx[q + 1] - v) * f));
+            }
+          } // glide between gyro readings instead of jumping
+          return R;
+        }
         function rpShow(i) {
           const prev = rp.i;
           rp.i = i;
@@ -12679,29 +13577,8 @@
           } else if (i !== prev || rp.play || !rView._raf)
             rView.set(rp.states[i]);
           {
-            const or = rp.sv && rp.sv.or,
-              base = viewBase();
-            let o = -1; // turn the replay cube the way you were holding it
-            if (or && or.length) {
-              for (let j = Math.min(i, or.length) - 1; j >= 0; j--)
-                if (or[j] >= 0) {
-                  o = or[j];
-                  break;
-                }
-              if (o < 0) o = or.find((x) => x >= 0) ?? -1;
-            }
-            let R = o >= 0 ? Engine.ROTS[o] : null;
-            const gy = rp.sv && rp.sv.gy;
-            if (gy && gy.length) {
-              let k = 0;
-              while (k + 1 < gy.length && gy[k + 1][0] <= rp.T) k++;
-              R = gy[k].slice(1); // smooth version, if recorded
-              const nx = gy[k + 1];
-              if (nx && nx[0] > gy[k][0] && rp.T > gy[k][0]) {
-                const f = Math.min(1, (rp.T - gy[k][0]) / (nx[0] - gy[k][0]));
-                R = orthoM(R.map((v, q) => v + (nx[q + 1] - v) * f));
-              }
-            } // glide between gyro readings instead of jumping
+            const base = viewBase();
+            const R = rpGrip(i, rp.T); // turn the replay cube the way you were holding it
             $("rcube").style.transform = R
               ? base + " " + toCss(rp.sv.wb ? Engine.mul(R, Z2) : R)
               : base;
@@ -12963,7 +13840,7 @@
           const el = $("lastAlg");
           if (!el) return;
           const c = lastCard;
-          if (!c || (c.two && mode === "drill")) {
+          if (!c || (c.two && mode === "drill") || spamOn()) {
             el.hidden = true;
             el.innerHTML = "";
             return;
@@ -13005,6 +13882,14 @@
         function swapOffer(e) {
           if (e.kind === "trig" || e.mine || !e.ck || set("swap") === "off")
             return;
+          if (spamOn()) return; // busy spamming, don't interrupt
+          // way longer than any real alg, or just a shorter one repeated? not worth offering
+          try {
+            const ft = Trainer.faceTurns(Engine.parse(e.alg));
+            if (ft.length > longestAlg() + 2 || splitReps(ft)) return;
+          } catch (_) {
+            return;
+          }
           const mine = data.algs[e.ck],
             alg = algNorm(e.alg);
           if (!alg) return;
@@ -13343,6 +14228,379 @@
             rpSeek(r.i0);
           }
         });
+        // ========== export a replay as an MP4 or a GIF ==========
+        // the cube on the page is drawn with CSS, which can't be recorded, so this draws its own one on a canvas, frame by frame.
+        // nothing leaves your phone: the file gets made right here, then goes to the share menu or your downloads
+        const EX_SIZE = {
+          mp4: { w: 720, h: 900, fps: 60 },
+          gif: { w: 360, h: 450, fps: 20 }, // gifs get huge fast, so smaller and choppier
+        };
+        const EX_TAIL = 1.2; // seconds it stays on the finished cube at the end
+        // ---------- the cube ----------
+        const exMul3 = (M, v) => [
+          M[0] * v[0] + M[1] * v[1] + M[2] * v[2],
+          M[3] * v[0] + M[4] * v[1] + M[5] * v[2],
+          M[6] * v[0] + M[7] * v[1] + M[8] * v[2],
+        ];
+        // the Cube view setting as a matrix (it's saved as a CSS rotateX rotateY)
+        function exView() {
+          const [x, y] = viewBase()
+              .match(/-?\d+(\.\d+)?(?=deg)/g)
+              .map((d) => (+d * Math.PI) / 180),
+            cx = Math.cos(-x),
+            sx = Math.sin(-x),
+            cy = Math.cos(y),
+            sy = Math.sin(y);
+          return MM(
+            [1, 0, 0, 0, cx, -sx, 0, sx, cx],
+            [cy, 0, sy, 0, 1, 0, -sy, 0, cy],
+          );
+        }
+        function exShape(g, pts, round) {
+          // a 4 sided shape with rounded corners. round = how far in from each corner the curve starts (0 to 0.5)
+          g.beginPath();
+          for (let i = 0; i < 4; i++) {
+            const a = pts[(i + 3) % 4],
+              p = pts[i],
+              b = pts[(i + 1) % 4],
+              s = [p[0] + (a[0] - p[0]) * round, p[1] + (a[1] - p[1]) * round],
+              e = [p[0] + (b[0] - p[0]) * round, p[1] + (b[1] - p[1]) * round];
+            if (i) g.lineTo(s[0], s[1]);
+            else g.moveTo(s[0], s[1]);
+            g.quadraticCurveTo(p[0], p[1], e[0], e[1]);
+          }
+          g.closePath();
+        }
+        // cs = the cube, m + frac = a turn that's partway through (or null), V = which way to look at it
+        function exCube(g, cs, m, frac, V, x0, y0, size, cols) {
+          const sp = m && Engine.moveSpec(m),
+            turn = m && frot(sp.axis, (sp.q * frac * Math.PI) / 2),
+            faces = [];
+          for (const c of cs) {
+            const on = m && sp.layers.includes(Engine.pos(c)[sp.axis]),
+              R = MM(V, on ? MM(turn, c.R) : c.R);
+            for (const f in Engine.FACEDIR) {
+              const n = Engine.FACEDIR[f],
+                nn = exMul3(R, n),
+                mid = exMul3(
+                  R,
+                  c.home.map((v, i) => v + n[i] / 2),
+                ),
+                far = 9; // how far back the camera is, in cubies
+              // facing away from the camera? skip it
+              if (nn[0] * -mid[0] + nn[1] * -mid[1] + nn[2] * (far - mid[2]) <= 0)
+                continue;
+              const u = n[0] ? [0, 1, 0] : [1, 0, 0],
+                w = n[2] ? [0, 1, 0] : [0, 0, 1],
+                corner = (a, b, k) => {
+                  const p = exMul3(
+                      R,
+                      c.home.map(
+                        (v, i) => v + n[i] / 2 + (u[i] * a + w[i] * b) * k,
+                      ),
+                    ),
+                    z = far / (far - p[2]);
+                  return [x0 + p[0] * z * size, y0 - p[1] * z * size];
+                },
+                box = (k) => [
+                  corner(-1, -1, k),
+                  corner(1, -1, k),
+                  corner(1, 1, k),
+                  corner(-1, 1, k),
+                ],
+                st = c.stickers.find((s) => s.face === f);
+              faces.push({
+                z: mid[2],
+                body: box(0.5),
+                tile: st && box(0.44),
+                col: st && cols[st.color],
+                light: 0.86 + 0.14 * Math.max(0, nn[1] * 0.6 + nn[2] * 0.8),
+              });
+            }
+          }
+          faces.sort((a, b) => a.z - b.z); // back to front
+          for (const f of faces) {
+            exShape(g, f.body, 0.06);
+            g.fillStyle = g.strokeStyle = "#101113";
+            g.lineWidth = 1;
+            g.fill();
+            g.stroke(); // covers the hairline gaps between pieces
+            if (!f.tile) continue;
+            exShape(g, f.tile, 0.2);
+            g.fillStyle = f.col;
+            g.fill();
+            g.fillStyle = `rgba(0,0,0,${(1 - f.light).toFixed(3)})`;
+            g.fill();
+          }
+        }
+        // ---------- the moves, how you'd have called them while holding it ----------
+        function exMoves(sv) {
+          const out = [];
+          rp.moves.forEach((m, j) => {
+            const o = sv.or && sv.or[j] >= 0 ? Engine.ROTS[sv.or[j]] : null,
+              raw = sv.wb !== false ? FMAP[m.face] : m.face,
+              face = o ? FACEOF(Engine.app(o, Engine.FACEDIR[raw])) : m.face,
+              p = out[out.length - 1],
+              t = sv.ts[j];
+            // two quick turns of the same face the same way = a double
+            if (p && p.face === face && p.q === m.q && Math.abs(m.q) === 1 && t - p.t < 260) {
+              p.q = 2;
+              p.t = t;
+              p.text = face + "2";
+            } else out.push({ face, q: m.q, t, text: lab(face, m.q) });
+          });
+          return out;
+        }
+        // everything the frames need, worked out once
+        function exSetup(kind) {
+          const sv = rp.sv,
+            S = EX_SIZE[kind],
+            css = getComputedStyle(document.documentElement),
+            body = getComputedStyle($("rcube")),
+            get = (n, d) => (css.getPropertyValue(n) || "").trim() || d,
+            cols = {};
+          for (const k in COL)
+            cols[k] = (body.getPropertyValue("--c-" + k) || "").trim() || COL[k];
+          return {
+            ...S,
+            sv,
+            states: rp.states,
+            moves: rp.moves,
+            list: exMoves(sv),
+            total: rp.total,
+            V: exView(),
+            cols,
+            bg: get("--bg", "#141219"),
+            ink: get("--ink", "#fff"),
+            soft: get("--soft", "#999"),
+            acc: get("--acc", "#9A88D4"),
+            time: fmt(eff(sv)) + (sv.pen === "+2" ? "+" : ""),
+          };
+        }
+        // draws the replay as it is at t ms
+        function exFrame(g, X, t) {
+          const { w, h, sv } = X,
+            ts = sv.ts;
+          let i = 0;
+          while (i < ts.length && ts[i] <= t) i++;
+          g.fillStyle = X.bg;
+          g.fillRect(0, 0, w, h);
+          // the cube, with the next turn partway through if it's on its way
+          const len = i < X.moves.length ? rpTurnLen(i) : 1,
+            left = i < X.moves.length ? ts[i] - t : 1e9,
+            raw = left < len ? 1 - left / len : 0,
+            e = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2,
+            R = rpGrip(i, t),
+            V = R ? MM(X.V, sv.wb !== false ? MM(R, Z2) : R) : X.V;
+          exCube(g, X.states[i], raw ? X.moves[i] : null, e, V, w / 2, h * 0.51, w * 0.172, X.cols);
+          // timer
+          g.textAlign = "center";
+          g.fillStyle = X.ink;
+          g.font = `300 ${Math.round(w * 0.13)}px system-ui, sans-serif`;
+          g.fillText(t >= X.total ? X.time : fmt(t), w / 2, h * 0.14);
+          // the stage you're on
+          const row = (sv.rows || []).find(
+            (r) => r.i0 != null && Math.max(0, i - 1) >= r.i0 && Math.max(0, i - 1) <= r.i1,
+          );
+          g.font = `600 ${Math.round(w * 0.036)}px system-ui, sans-serif`;
+          g.fillStyle = X.soft;
+          const what = row && STAGES[row.L - 1][1];
+          if (what)
+            g.fillText(
+              row.L > 5 && row.name && row.name !== what ? `${what} · ${row.name}` : what,
+              w / 2,
+              h * 0.19,
+            );
+          // the last few moves, newest in the app color
+          const seen = X.list.filter((m) => m.t <= t).slice(-9);
+          g.font = `600 ${Math.round(w * 0.05)}px ui-monospace, monospace`;
+          const gap = w * 0.1,
+            x0 = w / 2 - ((seen.length - 1) * gap) / 2;
+          seen.forEach((m, k) => {
+            g.fillStyle = k === seen.length - 1 && t < X.total ? X.acc : X.soft;
+            g.fillText(m.text, x0 + k * gap, h * 0.87);
+          });
+          // how far through
+          g.fillStyle = X.soft;
+          g.globalAlpha = 0.25;
+          g.fillRect(w * 0.1, h * 0.93, w * 0.8, h * 0.006);
+          g.globalAlpha = 1;
+          g.fillStyle = X.acc;
+          g.fillRect(w * 0.1, h * 0.93, w * 0.8 * Math.min(1, t / (X.total || 1)), h * 0.006);
+        }
+        // ---------- making the file ----------
+        let exLib = null;
+        const exLoad = () =>
+          (exLib ||= import("./replay-export.js").catch((e) => {
+            exLib = null;
+            throw e;
+          }));
+        const exBreath = () => new Promise((r) => setTimeout(r, 0)); // let the page draw, so the bar moves and Cancel works
+        // onPart(0 to 1) for the bar, stop() = true when you've hit Cancel. speed = the replay speed you've got picked
+        async function exMake(kind, speed, onPart, stop) {
+          const lib = await exLoad(),
+            X = exSetup(kind),
+            secs = X.total / 1000 / speed + EX_TAIL,
+            N = Math.max(2, Math.ceil(secs * X.fps)),
+            c = document.createElement("canvas");
+          c.width = X.w;
+          c.height = X.h;
+          const g = c.getContext("2d", { willReadFrequently: kind === "gif" }),
+            at = (n) => Math.min(X.total, (n / X.fps) * 1000 * speed);
+          let last = performance.now();
+          const rest = async (n) => {
+            if (performance.now() - last < 40) return;
+            onPart(n / N);
+            await exBreath();
+            last = performance.now();
+          };
+          if (kind === "gif") {
+            const gif = lib.GIFEncoder();
+            // one set of colors for the whole thing: taken from the start, so it doesn't flicker
+            exFrame(g, X, 0);
+            const pal = lib.quantize(g.getImageData(0, 0, X.w, X.h).data, 128);
+            for (let n = 0; n < N; n++) {
+              if (stop()) return null;
+              exFrame(g, X, at(n));
+              const px = g.getImageData(0, 0, X.w, X.h).data;
+              gif.writeFrame(lib.applyPalette(px, pal), X.w, X.h, {
+                palette: n ? undefined : pal,
+                delay: 1000 / X.fps,
+              });
+              await rest(n);
+            }
+            gif.finish();
+            return new Blob([gif.bytes()], { type: "image/gif" });
+          }
+          if (!window.VideoEncoder)
+            throw new Error("This browser can't make MP4s. Try a GIF instead.");
+          // try the good H.264 settings first, then simpler ones
+          let conf = null;
+          for (const codec of ["avc1.640020", "avc1.4d0020", "avc1.420020", "avc1.42001f"]) {
+            const t = {
+              codec,
+              width: X.w,
+              height: X.h,
+              bitrate: 4e6,
+              framerate: X.fps,
+              avc: { format: "avc" },
+            };
+            try {
+              if ((await VideoEncoder.isConfigSupported(t)).supported) {
+                conf = t;
+                break;
+              }
+            } catch (e) {}
+          }
+          if (!conf)
+            throw new Error("This browser can't make MP4s. Try a GIF instead.");
+          const mux = new lib.Muxer({
+            target: new lib.ArrayBufferTarget(),
+            video: { codec: "avc", width: X.w, height: X.h },
+            fastStart: "in-memory", // so it starts playing straight away in Discord
+          });
+          let bad = null;
+          const enc = new VideoEncoder({
+            output: (chunk, meta) => mux.addVideoChunk(chunk, meta),
+            error: (e) => (bad = e),
+          });
+          enc.configure(conf);
+          try {
+            for (let n = 0; n < N; n++) {
+              if (stop()) return null;
+              if (bad) throw bad;
+              exFrame(g, X, at(n));
+              const f = new VideoFrame(c, {
+                timestamp: Math.round((n * 1e6) / X.fps),
+                duration: Math.round(1e6 / X.fps),
+              });
+              enc.encode(f, { keyFrame: n % (X.fps * 2) === 0 });
+              f.close();
+              while (enc.encodeQueueSize > 6 && !bad) await exBreath(); // don't pile up frames on a slow phone
+              await rest(n);
+            }
+            await enc.flush();
+            if (bad) throw bad;
+          } finally {
+            if (enc.state !== "closed") enc.close();
+          }
+          mux.finalize();
+          return new Blob([mux.target.buffer], { type: "video/mp4" });
+        }
+        // ---------- the pop up ----------
+        function exOpen() {
+          rpStop();
+          rpShow(rp.i);
+          const speed = rp.speed || 1,
+            d = document.createElement("div");
+          d.className = "ccheck expop";
+          d.setAttribute("role", "dialog");
+          d.setAttribute("aria-modal", "true");
+          d.setAttribute("aria-label", "Export this replay");
+          document.body.append(d);
+          let stopped = false,
+            url = "";
+          const close = () => {
+            stopped = true;
+            if (url) URL.revokeObjectURL(url);
+            document.removeEventListener("keydown", esc2);
+            d.remove();
+          };
+          const esc2 = (e) => e.key === "Escape" && close();
+          document.addEventListener("keydown", esc2);
+          const pick = (err) => {
+            d.innerHTML = `<div class="box"><h2>Export this replay</h2><p>${err ? esc(err) : `The cube, the timer and the moves, at ×${speed} speed. MP4 looks best, GIF plays anywhere.`}</p>
+  <div class="acts"><button class="btn pri" data-ex="mp4">MP4</button><button class="btn" data-ex="gif">GIF</button><button class="btn" data-ex="close">Close</button></div></div>`;
+          };
+          const run = async (kind) => {
+            stopped = false;
+            d.innerHTML = `<div class="box"><h2>Making your ${kind.toUpperCase()}…</h2><p>Keep this open, it won't take long.</p><div class="exbar"><i></i></div><div class="acts"><button class="btn" data-ex="stop">Cancel</button></div></div>`;
+            const bar = d.querySelector(".exbar i");
+            try {
+              const blob = await exMake(
+                kind,
+                speed,
+                (p) => (bar.style.width = Math.round(p * 100) + "%"),
+                () => stopped,
+              );
+              if (!blob || !d.isConnected) return;
+              const name = `FaceT ${fmt(eff(rp.sv)).replace(":", ".")}.${kind}`,
+                file = new File([blob], name, { type: blob.type }),
+                canShare = !!(navigator.canShare && navigator.canShare({ files: [file] })),
+                mb = blob.size / 1048576;
+              url = URL.createObjectURL(blob);
+              d.innerHTML = `<div class="box"><h2>Ready!</h2>${kind === "mp4" ? `<video class="exprev" src="${url}" autoplay loop muted playsinline></video>` : `<img class="exprev" src="${url}" alt="Your replay">`}
+  <p>${mb < 0.1 ? "Under 0.1" : mb.toFixed(1)} MB</p>
+  <div class="acts">${canShare ? '<button class="btn pri" data-ex="share">Share</button>' : ""}<a class="btn${canShare ? "" : " pri"}" href="${url}" download="${esc(name)}" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Download</a><button class="btn" data-ex="close">Close</button></div></div>`;
+              const sh = d.querySelector('[data-ex="share"]');
+              if (sh)
+                sh.onclick = () =>
+                  navigator.share({ files: [file] }).catch(() => {}); // closing the share menu counts as an error, so ignore it
+            } catch (e) {
+              console.warn("export", e);
+              if (d.isConnected)
+                pick("Couldn't make that one: " + ((e && e.message) || e));
+            }
+          };
+          d.addEventListener("click", (e) => {
+            const b = e.target.closest("[data-ex]");
+            if (!b) return;
+            const v = b.dataset.ex;
+            if (v === "close") close();
+            else if (v === "stop") {
+              stopped = true;
+              pick();
+            } else if (v !== "share") run(v);
+          });
+          pick();
+          d.querySelector("button").focus();
+        }
+        $("racts").addEventListener("click", (e) => {
+          if (e.target.closest('[data-r="export"]')) {
+            e.stopImmediatePropagation();
+            exOpen();
+          }
+        });
         $("racts").addEventListener("click", (e) => {
           const b = e.target.closest("[data-r]");
           if (!b || !rp.sv) return;
@@ -13473,10 +14731,10 @@
         // sessions are separate for each scramble type: a session made in Cross only shows up in Cross.
         // the old ones (from before) have no mode, so they show everywhere, like Main. curBy remembers which session each mode was on
         const sessList = () =>
-          data.sessions.filter((x) => !x.mode || x.mode === modeKey());
+          data.sessions.filter((x) => !x.mode || x.mode === sessMode());
         function setCur(id) {
           data.cur = id;
-          (data.curBy ||= {})[modeKey()] = id;
+          (data.curBy ||= {})[sessMode()] = id;
         }
         function ensureSessions() {
           if (!Array.isArray(data.sessions) || !data.sessions.length)
@@ -13489,7 +14747,7 @@
           for (const x of data.solves)
             if (!x.sess) x.sess = data.sessions[0].id;
           const L = sessList();
-          let id = (data.curBy || {})[modeKey()];
+          let id = (data.curBy || {})[sessMode()];
           if (!L.some((x) => x.id === id))
             id = L.some((x) => x.id === data.cur) ? data.cur : L[0].id;
           setCur(id);
@@ -13664,8 +14922,9 @@
             }
             if (sessUI === "new") {
               const id = "s" + Date.now().toString(36);
-              data.sessions.push({ id, name: v, mode: modeKey() });
+              data.sessions.push({ id, name: v, mode: sessMode() });
               setCur(id);
+              window.goalSoon && window.goalSoon(true);
               closeRecon();
             } else data.sessions.find((x) => x.id === data.cur).name = v;
             sessUI = "";
@@ -13741,8 +15000,9 @@
                 if (c) c.name = v;
               } else {
                 const id = "s" + Date.now().toString(36);
-                data.sessions.push({ id, name: v, mode: modeKey() });
+                data.sessions.push({ id, name: v, mode: sessMode() });
                 setCur(id);
+                window.goalSoon && window.goalSoon(true);
                 closeRecon();
               }
               backupOut();
@@ -13971,6 +15231,8 @@
                 "cross",
                 "xcross",
                 "f2l",
+                "f2l3",
+                "f2l2",
                 "ecross",
                 "excross",
                 "ll",
@@ -14797,6 +16059,10 @@
           applySettings();
           drawAlgs();
           stats();
+          if ($("sGoal"))
+            $("sGoal").textContent = goalSecs()
+              ? `Sub ${goalSecs()}, tap to change`
+              : "Set a goal";
           backupOut();
         }
         $("bLoad").onclick = () => {
@@ -14889,10 +16155,18 @@
           return r;
         } // ao line follows the mode you're in
         function setModeX(m) {
+          spamEnd(true);
           if (m !== mode || m !== "drill") leaveVirtual();
           mode = m;
           for (const b of $("modeSeg").children)
-            b.setAttribute("aria-pressed", String(b.dataset.m === m));
+            b.setAttribute(
+              "aria-pressed",
+              String(b.dataset.m === (m === "xcross" ? "cross" : m)),
+            );
+          $("xcSeg").hidden = m !== "cross" && m !== "xcross";
+          for (const b of $("xcSeg").children)
+            b.setAttribute("aria-pressed", String(b.dataset.xc === m));
+          drawF2lBar();
           const nm = ["cross", "xcross", "ecross", "excross"].includes(m);
           $("nWrap").hidden = true;
           $("nSeg").hidden = !nm; // move count buttons (the old dropdown stays hidden, it just holds the value) $('dWrap').hidden=m!=='drill'; for(const id of ['dOptWrap','dOrdWrap','dRepWrap','holdBtn']) $(id).hidden=m!=='drill';
@@ -14940,10 +16214,13 @@
                   : "";
             xm.classList.toggle("on", !!xm.value);
           }
+          handCancel();
+          hand.last = null;
           phase = "idle";
           scramble = [];
           showScr('<span class="msg">Hit New scramble to start.</span>');
           setTimer(0, "");
+          drawHand();
           live();
           stats();
         }
@@ -15040,6 +16317,49 @@
               startScramble(false);
             } catch (e) {}
         });
+        $("xcSeg").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-xc]");
+          if (!b) return;
+          setMode(b.dataset.xc);
+          try {
+            lastSolve = b.dataset.xc;
+          } catch (_) {}
+          startScramble(false);
+        });
+        // ---------- F2L: Next scramble and the two dropdowns above the cube ----------
+        function drawF2lBar() {
+          $("f2lBar").hidden = mode !== "f2l";
+          $("f2lP").value = String(f2lPairs());
+          const L = F2LDONE[f2lPairs()];
+          $("f2lS").innerHTML = L.map(
+            ([k, n]) => `<option value="${k}">${n}</option>`,
+          ).join("");
+          $("f2lS").value = f2lSlotPick()[0];
+          $("f2lS").disabled = L.length < 2; // 4 left means nothing's done, so there's nothing to pick
+        }
+        // a new scramble, shown as it'll look when you've done it
+        function nextPreview() {
+          closeRecon();
+          pd = null;
+          spamEnd();
+          wantPreview = true;
+          startScramble(false);
+        }
+        $("f2lNext").onclick = nextPreview;
+        $("f2lP").onchange = () => {
+          data.settings = data.settings || {};
+          data.settings.f2lp = $("f2lP").value;
+          data.settings.f2ls = "any"; // the slots are different for each, so start from Any
+          backupOut();
+          setMode("f2l");
+          nextPreview();
+        };
+        $("f2lS").onchange = () => {
+          data.settings = data.settings || {};
+          data.settings.f2ls = $("f2lS").value;
+          backupOut();
+          nextPreview();
+        };
         function drawNSeg() {
           const el = $("nSeg");
           if (!el) return;
@@ -15130,10 +16450,25 @@
         $("timerSeg").addEventListener("click", (e) => {
           const b = e.target.closest("button");
           if (!b) return;
-          data.settings = data.settings || {};
-          data.settings.timer = b.dataset.t;
-          drawTimerSeg();
-          backupOut();
+          const was = set("timer"),
+            v = b.dataset.t;
+          if (v === was) return;
+          if (v === "hand" && SDK && SDK.getDevice().connected) {
+            setStatus("Your smart cube's connected. Disconnect it first to use the normal timer.");
+            return;
+          }
+          if (v === "hand" && (phase === "solving" || phase === "ready"))
+            cancelSolve();
+          setTimerMode(v);
+          b.blur();
+          // in or out of the normal timer: start clean with a new scramble
+          if (v === "hand" || was === "hand") {
+            phase = "idle";
+            setTimer(0, "");
+            if (mode !== "drill") startScramble(false);
+            live();
+            return;
+          }
           if (
             b.dataset.t === "off" &&
             (phase === "ready" || phase === "solving")
@@ -15145,6 +16480,280 @@
           } else if (b.dataset.t === "off" && phase === "idle")
             setStatus("Live aid (timer off)");
           else if (b.dataset.t === "on" && phase === "idle") setStatus(quip());
+        });
+
+        // ========== timer without a smart cube ==========
+        // a normal speedcubing timer: hold space (or hold the timer on a phone), let go to start, then press or tap anything to stop.
+        // solves are saved as hand: true, so the splits, replays and Insights leave them out
+        const handOn = () => set("timer") === "hand" && mode !== "drill"; // Train always needs a cube
+        const HAND_HOLD = 300; // ms you have to hold before it's ready. stops a stray tap starting it
+        const hand = {
+          st: "idle", // idle, insp (inspection), hold (too early), armed (let go to start), run
+          from: "idle", // what you were in before holding
+          t0: 0,
+          insp0: 0,
+          pen: "",
+          T: 0,
+          raf: 0,
+          last: null, // the solve you just did, for +2, DNF and Delete
+          quiet: 0, // swallow the click that comes with the tap that stopped it
+        };
+        const handBusy = () => handOn() && hand.st !== "idle";
+        const handLive = () =>
+          handOn() &&
+          document.body.dataset.view === "solve" &&
+          !document.querySelector(".ccheck:not([hidden])");
+        function handShow(ms, cls) {
+          setTimer(ms, cls);
+          document.body.classList.toggle("handrun", hand.st === "run");
+        }
+        function handPress() {
+          if (hand.st === "run") return handStop();
+          if (hand.st !== "idle" && hand.st !== "insp") return;
+          if (phase !== "hand") return; // still making the scramble
+          hand.from = hand.st;
+          hand.st = "hold";
+          $("timer").classList.add("wait");
+          clearTimeout(hand.T);
+          hand.T = setTimeout(() => {
+            if (hand.st !== "hold") return;
+            hand.st = "armed";
+            $("timer").classList.remove("wait");
+            $("timer").classList.add("go");
+            if (hand.from === "idle") $("timer").textContent = fmt(0);
+          }, HAND_HOLD);
+        }
+        function handRelease() {
+          clearTimeout(hand.T);
+          if (hand.st !== "hold" && hand.st !== "armed") return;
+          const ready = hand.st === "armed";
+          $("timer").classList.remove("wait", "go");
+          // inspection on: the first press just starts the 15 seconds, then hold again when you're ready to go
+          if (hand.from === "idle" && set("insp") !== "off") {
+            hand.st = "insp";
+            hand.insp0 = performance.now();
+            setStatus("Inspection. Hold again when you're ready");
+            drawHand();
+            handTick();
+            return;
+          }
+          if (!ready) {
+            hand.st = hand.from;
+            if (hand.st === "idle") setStatus("Hold it a wee bit longer, until it goes green");
+            else handTick();
+            return;
+          }
+          hand.pen = "";
+          if (hand.from === "insp") {
+            const s = (performance.now() - hand.insp0) / 1000;
+            hand.pen = s > 17 ? "DNF" : s > 15 ? "+2" : "";
+          }
+          hand.st = "run";
+          hand.t0 = performance.now();
+          hand.last = null;
+          drawHand();
+          handTick();
+        }
+        function handTick() {
+          cancelAnimationFrame(hand.raf);
+          if (hand.st === "run") {
+            if (set("tshow") === "off") {
+              $("timer").textContent = "Solving";
+              $("timer").className = "timer hid";
+              document.body.classList.add("handrun");
+            } else handShow(performance.now() - hand.t0, "");
+          } else if (hand.st === "insp" || hand.from === "insp") {
+            const s = (performance.now() - hand.insp0) / 1000;
+            $("timer").textContent =
+              s < 15 ? String(15 - Math.floor(s)) : s < 17 ? "+2" : "DNF";
+            $("timer").classList.add("insp");
+          } else return;
+          hand.raf = requestAnimationFrame(handTick);
+        }
+        function handStop() {
+          const t = Math.round(performance.now() - hand.t0);
+          cancelAnimationFrame(hand.raf);
+          hand.st = "idle";
+          hand.from = "idle";
+          handShow(t, "");
+          const d = new Date(),
+            pad = (n) => String(n).padStart(2, "0"),
+            sv = {
+              t,
+              pen: hand.pen,
+              mode: modeKey(),
+              d: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,
+              scr: curScr,
+              rows: [],
+              rots: 0,
+              n: 0,
+              sess: data.cur,
+              hand: true, // timed without a smart cube
+              cube: "",
+            };
+          data.solves.push(sv);
+          hand.last = sv;
+          setStatus(
+            hand.pen
+              ? `Done! Went over 15s of inspection, so that's a ${hand.pen}.`
+              : "Done!",
+          );
+          try {
+            if (sv.pen !== "DNF") addXP(solveXP(t));
+          } catch (e) {}
+          try {
+            window.pbCheck && window.pbCheck(sv);
+          } catch (e) {}
+          stats();
+          backupOut();
+          startScramble(true); // the next one's ready straight away
+          drawHand();
+          window.goalSoon && window.goalSoon();
+        }
+        // throw the current one away: Esc, switching mode, or the cube connecting
+        function handCancel() {
+          clearTimeout(hand.T);
+          cancelAnimationFrame(hand.raf);
+          if (hand.st !== "idle") setTimer(0, "");
+          hand.st = "idle";
+          hand.from = "idle";
+          document.body.classList.remove("handrun");
+          $("timer").classList.remove("wait", "go", "insp");
+        }
+        function drawHand() {
+          const on = handOn();
+          document.body.classList.toggle("hand", on);
+          const b = $("handBar"),
+            sv = hand.last;
+          b.hidden = !on || !sv || hand.st !== "idle";
+          if (!b.hidden)
+            b.innerHTML = ["+2", "DNF"]
+              .map(
+                (p) =>
+                  `<button class="btn sm ${sv.pen === p ? "on" : ""}" data-hp="${p}" aria-pressed="${sv.pen === p}">${p}</button>`,
+              )
+              .join("") + '<button class="btn sm" data-hp="del">Delete</button>';
+          $("handTip").hidden = !on || hand.st === "run";
+          $("handTip").textContent =
+            hand.st === "insp"
+              ? "Hold, then let go to start."
+              : set("insp") === "off"
+                ? "Hold space, or hold here on a phone. Let go to start, press anything to stop."
+                : "Press space or tap here to start inspection.";
+          const d = SDK && SDK.getDevice && SDK.getDevice();
+          $("handLink").hidden =
+            on || mode === "drill" || !!(d && d.connected);
+          if (!gyroSeen || on) $("cubenote").textContent = cubeNoteText();
+        }
+        $("handBar").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-hp]"),
+            sv = hand.last;
+          if (!b || !sv) return;
+          const v = b.dataset.hp;
+          if (v === "del") {
+            const i = data.solves.indexOf(sv);
+            if (i >= 0) data.solves.splice(i, 1);
+            hand.last = null;
+            setTimer(0, "");
+            setStatus("Deleted.");
+          } else {
+            sv.pen = sv.pen === v ? "" : v;
+            setTimer(eff(sv), "");
+          }
+          stats();
+          backupOut();
+          drawHand();
+        });
+        function setTimerMode(v) {
+          handCancel();
+          data.settings = data.settings || {};
+          data.settings.timer = v;
+          hand.last = null;
+          drawTimerSeg();
+          backupOut();
+          drawHand();
+        }
+        $("handGo").onclick = (e) => {
+          e.preventDefault();
+          e.currentTarget.blur();
+          setTimerMode("hand");
+          setTimer(0, "");
+          startScramble(false);
+        };
+        // ---------- space bar and touch ----------
+        const typing = (el) => !!el.closest("input,textarea,select");
+        document.addEventListener(
+          "keydown",
+          (e) => {
+            if (!handLive() || typing(e.target)) return;
+            if (e.key === "Escape" && hand.st !== "idle") {
+              handCancel();
+              setStatus("Cancelled. Nothing was saved.");
+              drawHand();
+              return;
+            }
+            if (hand.st === "run") {
+              if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+              e.preventDefault();
+              if (!e.repeat) handPress();
+              return;
+            }
+            if (e.code !== "Space") return;
+            e.preventDefault(); // or the page scrolls
+            if (!e.repeat) handPress();
+          },
+          true,
+        );
+        document.addEventListener(
+          "keyup",
+          (e) => {
+            if (e.code !== "Space" || !handOn() || typing(e.target)) return;
+            e.preventDefault(); // or a focused button gets clicked
+            handRelease();
+          },
+          true,
+        );
+        document.addEventListener(
+          "pointerdown",
+          (e) => {
+            if (!handLive() || (e.button && e.button > 0)) return;
+            if (hand.st === "run") {
+              e.preventDefault();
+              e.stopPropagation();
+              hand.quiet = performance.now();
+              handPress();
+              return;
+            }
+            if (
+              e.target.closest("#handPad") &&
+              !e.target.closest("button,a,input,select,summary")
+            )
+              handPress();
+          },
+          true,
+        );
+        // the tap that stops the timer shouldn't also press whatever's under your thumb
+        document.addEventListener(
+          "click",
+          (e) => {
+            if (hand.quiet && performance.now() - hand.quiet < 500) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+            hand.quiet = 0;
+          },
+          true,
+        );
+        document.addEventListener("pointerup", () => handOn() && handRelease());
+        document.addEventListener("pointercancel", () => {
+          if (hand.st !== "hold" && hand.st !== "armed") return;
+          clearTimeout(hand.T);
+          hand.st = hand.from;
+          $("timer").classList.remove("wait", "go");
+          if (hand.st === "insp") handTick();
+        });
+        $("handPad").addEventListener("contextmenu", (e) => {
+          if (handOn()) e.preventDefault(); // long press on a phone
         });
 
         // ========== settings ==========
@@ -15170,6 +16779,8 @@
           wake: "sWake",
         };
         function applySettings() {
+          drawHand();
+          drawF2lBar();
           drawTimerSeg();
           drawSetupSeg();
           for (const [k, id] of Object.entries(SETIDS)) $(id).value = set(k);
@@ -15201,6 +16812,7 @@
               stats();
             }
             if (k === "insp" && phase === "ready") toReady();
+            if (k === "insp") drawHand();
             if (k === "trig") {
               hintHTML = "";
               bLevel = -1;
@@ -15227,6 +16839,7 @@
         // ========== events ==========
         // the cube celebrates every time it lands on solved, timed solve or not (drills already do their own, so not there)
         function onMove(face, prime) {
+          if (previewing) render(); // a piece moved, back to your live cube
           const was = !virt && Analysis.allSolved(cube);
           onMove0(face, prime);
           if (!virt && !was && !smartOn() && Analysis.allSolved(cube))
@@ -15281,10 +16894,14 @@
               pracClose(); // only a whole different OLL or PLL counts, never a trigger (Y perm has a sexy in it)
             return;
           } // practising: moves go to the practice box, not the scramble
-          if (phase === "scrambling") return scrambleMove(face, prime);
+          if (phase === "scrambling") {
+            rowTurns++;
+            return scrambleMove(face, prime);
+          }
           const m = toFrame(face, prime);
           if (phase === "ready" || phase === "solving")
             return solveMove(m, [face, prime]);
+          rowTurns++;
           if (phase === "setup") {
             Engine.apply(cube, m);
             anim(m);
@@ -15327,8 +16944,67 @@
               startScramble(true);
             } catch (e) {}
         }
+        // ---------- safety net: the cube says it's solved but the timer's still going ----------
+        // one missed Bluetooth turn and FaceT's copy of the cube never reaches solved, so the timer runs forever.
+        // only a solved state gets trusted mid solve, and only once you've stopped turning. other states can be a turn behind, and using those broke things before
+        let solvedT = null;
+        function solvedByCube(f) {
+          clearTimeout(solvedT);
+          const ok = () => {
+            const p = Engine.fromFacelets(SDK.getFacelets(), wb);
+            return (
+              phase === "solving" &&
+              log.length >= 4 &&
+              TARGET[modeKey()] === 7 &&
+              p &&
+              Analysis.allSolved(p) &&
+              !Analysis.allSolved(cube)
+            );
+          };
+          if (!ok()) return;
+          // still solved and still not turning a moment later? then it's really done
+          const seen = lastMoveAt;
+          solvedT = setTimeout(() => {
+            if (seen !== lastMoveAt || !ok()) return;
+            fillMissed();
+            cube = Engine.solved(scheme());
+            render();
+            sol = null;
+            live();
+            finish(log[log.length - 1].t); // stops at your last turn, not at when we noticed
+          }, 350);
+        }
+        // which turn went missing? try every turn in every gap until one makes the whole solve come out solved, and put it in the log.
+        // that way the breakdown and the replay are right too. can't find just one? then leave the log alone
+        function fillMissed() {
+          const before = [Engine.clone(startState)]; // the cube before each turn
+          for (const e of log) {
+            const c = Engine.clone(before[before.length - 1]);
+            Engine.apply(c, e.m);
+            before.push(c);
+          }
+          const after = Engine.solved(scheme()); // what the cube should be after the missing turn, working back from solved
+          for (let i = log.length; i >= 0; i--) {
+            for (const x of XMV) {
+              const c = Engine.clone(before[i]);
+              Engine.apply(c, x);
+              if (!Engine.sameState(c, after)) continue;
+              const near = log[i - 1] || log[0];
+              log.splice(i, 0, {
+                m: { ...x, label: lab(x.face, x.q) },
+                view: null,
+                t: i ? near.t : 0,
+                o: near.o,
+              });
+              return true;
+            }
+            if (i) Engine.apply(after, Engine.invert([log[i - 1].m])[0]);
+          }
+          return false;
+        }
         function onState(f) {
           if (virt) return;
+          if (phase === "solving") solvedByCube(f);
           // just connected: listen to the cube even if you're already turning it, until what's on screen matches.
           // after that, states that turn up right after a turn get skipped because they can be a move behind
           if (
@@ -15372,6 +17048,8 @@
         function cubeNoteText() {
           const top = wb ? "yellow" : "white",
             bottom = wb ? "white" : "yellow";
+          if (handOn())
+            return `How it should look once it's scrambled, ${top} on top and green in front.`;
           if (noteDev && noteDev.connected && noteDev.hasGyro === false && noteDev.gyroChecked)
             return `No gyro detected, 3D view stays locked to ${bottom} on bottom and green in front.`;
           return `Live cube: ${top} on top, green in front. Change orientation in Settings.`;
@@ -15403,6 +17081,7 @@
         $("newscr").onclick = () => {
           closeRecon();
           pd = null;
+          spamEnd();
           startScramble(false);
         };
         $("mine").onclick = () => {
@@ -15608,6 +17287,15 @@
               } catch (e) {}
               connCal = true;
               firstState = true;
+              // a smart cube just turned up, so you don't need the normal timer any more
+              if (set("timer") === "hand") {
+                setTimerMode("on");
+                phase = "idle";
+                setTimer(0, "");
+                setTimeout(() => {
+                  if (phase === "idle" && mode !== "drill") startScramble(true);
+                }, 400);
+              }
             }
             spotWasConn = !!d.connected;
             // the note under the cube: wait a few seconds after connecting before saying "no gyro",
@@ -15628,6 +17316,7 @@
               : "Connect cube";
             $("connBtn").classList.toggle("pri", !d.connected);
             $("solvedBtn").hidden = !d.connected;
+            drawHand();
             if (!d.connected && phase === "solving") {
               setStatus(
                 'Cube disconnected. Reconnect it, then hit Reset cube or "I\'ve scrambled" to carry on.',
@@ -15673,6 +17362,8 @@
               }
               gyroM = driftFix(qToM(q));
               recGyro();
+              gyroTarget();
+              gripChanged();
               if (phase === "fast" && window.fastGrip) window.fastGrip();
               if (!gyroSeen) {
                 gyroSeen = true;
@@ -15879,21 +17570,25 @@
             ).join(""),
           );
           document.body.append(nav);
-          let view = "solve",
-            lastSolve = "full";
+          let view = "solve";
           window.placeRecon = (inStats) => {
             if (inStats && view === "stats") vStats.prepend(recon);
             else if (recon.parentNode !== vTimer) vTimer.append(recon);
           };
           function showView(v) {
             if (v === "train" && mode !== "drill") setMode("drill");
-            if (v === "solve" && mode === "drill") setMode(lastSolve);
+            if (v === "solve" && mode === "drill") {
+              setMode(lastSolve);
+              // the normal timer can't start without a scramble, so have one waiting
+              if (handOn()) startScramble(true);
+            }
             view = v;
             const tv = v === "solve" || v === "train";
             vTimer.hidden = !tv;
             vStats.hidden = v !== "stats";
             vAlgs.hidden = v !== "algs";
             vSet.hidden = v !== "settings";
+            if (v !== "solve") handCancel();
             if (v !== "stats") placeRecon(false);
             document.body.dataset.view = v;
             for (const b of nav.children)
@@ -15967,7 +17662,7 @@
             document.body.classList.toggle(
               "focus",
               set("focus") !== "off" &&
-                phase === "solving" &&
+                (phase === "solving" || (handOn() && hand.st === "run")) &&
                 !(view === "train" && smartOn()),
             );
             document.body.classList.toggle(
@@ -16266,23 +17961,131 @@
             const gl = mk(
               "label",
               {},
-              '<span>Your sub goal (for Insights in Stats)</span><select id="sGoal"><option value="">Not set</option>' +
-                [8, 10, 12, 15, 18, 20, 25, 30, 35, 40, 45, 50, 60]
-                  .map((n) => `<option value="${n}">Sub ${n}</option>`)
-                  .join("") +
-                "</select>",
+              '<span>Your goal (full solve time)</span><button class="btn" type="button" id="sGoal" data-goal="1"></button>',
             );
             setPanel.querySelector(".sets").append(gl);
-            $("sGoal").value = String((data.settings || {}).goal || "");
-            $("sGoal").addEventListener("change", () => {
+            const drawGoal = () => {
+              $("sGoal").textContent = goalSecs()
+                ? `Sub ${goalSecs()}, tap to change`
+                : "Set a goal";
+            };
+            drawGoal();
+
+            // ---------- goal pop up ----------
+            // asks the first time a cube connects (or after your first timed solve if you've not got one), and when you make a new session.
+            // Skip is always there, and it won't keep asking once you've skipped it
+            const PRESETS = [10, 12, 15, 20, 25, 30, 45, 60];
+            const gp = mk(
+              "div",
+              {
+                class: "ccheck goalpop",
+                id: "goalPop",
+                hidden: "",
+                role: "dialog",
+                "aria-modal": "true",
+                "aria-labelledby": "goalT",
+              },
+              `<div class="box"><h2 id="goalT">What's your goal?</h2>
+  <p>Pick the full solve time you're aiming for, and it gets split into a target for each stage.</p>
+  <div class="goalrow"><button class="btn" id="goalDn" aria-label="1 second less">−</button><label>Sub <input id="goalIn" type="number" inputmode="decimal" min="3" max="600" step="1" aria-label="Goal in seconds"></label><button class="btn" id="goalUp" aria-label="1 second more">+</button></div>
+  <div class="goalpre">${PRESETS.map((n) => `<button class="btn sm" data-gp="${n}">${n}</button>`).join("")}</div>
+  <div class="goalsp" id="goalSp"></div>
+  <div class="acts"><button class="btn" id="goalNone">No goal</button><button class="btn" id="goalSkip">Skip</button><button class="btn pri" id="goalOk">Set goal</button></div></div>`,
+            );
+            document.body.append(gp);
+            const goalVal = () => {
+              const v = Math.round(parseFloat($("goalIn").value) * 100) / 100;
+              return v >= 3 && v <= 600 ? v : 0;
+            };
+            const goalDraw = () => {
+              const v = goalVal();
+              $("goalOk").disabled = !v;
+              for (const b of gp.querySelectorAll("[data-gp]"))
+                b.setAttribute("aria-pressed", String(+b.dataset.gp === v));
+              $("goalSp").innerHTML = [
+                ["Cross", SHARE.cross],
+                ["F2L", SHARE.f2l],
+                ["OLL", SHARE.oll],
+                ["PLL", SHARE.pll],
+              ]
+                .map(
+                  ([n, f]) =>
+                    `<div><span>${n}</span><b>${v ? (v * f).toFixed(1) + "s" : "–"}</b></div>`,
+                )
+                .join("");
+            };
+            const goalOpen = () => {
+              $("goalIn").value = goalSecs() || 30; // your last goal, or 30 to start from
+              $("goalNone").hidden = !goalSecs();
+              goalDraw();
+              gp.hidden = false;
+              $("goalOk").focus();
+            };
+            const goalClose = (v) => {
+              gp.hidden = true;
               data.settings = data.settings || {};
-              data.settings.goal = +$("sGoal").value || null;
+              data.settings.goalAsked = true;
+              if (v !== undefined) data.settings.goal = v || null;
+              drawGoal();
               backupOut();
+              stats();
+              live();
+            };
+            $("goalIn").addEventListener("input", goalDraw);
+            $("goalIn").addEventListener("keydown", (e) => {
+              if (e.key === "Enter" && goalVal()) goalClose(goalVal());
             });
+            const goalStep = (n) => {
+              $("goalIn").value = Math.max(3, (goalVal() || 30) + n);
+              goalDraw();
+            };
+            $("goalDn").onclick = () => goalStep(-1);
+            $("goalUp").onclick = () => goalStep(1);
+            $("goalSkip").onclick = () => goalClose();
+            $("goalNone").onclick = () => goalClose(0);
+            $("goalOk").onclick = () => goalClose(goalVal());
+            gp.addEventListener("click", (e) => {
+              const b = e.target.closest("[data-gp]");
+              if (b) {
+                $("goalIn").value = b.dataset.gp;
+                goalDraw();
+              }
+              if (e.target === gp) goalClose();
+            });
+            document.addEventListener("keydown", (e) => {
+              if (e.key === "Escape" && !gp.hidden) goalClose();
+            });
+            document.addEventListener("click", (e) => {
+              if (!e.target.closest("[data-goal]")) return;
+              e.preventDefault();
+              goalOpen();
+            });
+            // waits for a quiet moment: never over another pop up, mid solve or halfway through a scramble
+            let goalT = 0;
+            window.goalSoon = (always) => {
+              if (!always && (goalSecs() || (data.settings || {}).goalAsked))
+                return;
+              clearTimeout(goalT);
+              const go = () => {
+                const busy =
+                  document.querySelector(".ccheck:not([hidden])") ||
+                  phase === "solving" ||
+                  phase === "ready" ||
+                  handBusy() ||
+                  (phase === "scrambling" && scrIdx > 0);
+                if (busy) goalT = setTimeout(go, 700);
+                else goalOpen();
+              };
+              goalT = setTimeout(go, 1500);
+            };
+            SDK &&
+              SDK.onDeviceChange((d) => {
+                if (d.connected) window.goalSoon();
+              });
             const rl = mk(
               "label",
               {},
-              '<span>Rotation colors in the breakdown</span><select id="sRotB"><option value="avg">Against your own average</option><option value="goal">Against your sub goal</option></select>',
+              '<span>Rotation colors in the breakdown</span><select id="sRotB"><option value="avg">Against your own average</option><option value="goal">Against your goal</option></select>',
             );
             setPanel.querySelector(".sets").append(rl);
             $("sRotB").value =
@@ -16295,14 +18098,14 @@
           }
 
           // ========== Insights (Stats): your average splits vs what your sub goal needs ==========
-          // goal splits use the usual CFOP shares, same as acubemy: cross 13.3%, F2L 51.7%, OLL 15%, PLL 20%
+          // the shares live in SHARE, up near the modes
           const SPLIT = [
-            ["Cross", 0.133, "#8b5cf6"],
-            ["F2L", 0.517, "#5b6ee1"],
-            ["OLL", 0.15, "#2f8fd8"],
-            ["PLL", 0.2, "#19c37d"],
+            ["Cross", SHARE.cross, "#8b5cf6"],
+            ["F2L", SHARE.f2l, "#5b6ee1"],
+            ["OLL", SHARE.oll, "#2f8fd8"],
+            ["PLL", SHARE.pll, "#19c37d"],
           ];
-          const INS_MIN = 100; // fewer solves than this and the averages jump about too much to mean anything
+          const INS_MIN = 100; // how many of your latest solves it looks at. fewer than this and it says to take it with a pinch of salt
           const insCard = mk("section", { class: "card ins", id: "insCard" });
           $("stTitle").closest(".card").before(insCard); // above the long solves list so it doesn't get buried
           window.drawInsights = () => {
@@ -16311,18 +18114,20 @@
                   s.mode === "full" &&
                   s.pen !== "DNF" &&
                   s.rows &&
-                  s.rows.length,
+                  s.rows.some((r) => r.L === 7), // got all the way to the end. leaves out ones timed without a smart cube
               ),
-              goal = +(data.settings || {}).goal || 0;
+              goal = goalSecs(),
+              setGoal = '<a href="#" data-goal="1">Set a goal</a>';
             let h = "<h3>Insights</h3>";
-            if (all.length < INS_MIN) {
-              const n = all.length;
+            if (!all.length) {
               insCard.innerHTML =
                 h +
-                `<p class="note" style="margin-top:0">Insights unlock after ${INS_MIN} full solves (${INS_MIN - n} more to go).${goal ? "" : " Set a sub goal in Settings to see your target splits."}</p>` +
+                `<p class="note" style="margin-top:0">Do a full solve with your smart cube and your splits show up here.${goal ? "" : ` ${setGoal} to see what each stage needs to be.`}</p>` +
                 fastHTML();
               return;
             }
+            if (all.length < INS_MIN)
+              h += `<p class="note" style="margin-top:0">Not many solves yet (${all.length}), so these will jump about a bit.</p>`;
             const L = all.slice(-INS_MIN),
               sum = [0, 0, 0, 0],
               turns = [0, 0, 0, 0];
@@ -16361,7 +18166,7 @@
                   : `<p class="instip">You're under every split for sub ${goal}. Time for a new goal?</p>`;
             } else
               h +=
-                '<p class="note">Set a sub goal in Settings to see your target splits.</p>';
+                `<p class="note">${setGoal} to see what each stage needs to be.</p>`;
             const gy = L.filter((s) => s.gyro);
             if (gy.length >= 5) {
               const rt =
@@ -16371,7 +18176,12 @@
                 ) / gy.length;
               h += `<p class="note">Rotations: ${rt.toFixed(1)} a solve on average (over ${gy.length} gyro solves, not counting rotations inside your algs).</p>`;
             }
-            h += `<p class="note">Based on your last ${L.length} full solves, all sessions.</p>`;
+            for (const k of ["f2l", "f2l3", "f2l2"]) {
+              const t = f2lGapHTML(k);
+              if (t)
+                h += `<div class="instip"><b>${esc(MODENAME[k])} trainer</b>${t}</div>`;
+            }
+            h += `<p class="note">Based on your last ${L.length} full solve${L.length === 1 ? "" : "s"}, all sessions.</p>`;
             insCard.innerHTML = h + fastHTML();
           };
 
@@ -16745,7 +18555,7 @@
                 pb =
                   (data.pbs || {})[modeKey()] ??
                   (ok.length ? Math.min(...ok) : null);
-              al.innerHTML = `<span>last <b>${list.length ? fmt(eff(list[list.length - 1])) : "–"}</b></span><span>PB <b>${fmtN(pb)}</b></span><span>ao5 <b>${fmtN(a5)}</b></span><span>ao100 <b>${fmtN(a100)}</b></span>`;
+              al.innerHTML = `<span>last <b>${list.length ? fmt(eff(list[list.length - 1])) : "–"}</b></span><span>PB <b>${fmtN(pb)}</b></span><span>ao5 <b>${fmtN(a5)}</b></span><span>ao100 <b>${fmtN(a100)}</b></span>${goalFor(modeKey()) != null ? `<span>goal <b>${fmt(goalFor(modeKey()))}</b></span>` : ""}`;
             };
             drawAoLine();
           }
@@ -16789,7 +18599,7 @@
                 "aria-labelledby": "pbT",
               },
               `<div class="box"><div class="pbbig" id="pbT">New PB!</div><div class="sub">${esc(MODENAME[m] || m)}</div><div class="pbt">${fmt(t)}</div><div class="sub">was ${fmt(was)} · +${PB_XP} XP</div>
-     <div class="acts"><button class="btn pri" id="pbSave">Save this replay</button><button class="btn" id="pbOk">Nice</button></div></div>`,
+     <div class="acts"><button class="btn pri" id="pbSave">${sv.hand ? "Save this solve" : "Save this replay"}</button><button class="btn" id="pbOk">Nice</button></div></div>`,
             );
             document.body.append(pop);
             const close = () => pop.remove();
