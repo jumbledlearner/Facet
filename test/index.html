@@ -4212,8 +4212,22 @@
         .sm-btns .btn {
           padding: 0 6px;
         }
-        .kp6 > div:last-child:nth-child(3n + 1) {
+        /* six thin columns, so the boxes can share a row in twos or threes. the date needs the room, "today 22:21" was getting cut off */
+        #rkpis {
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+        }
+        #rkpis > div {
+          grid-column: span 2;
+        }
+        #rkpis > div[data-k="Date"] {
+          grid-column: span 4;
+        }
+        #rkpis > div[data-k="Cube"] {
           grid-column: 1 / -1;
+        }
+        #rkpis.rots > div:nth-child(n + 4),
+        #rkpis.hand > div:nth-child(-n + 2) {
+          grid-column: span 3;
         }
         .rscr:has(code) {
           display: grid;
@@ -4534,6 +4548,26 @@
         max-width: 100%;
         max-height: 46vh;
         border-radius: 12px;
+      }
+      /* the ring that shows the gyro's been calibrated */
+      .calring {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 190px;
+        height: 190px;
+        border: 4px solid #3fb96b;
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      /* CubeHead's videos */
+      .watch iframe {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border: 0;
+        border-radius: 12px;
+        margin: 8px 0;
       }
       .exbar {
         height: 8px;
@@ -4991,7 +5025,7 @@
               >+</a
             >
           </div>
-          <button class="btn sm" id="sndBtn" hidden>Pick device audio</button>
+          <button class="btn sm" id="sndBtn" hidden>Device audio</button>
           <p class="note" id="handTip" hidden></p>
           <div class="chips" id="chips"></div>
           <div id="pracBox" hidden></div>
@@ -5155,7 +5189,7 @@
                 <tbody id="saved"></tbody>
               </table>
             </div>
-            <button class="btn" id="hlBtn" hidden>Make a highlights video</button>
+            <button class="btn" id="hlBtn" hidden>Make a highlight reel!</button>
             <h4 class="histh">
               Your solves <span class="sub">· tap one to watch its replay</span>
             </h4>
@@ -6594,20 +6628,7 @@
             }
             return null;
           }
-          // N random moves whose optimal cross (or xcross) is exactly N: used on top of a random position that has those pieces solved
-          function crossTail(N) {
-            if (!CD) buildCross();
-            for (let t = 0; t < 3000; t++) {
-              const tail = randomMoves(N);
-              let c = crossHome.slice();
-              for (const m of tail) {
-                const i = midx(m);
-                c = c.map((e) => ET[i][e]);
-              }
-              if (CD[enc(c)] === N) return tail;
-            }
-            return null;
-          }
+          // N random moves whose optimal xcross is exactly N: used on top of a position that has those pieces solved
           function xcrossTail(N) {
             if (!CD) buildCross();
             if (!PD) buildPair();
@@ -6715,7 +6736,6 @@
           return {
             eIdxOf: (p, d) => eIdx[p.join() + "/" + d.join()],
             cIdxOf: (p, d) => cIdx[p.join() + "/" + d.join()],
-            crossTail,
             xcrossTail,
             cross,
             xcross,
@@ -7228,6 +7248,129 @@
                 }))
               : null;
           }
+          // ---------- the short one, for practice scrambles ----------
+          // solve() stops at the first answer that's good enough. this one keeps hunting for something shorter till its time's up.
+          // it looks at the cube from 3 directions, forwards and backwards, since one of them usually has a much shorter way in than the others
+          const SPIN = {
+            // the whole cube turned round its URF corner: U goes to R, R goes to F, F goes to U
+            cp: [0, 4, 5, 1, 3, 7, 6, 2],
+            co: [1, 2, 1, 2, 2, 1, 2, 1],
+            ep: [1, 8, 5, 9, 3, 11, 7, 10, 0, 4, 6, 2],
+            eo: [1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1],
+          };
+          let SPINS = null; // the 3 directions, and what each move is called from there
+          function spins() {
+            if (SPINS) return SPINS;
+            const list = [ID(), SPIN, mul(SPIN, SPIN)];
+            return (SPINS = list.map((S) => {
+              const back = inv(S),
+                names = MV.map((m) => {
+                  const t = mul(mul(S, m), back);
+                  return MV.findIndex((x) => same(x, t));
+                });
+              return { S, back, names };
+            }));
+          }
+          function solveShort(state, opt = {}) {
+            const t = build(),
+              good = opt.good || 0,
+              stopAt = performance.now() + (opt.ms || 200),
+              ways = [];
+            for (const w of spins())
+              for (const flip of [false, true]) {
+                const s = mul(mul(w.back, flip ? inv(state) : state), w.S);
+                ways.push({ w, flip, s, tw: getTwist(s), fl: getFlip(s), sl: getSlice(s) });
+              }
+            let best = null,
+              stop = false,
+              n = 0,
+              way = null;
+            const path = [];
+            const late = () => {
+              if (!(++n & 255) && best && performance.now() > stopAt) stop = true;
+              return stop;
+            };
+            function second(cp, ud, sp, left, last) {
+              if (left === 0) return cp === 0 && ud === 0 && sp === 0;
+              if (late()) return false;
+              for (const m of P2) {
+                if (bad(m, last)) continue;
+                const nc = t.cp[cp * 18 + m],
+                  nu = t.ud[ud * 18 + m],
+                  ns = t.sp[sp * 18 + m];
+                if (Math.max(t.pCS[nc * 24 + ns], t.pUS[nu * 24 + ns]) > left - 1)
+                  continue;
+                path.push(m);
+                if (second(nc, nu, ns, left - 1, m)) return true;
+                path.pop();
+              }
+              return false;
+            }
+            function halfway() {
+              const last = path.length ? path[path.length - 1] : -1,
+                had = path.length;
+              if (last >= 0 && P2SET.has(last)) return;
+              let c = way.s;
+              for (const m of path) c = mul(c, MV[m]);
+              const cp = getCP(c),
+                ud = getUD(c),
+                sp = getSP(c),
+                // 11 is a guess. longer endings take ages to check, and another direction nearly always beats them
+                most = Math.min(best ? best.length - 1 - had : 18, best ? 11 : 18);
+              for (
+                let d = Math.max(t.pCS[cp * 24 + sp], t.pUS[ud * 24 + sp]);
+                d <= most && !stop;
+                d++
+              ) {
+                if (second(cp, ud, sp, d, last)) {
+                  best = path.map((m) => way.w.names[m]);
+                  if (way.flip)
+                    best = best.reverse().map((m) => m - (m % 3) + (2 - (m % 3)));
+                  if (best.length <= good) stop = true;
+                  break;
+                }
+              }
+              path.length = had;
+            }
+            function first(tw, fl, sl, left, last) {
+              if (late()) return;
+              if (left === 0) {
+                if (tw === 0 && fl === 0 && sl === 0) halfway();
+                return;
+              }
+              for (let m = 0; m < 18 && !stop; m++) {
+                if (bad(m, last)) continue;
+                const nt = t.tw[tw * 18 + m],
+                  nf = t.fl[fl * 18 + m],
+                  ns = t.sl[sl * 18 + m];
+                if (
+                  Math.max(t.pTS[nt * 495 + ns], t.pFS[nf * 495 + ns]) >
+                  left - 1
+                )
+                  continue;
+                path.push(m);
+                first(nt, nf, ns, left - 1, m);
+                path.pop();
+              }
+            }
+            for (let d = 0; d <= 20 && !stop && !(best && d >= best.length); d++)
+              for (way of ways) {
+                first(way.tw, way.fl, way.sl, d, -1);
+                if (stop) break;
+              }
+            return best;
+          }
+          // the same as path, but it takes its time to find a short one
+          function shortPath(from, to, opt) {
+            const sol = solveShort(mul(inv(to), from), opt);
+            return sol
+              ? sol.map((m) => ({
+                  face: FACES[(m / 3) | 0],
+                  q: [1, 2, -1][m % 3],
+                  label: mvName(m),
+                }))
+              : null;
+          }
           return {
             ID,
             mul,
@@ -7238,6 +7381,7 @@
             toFacelets,
             solve,
             path,
+            shortPath,
             randomState,
             solvedPiece,
             same,
@@ -8623,6 +8767,7 @@
           "What in god's name is this?",
           "Do you spend more time lubing it than solving it?",
           "Engage!",
+          "Beware the alien, the mutant, the Gc perm.",
         ];
         let lastQuip = -1;
         function quip() {
@@ -11447,6 +11592,69 @@
           } catch (e) {}
         };
 
+        // ---------- calibrate with the cube ----------
+        // turn yellow 4 times the same way = calibrate with yellow on top. white 4 times = white on top. or 4 inverse sexies, held either way.
+        // green in front for all of them. goes by which color you turned, not the gyro, since the gyro's the bit that's wrong
+        const CAL_SEXY = { D: "D L D' L'", U: "U R U' R'" }; // what the cube calls them: white's always U to the cube, and yellow's D
+        let calBuf = []; // your last 16 turns
+        // which top it was (D = yellow, U = white), or null
+        function calSexyDone(turns) {
+          const t = turns.slice(-16).join(" ");
+          return ["D", "U"].find((f) => t === Array(4).fill(CAL_SEXY[f]).join(" ")) || null;
+        }
+        // halfway through doing them? at least one whole one in a row, so the scramble doesn't call them wrong turns
+        function calSexy() {
+          const t = calBuf.map((x) => x.n);
+          return ["D", "U"].some((f) => {
+            const one = CAL_SEXY[f].split(" "),
+              n = Math.min(offStack.length, 16);
+            if (n < 4) return false;
+            return t.slice(-n).every((x, i) => x === one[i % 4]);
+          });
+        }
+        function calNow(face) {
+          calBuf = [];
+          gbuf = [];
+          if (!gyroSeen) return;
+          try {
+            SDK.calibrateGyro(face === "D");
+          } catch (e) {
+            return;
+          }
+          if (virt) setTimeout(virtGrip, 250); // the virtual cube remembers how you were holding it, so let it look again
+          // a wee green ring round the cube so you know it worked
+          const st = $("stage"),
+            r = document.createElement("div");
+          if (!st) return;
+          r.className = "calring";
+          st.append(r);
+          r.animate(
+            [
+              { transform: "translate(-50%,-50%) scale(.75)", opacity: 0 },
+              { opacity: 0.9, offset: 0.3 },
+              { transform: "translate(-50%,-50%) scale(1.1)", opacity: 0 },
+            ],
+            { duration: 900, easing: "ease-out" },
+          ).onfinish = () => r.remove();
+        }
+        // every turn that isn't part of a solve comes through here
+        function calTurn(face, prime) {
+          const now = performance.now();
+          calBuf.push({ n: face + (prime ? "'" : ""), t: now });
+          calBuf = calBuf.slice(-16);
+          const four = calBuf.slice(-4),
+            sexy = calSexyDone(calBuf.map((x) => x.n));
+          if (sexy) return calNow(sexy);
+          if (
+            "UD".includes(face) &&
+            four.length === 4 &&
+            now - four[0].t < 3000 &&
+            four.every((x) => x.n === four[0].n) &&
+            !(face === "U" && smartOn()) // in drills 4 white turns already means "my cube is solved"
+          )
+            calNow(face);
+        }
+
         // ========== scrambles ==========
         let pendingSetup = null; // {T: target position (solver cubies), note}
         const drillNote = () =>
@@ -11528,16 +11736,34 @@
             pe: Trainer.eIdxOf(Engine.pos(ed), Engine.app(ed.R, es.dir)),
           };
         }
-        function crossTarget(N) {
-          if (N >= 4)
-            for (let i = 0; i < 500; i++) {
-              const c = Solver.randomState();
-              if (crossOptimal(toEng(c)) === N) return c;
-            }
-          const tail = Trainer.crossTail(N);
-          return tail
-            ? Solver.fromMoves(tail, Solver.randomState([], FIXCROSS))
-            : null;
+        // ---------- short scrambles for the cross ----------
+        // it only has to mess up the cross, the rest of the cube's already mixed from last time. so: some random turns from wherever the cube is now,
+        // then keep going until the best cross is exactly N moves. works from any position
+        const pickOf = (a) => a[(Math.random() * a.length) | 0];
+        const moveOn = (cs, m) => {
+          const c = Engine.clone(cs);
+          Engine.apply(c, m);
+          return c;
+        };
+        // how many random turns first. a solved cube needs more, or the rest of it would hardly be mixed
+        const mixFor = (full) => (full ? 13 : Analysis.allSolved(cube) ? 10 : 6);
+        function crossScramble(N, full) {
+          const ms = Trainer.randomMoves(mixFor(full));
+          let c = Engine.clone(cube);
+          for (const m of ms) Engine.apply(c, m);
+          let d = crossOptimal(c);
+          for (let i = 0; d !== N && i < 20; i++) {
+            const last = ms[ms.length - 1].face,
+              next = d > N ? d - 1 : d + 1,
+              ok = XMV.filter(
+                (m) => m.face !== last && crossOptimal(moveOn(c, m)) === next,
+              ),
+              m = ok.length ? pickOf(ok) : pickOf(XMV.filter((x) => x.face !== last));
+            ms.push(Trainer.mv(m.face, m.q));
+            c = moveOn(c, m);
+            d = crossOptimal(c);
+          }
+          return d === N ? Trainer.merge(ms) : null;
         }
         // which solver pieces make up each slot, and how many y turns take the front right slot there
         const SLOTPC = {
@@ -11547,27 +11773,45 @@
           BR: { c: 7, e: 11, y: 3 },
         };
         // an xcross in exactly N moves, with the pair in any of the 4 slots. gives back the position and which slot it is
-        function xcrossTarget(N) {
-          const slots = Object.keys(SLOTPC),
-            // the easiest slot has to be exactly N, otherwise "in 6 moves" could have a sneaky 4 somewhere else
-            easiest = (e) =>
-              slots.some((s) => xcWithin(e, s, N - 1))
-                ? null
-                : slots
-                    .slice()
-                    .sort(() => Math.random() - 0.5)
-                    .find((s) => xcWithin(e, s, N)) || null,
-            stop = performance.now() + 350; // ms, so it never holds up the next scramble for long
+        // the easiest slot has to be exactly N, otherwise "in 6 moves" could have a sneaky 4 somewhere else. gives back which slot it is
+        function xcrossExact(cs, N) {
+          const slots = Object.keys(SLOTPC);
+          if (slots.some((s) => xcWithin(cs, s, N - 1))) return null;
+          return slots.sort(() => Math.random() - 0.5).find((s) => xcWithin(cs, s, N)) || null;
+        }
+        function xcrossScramble(N, full) {
+          const stop = performance.now() + 350, // ms, so it never holds up the next scramble for long
+            run = (ms) => {
+              const c = Engine.clone(cube);
+              for (const m of ms) Engine.apply(c, m);
+              return c;
+            };
+          // 5 and up turns up by luck often enough, so just try random ones
           if (N >= 5)
             while (performance.now() < stop) {
-              const T = Solver.randomState(),
-                slot = easiest(toEng(T));
-              if (slot) return { T, slot };
+              const ms = Trainer.randomMoves(full ? 15 : Analysis.allSolved(cube) ? 11 : 9),
+                slot = xcrossExact(run(ms), N);
+              if (slot) return { moves: ms, slot };
             }
-          // short ones hardly ever turn up by luck: start with the cross and one pair done, then mix it up with N moves
+          // short ones hardly ever do. so if a pair's already in, mix up the others, leave that one alone, then do N moves
+          const have = Analysis.crossDone(cube) ? Analysis.pairsDone(cube) : [];
+          for (let i = 0; have.length && i < 40; i++) {
+            const want = pickOf(have),
+              others = Object.keys(SLOTPC).filter((s) => s !== want),
+              tail = Trainer.xcrossTail(N);
+            if (!tail) continue;
+            const ms = Trainer.merge(
+                pairBreakers(full ? others : others.slice().sort(() => Math.random() - 0.5).slice(0, 2)).concat(
+                  yTurn(tail, SLOTPC[want].y),
+                ),
+              ),
+              slot = xcrossExact(run(ms), N);
+            if (slot) return { moves: ms, slot };
+          }
+          // no pair in to start from: pick a position first, then find the way there. a bit longer
           let spare = null;
           for (let i = 0; i < 25; i++) {
-            const want = slots[(Math.random() * 4) | 0],
+            const want = pickOf(Object.keys(SLOTPC)),
               P = SLOTPC[want],
               tail = Trainer.xcrossTail(N);
             if (!tail) continue;
@@ -11575,11 +11819,119 @@
                 yTurn(tail, P.y),
                 Solver.randomState([P.c], [4, 5, 6, 7, P.e]),
               ),
-              slot = easiest(toEng(T));
+              slot = xcrossExact(toEng(T), N);
             if (slot) return { T, slot };
             spare ||= { T, slot: want };
           }
           return spare;
+        }
+        // ---------- short scrambles for F2L ----------
+        // each of these takes a pair out and puts something random back in, and never touches the cross
+        const BREAK = {
+          FR: [["R", 1], ["F", -1]],
+          FL: [["L", -1], ["F", 1]],
+          BR: [["R", -1], ["B", 1]],
+          BL: [["L", 1], ["B", -1]],
+        };
+        function pairBreakers(slots) {
+          const u = () => Trainer.mv("U", pickOf([1, 2, -1])),
+            ms = [];
+          for (const s of slots.slice().sort(() => Math.random() - 0.5)) {
+            const [f, q] = pickOf(BREAK[s]);
+            ms.push(...(ms.length ? [u()] : []), Trainer.mv(f, q), u(), Trainer.mv(f, -q));
+          }
+          return Trainer.merge(ms);
+        }
+        // left = the slots that shouldn't be done. null if the cube's not at a point where this works
+        function f2lScramble(left, C) {
+          if (!Analysis.crossDone(cube) || Analysis.pairsDone(cube).length < 4) return null;
+          // pieces stuck in the wrong slot are the annoying ones, and quick scrambles don't make enough of them.
+          // so pick how many are free from a properly random position first, then keep trying till it matches
+          const done = Object.keys(SLOTPC).filter((s) => !left.includes(s)),
+            free = (T) =>
+              [0, 1, 2, 3].filter((i) => T.cp[i] > 3).length * 10 +
+              [0, 1, 2, 3].filter((i) => T.ep[i] > 7).length,
+            want = free(
+              Solver.randomState(
+                done.map((s) => SLOTPC[s].c),
+                FIXCROSS.concat(done.map((s) => SLOTPC[s].e)),
+              ),
+            );
+          let spare = null;
+          for (let i = 0; i < 250; i++) {
+            const slots = left.length < 3 ? left.concat(pickOf(left)) : left, // 2 pairs on their own would be about 7 moves, way too easy to remember
+              ms = pairBreakers(slots),
+              T = Solver.fromMoves(ms, C);
+            if (left.some((s) => Solver.solvedPiece(T, SLOTPC[s].c, SLOTPC[s].e))) continue;
+            if (free(T) === want) return { moves: ms, T };
+            spare ||= { moves: ms, T };
+          }
+          return spare;
+        }
+        // ---------- RU and LU gen ----------
+        // picks a random position you can get to with just R and U, then finds the shortest way there with just R and U
+        let RU = null; // the lookup tables, made the first time you need them
+        function ruTables() {
+          if (RU) return RU;
+          const gens = ["U", "U2", "U'", "R", "R2", "R'"].map((m) =>
+              Solver.fromMoves(Engine.parse(m)),
+            ),
+            make = (key) => {
+              const at = new Map([[key(Solver.ID()), 0]]),
+                todo = [Solver.ID()],
+                far = [0],
+                go = [];
+              for (let i = 0; i < todo.length; i++) {
+                go.push(
+                  gens.map((g) => {
+                    const n = Solver.mul(todo[i], g),
+                      k = key(n);
+                    if (!at.has(k)) {
+                      at.set(k, todo.length);
+                      todo.push(n);
+                      far.push(far[i] + 1);
+                    }
+                    return at.get(k);
+                  }),
+                );
+              }
+              return { go, far };
+            };
+          return (RU = {
+            c: make((c) => c.cp.join("") + c.co.join("")),
+            e: make((c) => c.ep.join()),
+          });
+        }
+        function ruScramble(left) {
+          const { c, e } = ruTables();
+          let a = 0,
+            b = 0;
+          for (let i = 0; i < 60; i++) {
+            const m = (i % 2) * 3 + ((Math.random() * 3) | 0);
+            a = c.go[a][m];
+            b = e.go[b][m];
+          }
+          const out = [];
+          const find = (x, y, n, was) => {
+            if (n === 0) return x === 0 && y === 0;
+            for (let m = 0; m < 6; m++) {
+              if (((m / 3) | 0) === was) continue;
+              const x2 = c.go[x][m],
+                y2 = e.go[y][m];
+              if (Math.max(c.far[x2], e.far[y2]) > n - 1) continue;
+              out.push(m);
+              if (find(x2, y2, n - 1, (m / 3) | 0)) return true;
+              out.pop();
+            }
+            return false;
+          };
+          let n = Math.max(c.far[a], e.far[b]);
+          while (!find(a, b, n, -1)) n++;
+          // that solves it, so backwards is the scramble. LU is the same thing in a mirror
+          return out.reverse().map((m) => {
+            const q = -[1, 2, -1][m % 3] * (left ? -1 : 1);
+            return Trainer.mv(m < 3 ? "U" : left ? "L" : "R", q === -2 ? 2 : q);
+          });
         }
         // ---------- F2L starts ----------
         // which pairs are already done: none with 4 left, one slot with 3 left, two with 2 left. Any picks at random
@@ -11651,7 +12003,7 @@
           }
           return null;
         }
-        function f2lTarget() {
+        function f2lTarget(C) {
           if (f2lSlotPick()[0] === "mine") {
             let mine = null;
             try {
@@ -11664,18 +12016,22 @@
           const noneYet = f2lSlotPick()[0] === "mine", // nothing to use yet, so it's a random one
             opts = f2lSlotPick()[2] || F2LDONE[f2lPairs()][0][2],
             done = opts[(Math.random() * opts.length) | 0],
-            left = Object.keys(SLOTPC).filter((s) => !done.includes(s));
+            left = Object.keys(SLOTPC).filter((s) => !done.includes(s)),
+            quick = f2lScramble(left, C);
           for (let i = 0; i < 80; i++) {
-            const T = Solver.randomState(
-              done.map((s) => SLOTPC[s].c),
-              FIXCROSS.concat(done.map((s) => SLOTPC[s].e)),
-            );
+            const T = quick
+              ? quick.T
+              : Solver.randomState(
+                  done.map((s) => SLOTPC[s].c),
+                  FIXCROSS.concat(done.map((s) => SLOTPC[s].e)),
+                );
             // none of the others done by luck
             if (left.some((s) => Solver.solvedPiece(T, SLOTPC[s].c, SLOTPC[s].e)))
               continue;
             const n = left.length;
             return {
               T,
+              moves: quick && quick.moves,
               note: noneYet
                 ? "No solves to start from yet, do a few full solves first. Here's a random one."
                 : n === 4
@@ -11685,7 +12041,9 @@
           }
           return {};
         }
-        function genTarget() {
+        // T = the position to end up in, moves = the scramble if it's already worked out. C = where the cube is now.
+        // everything's as short as it can be without getting samey. ms = how long to look for a shorter way (full solves stay WCA style, about 20)
+        function genTarget(C) {
           if (pendingSetup) {
             const p = pendingSetup;
             pendingSetup = null;
@@ -11700,45 +12058,47 @@
               : { moves: Trainer.randomMoves(+L || 22) };
           }
           if (k === "cross") {
-            if (nMoves === "any")
-              return {
-                T: R(),
-                note: "Random-state scramble: solve the cross.",
-              };
-            const T = crossTarget(+nMoves);
-            return T
+            if (nMoves === "any") {
+              // how hard it is comes from a properly random cube, so you get the normal mix of easy and hard ones
+              const moves = crossScramble(crossOptimal(toEng(R())));
+              return moves ? { moves, note: "Solve the cross." } : {};
+            }
+            const moves = crossScramble(+nMoves);
+            return moves
               ? {
-                  T,
+                  moves,
                   note: `Cross in exactly ${nMoves} move${nMoves == 1 ? "" : "s"}.`,
                 }
               : {};
           }
           if (k === "xcross") {
-            const x = xcrossTarget(+nMoves);
+            const x = xcrossScramble(+nMoves);
             return x
               ? {
                   T: x.T,
+                  moves: x.moves,
                   note: `XCross in exactly ${nMoves} moves: cross + ${SLOTNAME[x.slot]} pair.`,
                 }
               : {};
           }
           // special practice scrambles. ll = F2L done, just OLL and PLL. lsll = one pair (front right) left, then the last layer.
-          // the gens = a random position you can solve with only those moves (hold it yellow on top, green in front). 25 moves is plenty to mix it up
+          // the gens = a random position you can solve with only those moves (hold it yellow on top, green in front)
           // easy cross / easy xcross: a full solve, but the cross (or cross + front right pair) only takes the number of moves you picked
           if (k === "ecross") {
-            const T = crossTarget(+nMoves);
-            return T
+            const moves = crossScramble(+nMoves, true);
+            return moves
               ? {
-                  T,
+                  moves,
                   note: `Full solve. The cross is ${nMoves} move${nMoves == 1 ? "" : "s"}.`,
                 }
               : {};
           }
           if (k === "excross") {
-            const x = xcrossTarget(+nMoves);
+            const x = xcrossScramble(+nMoves, true);
             return x
               ? {
                   T: x.T,
+                  moves: x.moves,
                   note: `Full solve. There's an xcross in ${nMoves} moves: cross + ${SLOTNAME[x.slot]} pair.`,
                 }
               : {};
@@ -11771,10 +12131,12 @@
             mu: ["M", "U"],
           }[k];
           if (GEN) {
+            const solved = Solver.same(C, Solver.ID());
             const ms = [];
             let last = "",
               mq = 0;
-            while (ms.length < 25) {
+            // RUF has billions of positions, so 15 random turns is as good as it gets. MU gets shortened after, so it can have loads
+            while (ms.length < (k === "ruf" ? 15 : 25)) {
               const f = GEN[(Math.random() * GEN.length) | 0];
               if (f === last) continue;
               const q = [1, 2, -1][(Math.random() * 3) | 0];
@@ -11790,10 +12152,11 @@
                   "M" + (left === 2 ? "2" : left === 1 ? "" : "'"),
                 );
             } // M moves the centres, so top it up to a full turn to put them back
-            const ft = Trainer.faceTurns(
-              Engine.parse(ms.filter(Boolean).join(" ")),
-            );
-            if (k !== "mu" && Analysis.allSolved(cube))
+            const ft =
+              k === "ru" || k === "lu"
+                ? ruScramble(k === "lu")
+                : Trainer.faceTurns(Engine.parse(ms.filter(Boolean).join(" ")));
+            if (k !== "mu" && solved && ft.length)
               return {
                 moves: ft,
                 note: `${MODENAME[k]}: hold it yellow on top, green in front and do these, then solve it with just ${GEN.join(" and ").replace(/ and (?=.* and)/, ", ")}.`,
@@ -11803,7 +12166,7 @@
               note: `${MODENAME[k]}: solve it with just ${GEN.join(" and ").replace(/ and (?=.* and)/, ", ")} moves, holding it how you solve.`,
             };
           }
-          if (mode === "f2l") return f2lTarget();
+          if (mode === "f2l") return f2lTarget(C);
           let st = k.slice(6);
           const list = drillList(st);
           if (!list.length)
@@ -11838,11 +12201,22 @@
               );
             return out;
           };
-          const pre = st === "pll" ? [U()] : ll(2);
+          // the last layer around the case can be anything, so try a few and go with one of the short ones. random, so it's not the same scramble every time
+          const auf = randomAuf(),
+            tries = [];
+          for (let i = 0; i < 5; i++) {
+            const T = Solver.fromMoves(
+                Trainer.merge(
+                  (st === "pll" ? [U()] : ll(2)).concat(inv, auf ? [U()] : []),
+                ),
+              ), // no U turn on the end, so it comes up like its picture
+              moves = Solver.shortPath(C, T, { ms: 45 });
+            if (moves && moves.length) tries.push({ T, moves });
+          }
+          const best = Math.min(...tries.map((x) => x.moves.length)),
+            go = tries.length ? pickOf(tries.filter((x) => x.moves.length <= best + 1)) : {};
           return {
-            T: Solver.fromMoves(
-              Trainer.merge(pre.concat(inv, randomAuf() ? [U()] : [])),
-            ), // no U turn on the end, so it comes up like its picture
+            ...go,
             note: `Drill: ${pick.name}. ${drillNote()} Timer stops when the ${st === "f2l" ? "F2L is" : st === "oll" ? "OLL is" : "cube is"} done.`,
           };
         }
@@ -11985,21 +12359,27 @@
             }, 40);
             return;
           }
-          const g = genTarget();
-          if (g.err) {
-            showScr(`<span class="msg">${esc(g.err)}</span>`);
-            return;
-          }
           // no smart cube: it can't tell us where it is, so scrambles always start from solved
           if (handOn()) {
             phase = "idle";
             cube = Engine.solved(scheme());
           }
           const C =
-            Solver.fromFacelets(Engine.toHomeFacelets(cube)) || Solver.ID();
+              Solver.fromFacelets(Engine.toHomeFacelets(cube)) || Solver.ID(),
+            g = genTarget(C);
+          if (g.err) {
+            showScr(`<span class="msg">${esc(g.err)}</span>`);
+            return;
+          }
+          const full = mode === "full" || mode === "pattern";
           let moves =
             g.moves ||
-            (g.T ? Solver.path(C, g.T, { good: 20, ms: 250 }) : null);
+            (g.T
+              ? full
+                ? Solver.path(C, g.T, { good: 20, ms: 250 })
+                : Solver.shortPath(C, g.T, { ms: 250 })
+              : null);
+          if (!g.T && moves) g.T = Solver.fromMoves(moves, C);
           if (!moves || !moves.length) {
             showScr(
               '<span class="msg">Couldn\'t make that scramble. Give it another go.</span>',
@@ -12017,6 +12397,8 @@
           offStack = [];
           halfAt = -1;
           scrStale = false;
+          // you've just done the cross, an xcross or F2L and the next one's waiting. you might carry on and solve the cube though, see scrambleMove
+          carry = !!auto && ["cross", "xcross", "f2l"].includes(mode);
           scrNote = g.note || "";
           curScr = fromSolved ? scramble.map(toCubeLabel).join(" ") : "";
           // for the record, also work out the same position as a scramble from solved (shareable, re usable)
@@ -12107,7 +12489,12 @@
                 `<b class="${i < scrIdx ? "done" : i === halfAt ? "half" : i === scrIdx && phase !== "hand" ? "next" : ""}">${esc(lb(m))}</b>`,
             )
             .join("");
-          if (scrStale)
+          if (carry && (scrStale || offStack.length)) {
+            // carrying on with the solve, so none of these are wrong turns
+            if (scrNote) h += `<span class="msg">${esc(scrNote)}</span>`;
+          } else if (calSexy()) {
+            if (scrNote) h += `<span class="msg">${esc(scrNote)}</span>`; // calibrating, not going wrong
+          } else if (scrStale)
             h += `<span class="msg">You'll get a fresh scramble once you stop turning.</span>`;
           else if (offStack.length)
             h += `<span class="msg">${offStack.length >= 5 ? "Scrambling your own way? Just tap \"I've scrambled\" when you're done. " : ""}Off track. To undo: <span class="undo">${esc(
@@ -12156,6 +12543,15 @@
             else offStack.push({ face: rawFace, q: prime ? -1 : 1 });
           }
           anim(m);
+          if (scrIdx > 2) carry = false; // 3 turns in a row right means you're scrambling
+          // carried on and solved the whole thing: the waiting scramble was for a half solved cube, so swap it for one from solved
+          if (carry && matched < 0 && Analysis.allSolved(cube)) {
+            clearTimeout(scrT);
+            scrT = setTimeout(() => {
+              if (phase === "scrambling" && Analysis.allSolved(cube)) startScramble(true);
+            }, 0);
+            return;
+          }
           if (scrIdx === scramble.length) {
             if (mode === "pattern") {
               phase = "idle";
@@ -12183,7 +12579,11 @@
           // way off the scramble (10 moves is a guess), or doing algs while off it? then the undo list is pointless, so wipe it and make a fresh scramble from where the cube is now.
           // only counts algs once you're already off track, so a sune that happens to be inside the scramble never sets it off
           // waits until you stop turning: working out a scramble takes a moment, and doing that mid alg made the cube stutter
-          if (offStack.length >= 10 || (offStack.length && spotHits > hits))
+          // carrying on with the solve? any turn makes the waiting one wrong, but give you time to think before swapping it
+          if (
+            offStack.length >= 10 ||
+            (offStack.length && (carry || spotHits > hits))
+          )
             scrStale = true;
           clearTimeout(scrT);
           if (scrStale)
@@ -12191,14 +12591,15 @@
               () => {
                 if (phase !== "scrambling" || !scrStale || prac || pd) return;
                 try {
-                  startScramble(!!spamOn()); // quietly swaps in a fresh scramble, with a normal funny line
+                  startScramble(carry || !!spamOn()); // quietly swaps in a fresh scramble, with a normal funny line
                 } catch (e) {}
               },
-              spamOn() ? 2500 : 700,
+              carry ? 4000 : spamOn() ? 2500 : 700,
             );
           drawScr();
         }
-        let scrStale = false, // you've wandered off this scramble, it needs swapping for a fresh one
+        let carry = false, // the next scramble's waiting, but you might still be solving the rest of the cube
+          scrStale = false, // you've wandered off this scramble, it needs swapping for a fresh one
           scrT = 0;
         let inspMs = null;
         function toReady() {
@@ -12306,6 +12707,23 @@
               (r) => r.join() === O.join(),
             );
           }
+          // 4 turns of yellow or white before you've started solving = calibrate. the cube's back where it was, so back to inspection
+          if (
+            raw &&
+            gyroSeen &&
+            log.length === 4 &&
+            log.every((e) => e.m.face === m.face && e.m.q === m.q) &&
+            Engine.sameState(cube, startState) &&
+            (raw[0] === "D" || (raw[0] === "U" && !smartOn()))
+          ) {
+            phase = "ready";
+            log = [];
+            setTimer(0, "");
+            calNow(raw[0]);
+            if (smartOn() && smartAtt && data.algs[smartAtt.ak])
+              trackStart(data.algs[smartAtt.ak].alg, cube);
+            return;
+          }
           if (
             smartOn() &&
             log.length === 4 &&
@@ -12334,8 +12752,12 @@
             console.warn("live", e);
           }
           if (ended) finish(now - t0);
-          else if (phase === "solving" && !smartOn() && cancelGesture())
+          else if (phase === "solving" && !smartOn() && cancelGesture()) {
+            // 4 inverse sexies calibrate it as well
+            const top = calSexyDone(log.map((e) => toCubeLabel(e.m)));
             cancelSolve("Solve cancelled with the cube. Nothing was saved.");
+            if (top) calNow(top);
+          }
         }
         let pen = "";
         function cancelSolve(why) {
@@ -12368,13 +12790,7 @@
             )
               return true;
           }
-          if (L.length >= 16) {
-            const t = L.slice(-16)
-              .map((x) => x.face + (x.q < 0 ? "'" : ""))
-              .join(" ");
-            if (t === Array(4).fill("U R U' R'").join(" ")) return true;
-          }
-          return false;
+          return L.length >= 16 && !!calSexyDone(L.map(toCubeLabel)); // yellow or white on top
         }
         // ---------- rotations that cancel out ----------
         // y, then only top or bottom turns, then y' back again: the U is a U either way, so nothing really happened. most likely your hands
@@ -12724,9 +13140,25 @@
         };
         function setStatus(t) {
           $("status").textContent = t;
+          // a funny line that names a PLL ("the Gc perm") gets a link to go and practice it. any new line that names one gets it too
+          const pll = QUIPS.includes(t) && /\b([A-Z][a-d]?) perm\b/.exec(t),
+            c = pll && Cases.pll().find((x) => x.name === pll[1] + "-perm");
+          if (c && data.algs[c.key])
+            $("status").innerHTML = esc(t).replace(
+              pll[0],
+              `<a href="#" data-quipcase="${esc(c.key)}">${pll[0]}</a>`,
+            );
           const q = $("quipAdd");
           if (q) q.hidden = !QUIPS.includes(t);
         } // the tiny + only shows next to a funny line
+        $("status").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-quipcase]");
+          if (!b) return;
+          e.preventDefault();
+          if (phase === "solving") return; // not in the middle of a solve
+          startCaseScramble(b.dataset.quipcase);
+          window.goView("train");
+        });
         function tick() {
           if (phase === "ready" && set("insp") !== "off") {
             const s = (performance.now() - inspStart) / 1000;
@@ -13000,7 +13432,7 @@
           document.querySelector(`[data-altk="${CSS.escape(k)}"]`)?.focus();
         });
         function hintBlock(picHTML, head, line, alg, extra, rk, ak) {
-          return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div style="flex:1"><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${algGroupHTML(alg)}</div><button class="btn sm pracq" data-pq="${esc(alg)}" data-pn="${esc(pracNameFrom(head))}">Practice this</button>${ak ? altBtn(ak, data.algs[ak]) : ""}${trigToggle(alg)}${rk ? recogHTML(rk) : ""}</div>${extra || ""}</div>`;
+          return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div style="flex:1"><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${algGroupHTML(alg)}</div><button class="btn sm pracq" data-pq="${esc(alg)}" data-pn="${esc(pracNameFrom(head))}">Practice this</button>${ak ? altBtn(ak, data.algs[ak]) : ""}${trigToggle(alg)}${rk ? recogHTML(rk, alg) : ""}</div>${extra || ""}</div>`;
         }
         // ---- trigger notes ----
         // the triggers it looks for, longest first so a sune isn't read as bits of something else. add your own here
@@ -13022,59 +13454,159 @@
         // ---- your own recognition hints ----
         // a note per OLL or PLL in your own words (like "no bar on the back, edge isn't the opposite color of the corner, so not a T perm").
         // shows under the alg once the case is spotted, and on the case in Algs. tap add / edit to change it
-        // every case starts with FaceT's own description of it (worked out from the case itself, so it's always right). yours replaces it once you edit
+        // every case starts with one from the lists below. yours replaces it once you edit
         const RECOG_DEF = {};
-        function recogDefault(k) {
-          if (k in RECOG_DEF) return RECOG_DEF[k];
-          let t = "";
-          try {
-            const c = Cases.pll().find((x) => x.key === k),
-              o = c ? null : Cases.oll().find((x) => x.key === k);
-            if (c) t = Cases.pllTip(c.state);
-            else if (o) t = Cases.ollTip(o.state);
-          } catch (e) {}
-          const pn = (Cases.pll().find((x) => x.key === k) || {}).name;
-          if (pn && PLL_RECOG[pn]) return (RECOG_DEF[k] = PLL_RECOG[pn]);
-          // short version of FaceT's description: just what to look for, no explaining
-          t = String(t || "")
-            .replace(/^In this picture:\s*/i, "")
-            .replace(/^Side stickers in this picture:\s*/i, "")
-            .replace(/\s*Cases with the same top look.*$/, "")
-            .replace(/\s*Headlights \(or a bar\) on just one side:.*$/, "")
-            .replace(/No headlights anywhere:.*$/, "No headlights.")
-            .replace(/\s*Corners already solved.*$/, "")
-            .trim();
-          return (RECOG_DEF[k] = t.replace(/^./, (x) => x.toUpperCase()));
+        // the hints say front, left and so on as if you're holding it like the base picture. your alg might start from a different side,
+        // so this works out how many turns round its picture is, and the words get turned to match
+        function picTurn(base, shown, stage) {
+          const ring = [
+              ["F", [[-1, 1], [0, 1], [1, 1]]],
+              ["R", [[1, 1], [1, 0], [1, -1]]],
+              ["B", [[1, -1], [0, -1], [-1, -1]]],
+              ["L", [[-1, -1], [-1, 0], [-1, 1]]],
+            ],
+            look = (c) => {
+              const top = Engine.stickerAt(c, [0, 1, 0], "U"),
+                seen = [];
+              return ring
+                .flatMap(([f, ps]) =>
+                  ps.map(([x, z]) => {
+                    const col = Engine.stickerAt(c, [x, 1, z], f);
+                    if (stage === "oll") return col === top ? 1 : 0;
+                    if (!seen.includes(col)) seen.push(col);
+                    return seen.indexOf(col); // which colors match, not what they are
+                  }),
+                )
+                .join("");
+            },
+            want = look(shown),
+            c = Engine.clone(base);
+          for (let n = 0; n < 4; n++) {
+            if (look(c) === want) return n;
+            Engine.apply(c, { face: "U", q: 1 });
+          }
+          return 0;
         }
-        // short hand written ones for the PLLs where the picture description doesn't tell them apart. change any of these to taste
-        const PLL_RECOG = {
-          "Aa-perm":
-            "With the fat block facing you, look at the adjacent corner stickers. Same color → A perm. Different color → V perm.",
-          "Ab-perm":
-            "With the fat block facing you, look at the adjacent corner stickers. Same color → A perm. Different color → V perm.",
-          "V-perm":
-            "With the fat block facing you, look at the adjacent corner stickers. Same color → A perm. Different color → V perm.",
-          "Ja-perm":
-            "Solid block on the left, with one solid 2x bar on the left.",
-          "Jb-perm":
-            "Solid block on the left, with one solid 2x bar on the right.",
-          "H-perm":
-            "Headlights on all four sides, each with an opposite color edge.",
-          "Z-perm":
-            "Headlights on all four sides, each with a next door color edge.",
-          "Ua-perm": "One side fully solved, headlights on the other three.",
-          "Ub-perm": "One side fully solved, headlights on the other three.",
-          "E-perm": "No headlights and no blocks anywhere.",
-          "Na-perm": "2-piece blocks on all four sides, no headlights.",
-          "Nb-perm": "2-piece blocks on all four sides, no headlights.",
-          "Y-perm": "Two 2-piece blocks meeting at one corner, no headlights.",
+        // {F} = front, {@F} = in front, {>F} = you, {FL} = front left. ~ is the short one: right, not on the right
+        const SIDE_WORDS = {
+          "": { F: "front", R: "right", B: "back", L: "left" },
+          "@": { F: "in front", R: "on the right", B: "at the back", L: "on the left" },
+          "~": { F: "in front", R: "right", B: "at the back", L: "left" },
+          ">": { F: "you", R: "right", B: "the back", L: "left" },
         };
-        const recogText = (k) =>
-          ((data.recog || {})[k] || "").trim() || recogDefault(k);
-        // own = only show your own one (the Algs card already shows FaceT's description just above)
-        function recogHTML(k, own) {
-          const t = own ? ((data.recog || {})[k] || "").trim() : recogText(k);
-          return `<div class="recog" data-rk="${esc(k)}">${t ? `<span>💡 ${esc(t)}</span> ` : ""}<a href="#" class="recogEd">Add/edit recognition hint</a></div>`;
+        function turnHint(t, n) {
+          const go = (f) => "FLBR"[("FLBR".indexOf(f) + n) % 4]; // a U turn takes the front to the left
+          return t.replace(/\{([@~>]?)([FRBL])([LR]?)\}/g, (_, how, a, b) => {
+            if (!b) return SIDE_WORDS[how][go(a)];
+            const two = [go(a), go(b)];
+            if ("LR".includes(two[0])) two.reverse(); // front or back goes first
+            return SIDE_WORDS[""][two[0]] + " " + SIDE_WORDS[""][two[1]];
+          });
+        }
+        function recogDefault(k, alg) {
+          const id = k + "|" + (alg || "");
+          if (id in RECOG_DEF) return RECOG_DEF[id];
+          const c = Cases.pll().find((x) => x.key === k) || Cases.oll().find((x) => x.key === k),
+            stage = c && c.group === "PLL" ? "pll" : "oll",
+            t = c && (stage === "pll" ? PLL_RECOG[c.name] : OLL_RECOG[c.num]);
+          if (!t) return (RECOG_DEF[id] = "");
+          let n = 0;
+          if (alg)
+            try {
+              n = picTurn(c.state, Cases.startState(alg), stage);
+            } catch (e) {}
+          return (RECOG_DEF[id] = turnHint(t, n));
+        }
+        // what to look for, from the things CubeHead points out in his videos, in our own words. change any of these to taste.
+        // no mention of where the headlights or the big bar are? then they're on the left in the base picture
+        const PLL_RECOG = {
+          "Ua-perm": "Bar {@B}, {R} edge is the opposite color",
+          "Ub-perm": "Bar {@B}, {L} edge is the opposite color",
+          "H-perm": "Every edge is the opposite color",
+          "Z-perm": "Checkerboard, no opposite edges",
+          "Aa-perm": "2x2 block, headlights {@B}",
+          "Ab-perm": "2x2 block, headlights {@R}",
+          "V-perm": "Like an A perm, but no headlights",
+          "E-perm": "No bars, no headlights",
+          "T-perm": "Headlights, bars touching both ends",
+          "F-perm": "One big bar, nothing else",
+          "Ja-perm": "Big bar, {F} small bar touches it",
+          "Jb-perm": "Big bar, {B} small bar touches it",
+          "Ra-perm": "Headlights, only a {F} bar touching",
+          "Rb-perm": "Headlights, only a {B} bar touching",
+          "Y-perm": "Two bars, odd corner between them",
+          "Na-perm": "Bar on every side, odd corner on the left",
+          "Nb-perm": "Bar on every side, odd corner on the right",
+          "Ga-perm": "Headlights, {F} bar not touching",
+          "Gb-perm": "Headlights, bar opposite, towards the {B}",
+          "Gc-perm": "Headlights, {B} bar not touching",
+          "Gd-perm": "Headlights, bar opposite, towards the {F}",
+        };
+        // by OLL number. small bar = 2 yellow stickers on a side, big bar = all 3
+        const OLL_RECOG = {
+          1: "Dot, big bars on both sides",
+          2: "Dot, one big bar, two small bars",
+          3: "Dot, corner {FL}, bar {@F}",
+          4: "Dot, corner {FL}, bar {@L}",
+          5: "Square {BL}, {FL} corner faces {>L}",
+          6: "Square {BL}, {FL} corner faces {>F}",
+          7: "Lightning, corner {FL}, two bars",
+          8: "Lightning, corner {BR}, two bars",
+          9: "Squid, lone corner {FR}, bar {@F}",
+          10: "Squid, lone corner {FR}, bar {@R}",
+          11: "Lightning, corner {BR}, one bar",
+          12: "Lightning, corner {FL}, one bar",
+          13: "L, corner {FL}, bars on both sides",
+          14: "L, corner {BL}, bars on both sides",
+          15: "L, corner {BL}, bar only {~F}",
+          16: "L, corner {FL}, bar only {~B}",
+          17: "Diagonal line, two small bars",
+          18: "Mickey Mouse, one big bar",
+          19: "Mickey Mouse, two small bars",
+          20: "Corners done, no edges",
+          21: "Headlights on two opposite sides",
+          22: "Headlights on one side, other two face outwards",
+          23: "Big block, headlights opposite",
+          24: "Big block, other two face outwards",
+          25: "Two corners up, diagonal from each other",
+          26: "Fish, head {FL}, no yellow facing {>F}",
+          27: "Fish, head {FL}, yellow facing {>F}",
+          28: "Corners done, missing edges are neighbors",
+          29: "Awkward, corners {~R}, small bar {~F}",
+          30: "Awkward, corners {~F}, small bar {~R}",
+          31: "Backwards P, small bar",
+          32: "P, small bar",
+          33: "T, two bars",
+          34: "C, no bars",
+          35: "Fish, no bars",
+          36: "W, bar {@F}",
+          37: "Fish, two bars",
+          38: "W, bar {@R}",
+          39: "Big lightning, facing the bar, corner on the left",
+          40: "Big lightning, facing the bar, corner on the right",
+          41: "Awkward, corners {~F}, headlights {~B}",
+          42: "Awkward, corners {~R}, headlights {~L}",
+          43: "Backwards P, big bar",
+          44: "P, big bar",
+          45: "T, headlights, no bars",
+          46: "C, big bar",
+          47: "Hook, small bar {~R}, headlights {~B}",
+          48: "Hook, small bar {~F}, headlights {~L}",
+          49: "Hook, big bar {~F}, small bar {~R}",
+          50: "Hook, big bar {~R}, small bar {~F}",
+          51: "Line, two small bars, headlights at one end",
+          52: "Line, one big bar",
+          53: "Hook, big bar {~R}, headlights {~L}",
+          54: "Hook, big bar {~F}, headlights {~B}",
+          55: "Line, big bars on both sides",
+          56: "Line, headlights at both ends",
+          57: "Corners done, missing edges are opposite",
+        };
+        const recogText = (k, alg) =>
+          ((data.recog || {})[k] || "").trim() || recogDefault(k, alg);
+        function recogHTML(k, alg) {
+          const t = recogText(k, alg);
+          return `<div class="recog" data-rk="${esc(k)}" data-ra="${esc(alg || "")}">${t ? `<span>💡 ${esc(t)}</span> ` : ""}<a href="#" class="recogEd">Add/edit recognition hint</a>${videoAt(k) ? `<a href="#" data-watch="${esc(k)}" data-wa="${esc(alg || "")}">Watch</a>` : ""}</div>`;
         }
         document.addEventListener("click", (e) => {
           const ed = e.target.closest(".recog .recogEd");
@@ -13082,7 +13614,7 @@
             e.preventDefault();
             const box = ed.closest(".recog"),
               k = box.dataset.rk,
-              t = recogText(k);
+              t = recogText(k, box.dataset.ra);
             box.innerHTML = `<input class="recogIn" value="${esc(t)}" placeholder="How you spot this one" maxlength="200" aria-label="Recognition hint"><button class="btn sm pri" data-rsave="1">Save</button><button class="btn sm" data-rcancel="1">Cancel</button>`;
             const i = box.querySelector("input");
             i.focus();
@@ -13101,7 +13633,7 @@
           if (sv) {
             const v = box.querySelector("input").value.trim();
             data.recog = data.recog || {};
-            if (v && v !== recogDefault(k)) data.recog[k] = v;
+            if (v && v !== recogDefault(k, box.dataset.ra)) data.recog[k] = v;
             else delete data.recog[k];
             backupOut();
           } // clearing it puts FaceT's one back
@@ -13114,6 +13646,141 @@
             try {
               drawAlgs();
             } catch (_) {}
+        });
+        // ========== watch CubeHead do it ==========
+        // every PLL and OLL has a Watch link that starts his video at that case. it's YouTube's own player, so he gets the view.
+        // the number is how many seconds in it starts. nothing from YouTube loads till you tap Watch
+        const VIDEOS = {
+          pll: {
+            id: "QVXKNAjl_0k",
+            at: {
+              "Ua-perm": 20,
+              "Ub-perm": 55,
+              "H-perm": 96,
+              "Z-perm": 124,
+              "Aa-perm": 163,
+              "Ab-perm": 201,
+              "E-perm": 228,
+              "T-perm": 289,
+              "F-perm": 331,
+              "Jb-perm": 370,
+              "Ja-perm": 413,
+              "Ra-perm": 443,
+              "Rb-perm": 485,
+              "Y-perm": 527,
+              "Na-perm": 566,
+              "Nb-perm": 609,
+              "V-perm": 654,
+              "Ga-perm": 709,
+              "Gb-perm": 740,
+              "Gc-perm": 775,
+              "Gd-perm": 807,
+            },
+          },
+          oll: {
+            id: "Q947zZRYMdg", // by OLL number
+            at: {
+              1: 1099,
+              2: 1122,
+              3: 1234,
+              4: 1205,
+              5: 224,
+              6: 191,
+              7: 280,
+              8: 296,
+              9: 594,
+              10: 619,
+              11: 318,
+              12: 339,
+              13: 960,
+              14: 977,
+              15: 939,
+              16: 916,
+              17: 1140,
+              18: 1188,
+              19: 1156,
+              20: 1254,
+              21: 66,
+              22: 82,
+              23: 137,
+              24: 122,
+              25: 101,
+              26: 41,
+              27: 18,
+              28: 243,
+              29: 1001,
+              30: 1021,
+              31: 471,
+              32: 446,
+              33: 160,
+              34: 518,
+              35: 580,
+              36: 666,
+              37: 555,
+              38: 643,
+              39: 391,
+              40: 370,
+              41: 1047,
+              42: 1072,
+              43: 431,
+              44: 413,
+              45: 177,
+              46: 492,
+              47: 698,
+              48: 687,
+              49: 760,
+              50: 789,
+              51: 812,
+              52: 840,
+              53: 738,
+              54: 724,
+              55: 888,
+              56: 865,
+              57: 266,
+            },
+          },
+        };
+        function videoAt(k) {
+          const p = Cases.pll().find((x) => x.key === k),
+            o = p ? null : Cases.oll().find((x) => x.key === k),
+            v = p ? VIDEOS.pll : VIDEOS.oll,
+            t = v.at[p ? p.name : o && o.num];
+          return t == null ? null : { id: v.id, t, stage: p ? "pll" : "oll" };
+        }
+        // the alg he does for a case. the built in algs are from Cube Academy, his site, so they're the same ones he does in the videos
+        function videoAlg(k, stage) {
+          for (const raw of CA_ALGS[stage]) {
+            const alg = Analysis.expand(raw.replace(/’/g, "'"));
+            try {
+              const c = Analysis.caseOfAlg(Engine.parse(alg));
+              if (c && c.key === k) return alg;
+            } catch (e) {}
+          }
+          return null;
+        }
+        function watchOpen(k, mine) {
+          const v = videoAt(k);
+          if (!v) return;
+          const name = caseName(k),
+            d = exPop(name + " video"),
+            his = mine && videoAlg(k, v.stage);
+          let diff = false;
+          try {
+            const turns = (a) => Trainer.faceTurns(Engine.parse(Analysis.expand(a)));
+            diff = !!his && !sameAlg(turns(his), turns(mine));
+          } catch (e) {}
+          d.el.innerHTML = `<div class="box watch"><h2>${esc(name)}</h2>
+  ${navigator.onLine === false ? "<p>You're offline, so the video won't load.</p>" : `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?start=${v.t}&autoplay=1&playsinline=1&rel=0" title="CubeHead doing ${esc(name)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`}
+  ${diff ? `<p>He does a different alg to yours.<br>His: <code>${esc(his)}</code><br>Yours: <code>${esc(mine)}</code></p>` : ""}
+  <p class="sub">Video by <a href="https://www.youtube.com/watch?v=${v.id}&t=${v.t}s" target="_blank" rel="noopener">CubeHead on YouTube</a></p>
+  <div class="acts"><button class="btn" data-ex="close">Close</button></div></div>`;
+          d.el.querySelector('[data-ex="close"]').focus();
+        }
+        document.addEventListener("click", (e) => {
+          const b = e.target.closest("[data-watch]");
+          if (!b) return;
+          e.preventDefault();
+          watchOpen(b.dataset.watch, b.dataset.wa);
         });
         // which U turn to do before the alg, worked out from the side you're actually looking at (gyro, or green in front without one).
         // just tries all 4 and sees which one the alg actually solves. used to go off the picture, which broke when you held the cube a different way
@@ -13979,10 +14646,12 @@
             k = k
               .filter(([l]) => l === "Time" || l === "Date")
               .concat([["Cube", "No smart cube"]]);
+          $("rkpis").classList.toggle("rots", rtot != null && !sv.hand);
+          $("rkpis").classList.toggle("hand", !!sv.hand);
           $("rkpis").innerHTML = k
             .map(
               ([l, v]) =>
-                `<div><span>${l}${l === "Flow" ? ' <abbr title="Share of the solve spent turning rather than stopped. Gaps over 0.3 s between turns count as stops.">ⓘ</abbr>' : ""}</span><b title="${esc(l === "Date" ? sv.d : v)}"${l === "Rotations" ? ` class="rot ${rotCls(rtot, "total", rotAvg())}"` : ""}>${esc(v)}</b></div>`,
+                `<div data-k="${l}"><span>${l}${l === "Flow" ? ' <abbr title="Share of the solve spent turning rather than stopped. Gaps over 0.3 s between turns count as stops.">ⓘ</abbr>' : ""}</span><b title="${esc(l === "Date" ? sv.d : v)}"${l === "Rotations" ? ` class="rot ${rotCls(rtot, "total", rotAvg())}"` : ""}>${esc(v)}</b></div>`,
             )
             .join("");
         }
@@ -15597,6 +16266,7 @@
           const r = snd.rec;
           snd.rec = null;
           if (r && r.mr.state !== "inactive") r.mr.stop(); // nobody's waiting for it, so it just disappears
+          sndClose("mic"); // leaving the mic on makes Bluetooth headphones sound like a phone call
         }
         // starts when you're scrambled, before the first turn, so the very first turn's in it too
         async function sndStart() {
@@ -15605,10 +16275,11 @@
           if ((!w.mic && !w.dev) || mode === "drill") return;
           const go = snd.go;
           if (w.mic && !(await sndMic()) && !w.dev) {
-            if (go === snd.go) setStatus("Can't hear the mic, so this one won't have sound.");
+            if (go === snd.go) setStatus("No audio detected");
             return;
           }
-          if (go !== snd.go || (phase !== "ready" && phase !== "solving")) return;
+          if (go !== snd.go) return; // something newer's got the mic now
+          if (phase !== "ready" && phase !== "solving") return sndClose("mic");
           const from = [];
           if (w.mic && sndAlive(snd.mic)) from.push(snd.mic);
           if (w.dev && sndAlive(snd.dev)) from.push(snd.dev);
@@ -15640,8 +16311,10 @@
           const r = snd.rec;
           snd.rec = null;
           snd.go++;
-          if (!r) return;
+          if (!r) return sndClose("mic");
+          const mic = snd.mic;
           r.mr.onstop = async () => {
+            if (mic && snd.mic === mic) sndClose("mic"); // unless the next solve's already using a new one
             if (!r.start || !r.bits.length) return;
             const id = String(Date.now());
             try {
@@ -15671,7 +16344,7 @@
           else if (phase === "ready" && secs > SND_MAX_WAIT) sndStart();
           else if (secs > 900) sndDrop();
         }, 1000);
-        // app's in the background: let go of the mic. it comes back by itself at the next solve
+        // app's in the background: let go of the mic, in case it's still open from picking it in Settings
         document.addEventListener("visibilitychange", () => {
           if (document.hidden && !snd.rec) sndClose("mic");
         });
@@ -15966,7 +16639,7 @@
         let hlSong = null; // kept till you close the app, so making another one doesn't mean picking it again
         function hlOpen() {
           const P = hlPick(),
-            d = exPop("Highlights video"),
+            d = exPop("Highlight reel"),
             secs = hlPlan(P).secs;
           let how = hlSong ? "own" : MUSIC.length ? "app" : "none",
             list = "";
@@ -15974,7 +16647,7 @@
             list = localStorage.getItem(HL_TL) || "";
           } catch (e) {}
           const ask = (err) => {
-            d.el.innerHTML = `<div class="box"><h2>Highlights video</h2><p>${err ? esc(err) : `The best of your last ${P.list.length} solves: your best stages, then your top ${P.top.length} with the fastest one last. About ${fmtLen(secs)} long.`}</p>
+            d.el.innerHTML = `<div class="box"><h2>Highlight reel</h2><p>${err ? esc(err) : `The best of your last ${P.list.length} solves: your best stages, then your top ${P.top.length} with the fastest one last. About ${fmtLen(secs)} long.`}</p>
   <label class="hlrow"><span>Music</span><select id="hlHow">${MUSIC.length ? '<option value="app">A random one from the app</option>' : ""}<option value="own">My own song</option><option value="none">No music</option></select></label>
   <div id="hlOwn"><input type="file" id="hlFile" accept="audio/*,.mp3" hidden><button class="btn" id="hlChoose"></button>
   <details class="hlmore"${list ? " open" : ""}><summary>It's a mix with a tracklist</summary><textarea id="hlList" rows="4" placeholder="0:00 First song&#10;4:12 Second song" aria-label="Tracklist">${esc(list)}</textarea><p class="sub">Paste it here and the video starts on a random track.</p></details></div>
@@ -16025,7 +16698,7 @@
                   onPart: job.part,
                   stop: job.stopped,
                 });
-              if (blob) d.ready(blob, "FaceT highlights.mp4", !!song);
+              if (blob) d.ready(blob, "FaceT highlight reel.mp4", !!song);
             } catch (e) {
               console.warn("highlights", e);
               if (d.el.isConnected)
@@ -17051,16 +17724,12 @@
             : (SVGS[c.key] ||= Cases.svg(c.state, c.group !== "PLL"));
         };
         const TIPS = {};
-        function tipFor(stage, alg, slot, fallback) {
-          const k = stage + "|" + (alg || "") + "|" + (slot || "");
-          if (TIPS[k]) return TIPS[k];
-          const s = alg ? Cases.startState(alg) : fallback;
-          return (TIPS[k] =
-            stage === "pll"
-              ? Cases.pllTip(s)
-              : stage === "oll"
-                ? Cases.ollTip(s)
-                : Analysis.describePair(s, slot || "FR").detail.join(" "));
+        function tipFor(alg, slot) {
+          const k = alg + "|" + slot;
+          return (TIPS[k] ||= Analysis.describePair(
+            Cases.startState(alg),
+            slot || "FR",
+          ).detail.join(" "));
         }
         const tipLine = (txt) => `<div class="tip">${esc(txt)}</div>`;
         const caseName = (k) => {
@@ -17213,7 +17882,7 @@
           const a = data.algs[c.key],
             ed = editKey === c.key;
           return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a ? `<code>${esc(a.alg)}</code>${a.def ? ' <span class="sub">(standard alg)</span>' : a.spotted ? ' <span class="sub">(spotted in your solves)</span>' : ""}` : '<span class="none">No alg yet</span>'}${a && a.alts && a.alts.length ? `<span class="alts">${a.alts.map((x, i) => `<span class="alt"><code>${esc(x)}</code><button class="btn sm" data-alt="${esc(c.key)}" data-i="${i}">Use this</button></span>`).join("")}</span>` : ""}</p>${ed ? "" : `<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a ? "Edit" : "Add"}</button>${a ? `<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case">Drill</button>` : ""}${algTab !== "f2l" ? `<button class="btn sm" data-more="${esc(c.key)}" aria-expanded="${moreKey === c.key}">${moreKey === c.key ? "Hide algs" : "More algs"}</button>` : ""}</span>`}${moreKey === c.key && algTab !== "f2l" ? moreHTML(c) : ""}
-  ${tipLine(tipFor(algTab, a && a.alg, null, c.state))}${algTab !== "f2l" ? `<div class="cc-recog">${recogHTML(c.key, true)}</div>` : ""}${a ? progHTML(c.key) : ""}
+  <div class="cc-recog">${recogHTML(c.key, a && a.alg)}</div>${a ? progHTML(c.key) : ""}
   ${ed ? `<div class="ed"><input id="edIn" value="${esc(a ? a.alg : "")}" placeholder="Your alg for this case" spellcheck="false" aria-label="Alg for ${esc(c.name)}"><button class="btn sm pri" data-save="${esc(c.key)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button>${a ? `<button class="btn sm" data-clear="${esc(c.key)}">Remove</button>` : ""}</div>${editErr ? `<div class="err">${esc(editErr)}</div>` : ""}` : ""}</div>`;
         }
         function drawAlgs() {
@@ -17236,7 +17905,7 @@
                     .map(([k, a]) => {
                       const ed = editKey === k;
                       return `<div class="cc">${algPic(a)}<p><b>${esc(SLOTNAME[a.slot] || "")} · ${esc(a.name)}</b><code>${esc(a.alg)}</code>${a.def ? ' <span class="sub">(standard alg)</span>' : ""}</p>${ed ? "" : `<span class="btns"><button class="btn sm" data-edit="${esc(k)}">Edit</button><button class="btn sm" data-setup="${esc(k)}" title="Drill this case">Drill</button></span>`}
-      ${tipLine(tipFor("f2l", a.alg, a.slot))}${progHTML(caseOfKey(k))}
+      ${tipLine(tipFor(a.alg, a.slot))}${progHTML(caseOfKey(k))}
       ${ed ? `<div class="ed"><input id="edIn" value="${esc(a.alg)}" spellcheck="false" aria-label="Alg"><button class="btn sm pri" data-save="${esc(k)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button><button class="btn sm" data-clear="${esc(k)}">Remove</button></div>${editErr ? `<div class="err">${esc(editErr)}</div>` : ""}` : ""}</div>`;
                     })
                     .join("") +
@@ -18263,7 +18932,8 @@
             "Your next solves will have sound when you export them as an MP4. It stays on this device, and only your last " +
             SND_KEEP +
             " solves and saved ones keep it." +
-            (w.dev ? " You'll need to pick the device audio again each time you open the app, the browser won't remember it." : "");
+            (w.dev ? " You'll need to pick the device audio again each time you open the app, the browser won't remember it." : "") +
+            (w.mic ? " Bluetooth headphones can sound worse while the mic's on, so it's only on from when you're scrambled to the end of the solve." : "");
           sndDraw();
         }
         // ask for it now, while you're here, and not in the middle of a solve
@@ -18276,6 +18946,7 @@
           if (w.mic && !(await sndMic()))
             $("soundNote").textContent =
               "The mic's blocked. Allow it for this site in your browser, then pick this again.";
+          if (!snd.rec) sndClose("mic"); // that was just to get your permission. it only comes on once you're scrambled
           sndDraw();
         }
         function applySettings() {
@@ -18357,6 +19028,8 @@
             window.fastMove(face, prime)
           )
             return;
+          if (phase !== "ready" && phase !== "solving") calTurn(face, prime);
+          else calBuf = [];
           if (smartOn() && phase !== "ready" && phase !== "solving") {
             const dm = virt
                 ? vmap(
