@@ -3071,25 +3071,6 @@
         font-family: system-ui, sans-serif;
       }
 
-      .trigl {
-        font-size: 13px;
-        color: var(--soft);
-        margin: 2px 0 4px;
-      }
-
-      .trigl b {
-        color: #e98fb9;
-        font-weight: 600;
-      }
-
-      .trigl .tl-m {
-        color: var(--ink);
-      }
-
-      .trigl .tl-d {
-        color: var(--mut);
-      }
-
       .recog {
         margin-top: 6px;
         font-size: 13px;
@@ -4414,7 +4395,8 @@
         body[data-view="solve"]:not(.hand) .grid .statusrow {
           grid-row: 4;
         }
-        body[data-view="solve"]:not(.hand) .grid #handTip {
+        body[data-view="solve"]:not(.hand) .grid #handTip,
+        body[data-view="solve"]:not(.hand) .grid #sndBtn {
           grid-row: 5;
         }
         body[data-view="solve"]:not(.hand) .grid #chips {
@@ -4471,6 +4453,79 @@
         body.focus #lastAlg {
           display: none !important;
         }
+      }
+      /* the menu and the stages, next to the replay cube */
+      .rside {
+        min-width: 0;
+      }
+      /* Show alg sits in the same spot on every stage, so it can't end up on a line of its own */
+      .step .sh:has(.pdbtn) {
+        position: relative;
+        padding-right: 92px;
+        min-height: 28px;
+      }
+      .step .sh .pdbtn {
+        position: absolute;
+        top: 0;
+        right: 4px;
+        margin: 0;
+      }
+      .pd {
+        position: relative;
+      }
+      .pd .pdalg {
+        padding-right: 22px;
+      }
+      .pdx {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 32px;
+        height: 32px;
+        border: 0;
+        background: none;
+        color: var(--mut);
+        font-size: 12px;
+        cursor: pointer;
+      }
+      #sndBtn {
+        margin-top: 8px;
+        justify-self: start;
+      }
+      #hlBtn {
+        width: 100%;
+        margin-bottom: 10px;
+      }
+      #soundWrap[hidden],
+      #hlBtn[hidden],
+      #hlOwn[hidden] {
+        display: none;
+      }
+      /* highlights pop up */
+      .hlrow {
+        display: grid;
+        gap: 4px;
+        margin-bottom: 10px;
+      }
+      .hlrow select,
+      #hlChoose,
+      #hlList {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      #hlChoose {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .hlmore {
+        margin: 10px 0;
+      }
+      .hlmore summary {
+        cursor: pointer;
+      }
+      .hlmore .sub {
+        font-size: 13px;
       }
       /* save a replay */
       .expop .exprev {
@@ -4712,7 +4767,17 @@
               <option value="off">Off</option>
             </select></label
           >
+          <label id="soundWrap"
+            ><span>Record sound for your replays</span
+            ><select id="sSound">
+              <option value="off">Off</option>
+              <option value="mic">Microphone</option>
+              <option value="dev">Device audio</option>
+              <option value="both">Both</option>
+            </select></label
+          >
         </div>
+        <p class="note" id="soundNote" hidden></p>
         <p class="note">
           <button class="btn sm" id="forgetMac">
             Forget saved MAC addresses
@@ -4926,6 +4991,7 @@
               >+</a
             >
           </div>
+          <button class="btn sm" id="sndBtn" hidden>Pick device audio</button>
           <p class="note" id="handTip" hidden></p>
           <div class="chips" id="chips"></div>
           <div id="pracBox" hidden></div>
@@ -5015,8 +5081,11 @@
               </select>
             </div>
           </div>
-          <div id="vsRecon"></div>
-          <div id="rsteps"></div>
+          <!-- these two share the right side. loose in the grid, the menu takes the whole side and shoves the stages under the cube -->
+          <div class="rside">
+            <div id="vsRecon"></div>
+            <div id="rsteps"></div>
+          </div>
         </div>
         <p class="note">
           Pause is the gap between finishing one stage and starting the next.
@@ -5086,6 +5155,7 @@
                 <tbody id="saved"></tbody>
               </table>
             </div>
+            <button class="btn" id="hlBtn" hidden>Make a highlights video</button>
             <h4 class="histh">
               Your solves <span class="sub">· tap one to watch its replay</span>
             </h4>
@@ -8061,6 +8131,7 @@
           conncal: "on",
           trig: "on",
           ollnames: "names",
+          sound: "off",
         };
         const set = (k) =>
           data.settings && data.settings[k] != null
@@ -8185,8 +8256,6 @@
             return null;
           }
         };
-        const attScore = (x) =>
-          !x.clean ? 0 : x.help ? 1 / 3 : x.gap > 1500 ? 0.5 : 1; // one go as a score: messy 0, needed the hint 1/3, paused over 1.5s 1/2, clean 1
         // Stages, kinda like acubemy's smart training: show (first time) → learn (moves shown, then Ready) → drill (from memory,
         // "Repeats" clean in a row) → check. Check is where the memory model below takes over.
         // INTV is the old fixed check gaps (10 min, 1 h, 1 day...). Only kept so cases from before the new model get a starting stability
@@ -8318,11 +8387,14 @@
           const el = (Date.now() - c.lp) / DAY;
           return Math.round(100 * Math.exp((Math.log(SRS.recall) * el) / c.s));
         };
-        const srsDue = (c) => !c || c.due == null || Date.now() >= c.due;
+        // how far through training a case is: new, learn, drill or check.
+        // cases first met in a solve used to get "oll" or "pll" saved here by mistake, so anything odd counts as new
+        const caseStage = (c) =>
+          c && ["learn", "drill", "check"].includes(c.stage) ? c.stage : "new";
         function caseProgress(ck) {
           const c = data.cs && data.cs[ck],
             a = c ? c.a : [],
-            stg = (c && c.stage) || "new";
+            stg = caseStage(c);
           if (c) srsInit(c);
           const mas = stg === "check" ? srsMastery(c) : 0,
             rcl = stg === "check" ? srsRecall(c) : 0;
@@ -8424,10 +8496,7 @@
             const exe = Math.max(1, mv[mv.length - 1].t - mv[0].t),
               ak = algKeyFor(r.key),
               al = ak ? algLen(data.algs[ak]) : null;
-            const c = (data.cs[r.key] ||= {
-              a: [],
-              stage: r.L <= 5 ? "f2l" : r.L === 6 ? "oll" : "pll",
-            });
+            const c = (data.cs[r.key] ||= { a: [] }); // no stage yet, that's for Train to decide
             c.name = r.name;
             c.t = Date.now();
             c.a.push({
@@ -8469,7 +8538,7 @@
           ];
           const info = keys.map((k) => {
             const c = (data.cs || {})[k] || {};
-            return { k, c, stg: c.stage || "new", p: caseProgress(k) };
+            return { k, c, stg: caseStage(c), p: caseProgress(k) };
           });
           const due = info
             .filter((x) => x.stg === "check" && (x.c.due || 0) <= now)
@@ -8498,7 +8567,7 @@
         function beginAttempt(ak) {
           const ck = caseOfKey(ak),
             c = (data.cs || {})[ck],
-            stg = (c && c.stage) || "new";
+            stg = caseStage(c);
           const m =
             stg === "new"
               ? "show"
@@ -9682,7 +9751,7 @@
               addXP(5);
             } catch (e) {}
           }
-          if (!c.stage) c.stage = "new";
+          c.stage = caseStage(c);
           const Q = srsQuality(c, last, smartAtt.peek);
           if (smartAtt.peek && m !== "show" && m !== "learn") {
             if (c.s) srsUpdate(c, Q.q, "blank", "drill");
@@ -9744,8 +9813,6 @@
           vfix = null;
         // In Virtual cube drills your real cube's colors don't matter, so you might be holding it any way up.
         // So we try all 24 ways of holding it and stick with whichever one makes your turns follow the alg.
-        const ROT_ID = () =>
-          Engine.ROTS.findIndex((r) => r.join() === Engine.ROTS[0].join());
         function vrotPref() {
           const v = (data.settings || {}).vrot;
           return Number.isInteger(v) && v >= 0 && v < 24 ? v : 0;
@@ -10487,13 +10554,6 @@
           }
         }
         addEventListener("resize", () => fitAlgs());
-        const tokLen = (alg) => {
-          try {
-            return Engine.parse(alg).length;
-          } catch (e) {
-            return 0;
-          }
-        }; // long algs get a smaller font so they fit on one line
         const algGroupHTML = (alg) => {
           try {
             const L = Engine.parse(alg).map((m) => m.label);
@@ -10993,9 +11053,6 @@
               ? [c, 0, s, 0, 1, 0, -s, 0, c]
               : [c, -s, 0, s, c, 0, 0, 0, 1];
         };
-        const reduceMotion = matchMedia(
-          "(prefers-reduced-motion: reduce)",
-        ).matches;
         // animate one turn. If turns start piling up (fast TPS) each one plays quicker so the picture keeps up
         function anim(m) {
           if (!disp) disp = Engine.clone(cube);
@@ -11406,6 +11463,7 @@
             setMode("drill");
             drill = a.stage;
             $("dSel").value = a.stage;
+            if (window.drawDPick) drawDPick(); // so the picker lights up the right one
             stats();
             startScramble(false);
             window.scrollTo({ top: 0, behavior: "smooth" });
@@ -11423,6 +11481,7 @@
           setMode("drill");
           drill = a.stage;
           $("dSel").value = a.stage;
+          if (window.drawDPick) drawDPick(); // so the picker lights up the right one
           stats();
           startScramble(false);
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -11911,81 +11970,6 @@
           );
           if (auto && keep) setStatus(keep + " Next case is ready.");
         }
-        // "Set up myself": no notation needed. It names the case, and once that case is on your cube and you pause, you're good to go.
-        let setupT = null,
-          setupTarget = null;
-        function startSetup(auto) {
-          const st = drill,
-            list = drillList(st);
-          if (!list.length) {
-            showScr(
-              `<span class="msg">No ${st.toUpperCase()} algs to drill. Add a few under Algs, or tick more groups.</span>`,
-            );
-            return;
-          }
-          let ak =
-            pendingCase && data.algs[pendingCase]
-              ? pendingCase
-              : pickCase(st, list);
-          pendingCase = null;
-          beginAttempt(ak);
-          const a = data.algs[ak];
-          setupTarget = caseOfKey(ak);
-          phase = "setup";
-          scramble = [];
-          curScr = "";
-          scrNote = "";
-          scrTok++;
-          offStack = [];
-          const nm =
-            a.stage === "f2l"
-              ? `${a.name} (${SLOTNAME[a.slot]})`
-              : caseName(caseOfKey(ak)) || a.name;
-          showScr(
-            `<span class="msg" style="display:flex;gap:10px;align-items:center">${algPic(a)}<span>Set up <b>${esc(nm)}</b> any way you like, for example by doing your alg backwards${st === "f2l" ? " (with the cross and the other three pairs solved)" : ""}. ${drillNote()} When the case is on the cube, pause for a moment: the timer starts on your next turn. Setting up a different ${st.toUpperCase()} case works too.</span></span>`,
-          );
-          if (!auto) {
-            setStatus("Set up the case");
-            setTimer(0, "");
-          } else
-            setStatus(
-              $("status").textContent.replace(
-                / Next (scramble|case) is ready.*$/,
-                "",
-              ) + " Next case is ready.",
-            );
-          live();
-        }
-        function stageCaseKey(cs, st) {
-          const lv = level(cs);
-          if (st === "oll") return lv === 5 ? Analysis.ollKey(cs).key : null;
-          if (st === "pll") {
-            if (lv !== 6) return null;
-            return /skip/.test(Analysis.pllInfo(cs).name)
-              ? null
-              : Analysis.pllKey(cs);
-          }
-          if (st === "f2l") {
-            if (!Analysis.crossDone(cs)) return null;
-            const d = Analysis.pairsDone(cs);
-            if (d.length !== 3) return null;
-            return Analysis.f2lKey(
-              cs,
-              ["FR", "FL", "BR", "BL"].find((x) => !d.includes(x)),
-            ).key;
-          }
-          return null;
-        }
-        function checkSetup() {
-          if (phase !== "setup") return;
-          const k = stageCaseKey(cube, drill);
-          if (!k) return;
-          if (k !== setupTarget) {
-            const ak = algKeyFor(k);
-            drillCur = ak ? { st: drill, ak, done: 0 } : drillCur;
-          }
-          toReady();
-        }
         function startScramble(auto) {
           resetSticky();
           if (mode === "drill" && setupMode() === "virt" && !pendingSetup)
@@ -12231,7 +12215,6 @@
           }
           resetSticky();
           helpLv = new Set();
-          clearTimeout(setupT);
           if (smartOn() && smartAtt && data.algs[smartAtt.ak])
             trackStart(data.algs[smartAtt.ak].alg, cube);
           else trk = null;
@@ -12248,6 +12231,7 @@
           }
           phase = "ready";
           inspStart = performance.now();
+          sndStart();
           const on = set("insp") !== "off";
           showScr(
             `<span class="msg">${scramble.length ? "Scrambled. " : ""}${on ? "Inspection time. The" : "The"} timer starts on your first turn.${scrNote ? " " + esc(scrNote) : ""}</span>`,
@@ -12459,6 +12443,7 @@
               "",
           };
           data.solves.push(solve);
+          sndFinish(solve, t0);
           // cross check: moves vs the best, xcross stars, perfect. Perfect! confetti in cross training
           let cxMsg = "";
           if (!modeKey().startsWith("drill-"))
@@ -12802,7 +12787,6 @@
           BR: "back-right",
           BL: "back-left",
         };
-        const ROTFOR = { FR: "", BR: "y", BL: "y2", FL: "y'" };
         function viewSlot(slot, k) {
           if (k == null) return slot;
           const order = ["FR", "FL", "BL", "BR"];
@@ -12947,23 +12931,6 @@
         }
         let hintHTML = "",
           bLevel = -1;
-        function withAUF(x, alg) {
-          const ms = Engine.parse(alg);
-          let q = ((x % 4) + 4) % 4;
-          let i = 0;
-          while (i < ms.length && ms[i].face === "U") {
-            q = (q + ms[i].q + 4) % 4;
-            i++;
-          }
-          const lead = q === 0 ? [] : [q === 1 ? "U" : q === 2 ? "U2" : "U'"];
-          return {
-            auf: lead.join(" "),
-            rest: ms
-              .slice(i)
-              .map((m) => m.label)
-              .join(" "),
-          };
-        }
         const CYC = ["BL", "BR", "FR", "FL"],
           YLAB = ["", "y", "y2", "y'"];
         const turnTo = (from, to) =>
@@ -13036,18 +13003,6 @@
           return `<div style="display:flex;gap:12px;align-items:center">${picHTML}<div style="flex:1"><div class="h">${head}</div><div class="sub" style="margin:2px 0">${line}</div><div class="alg halg" data-alg="${esc(alg)}">${algGroupHTML(alg)}</div><button class="btn sm pracq" data-pq="${esc(alg)}" data-pn="${esc(pracNameFrom(head))}">Practice this</button>${ak ? altBtn(ak, data.algs[ak]) : ""}${trigToggle(alg)}${rk ? recogHTML(rk) : ""}</div>${extra || ""}</div>`;
         }
         // ---- trigger notes ----
-        // breaks an alg into the bits you already know: "Fat sexy · M' · Reverse sexy". the leftover moves show as they are
-        // (r' R and friends get called M, since that's what they are). nothing shown if there are no triggers in it
-        const SLICE = {
-          "r' R": "M'",
-          "R r'": "M'",
-          "r R'": "M",
-          "R' r": "M",
-          "l L'": "M'",
-          "L' l": "M'",
-          "l' L": "M",
-          "L l'": "M",
-        };
         // the triggers it looks for, longest first so a sune isn't read as bits of something else. add your own here
         const TRIG_NOTES = [
           ["sune", "R U R' U R U2 R'"],
@@ -13064,43 +13019,6 @@
           ["left sexy", "L' U' L U"],
           ["left inverse sexy", "U' L' U L"],
         ].map(([n, a]) => [n, a.split(" ")]);
-        function trigLine(alg) {
-          let ms;
-          try {
-            ms = Engine.parse(
-              Analysis.expand(String(alg).replace(/[()\[\]]/g, " ")),
-            ).map((m) => m.label);
-          } catch (e) {
-            return "";
-          }
-          const parts = [];
-          let i = 0,
-            lo = [],
-            hits = 0;
-          const flush = () => {
-            if (!lo.length) return;
-            const t = lo.join(" ");
-            parts.push(`<span class="tl-m">${esc(SLICE[t] || t)}</span>`);
-            lo = [];
-          };
-          while (i < ms.length) {
-            const t = TRIG_NOTES.find(([, q]) =>
-              q.every((x, j) => ms[i + j] === x),
-            );
-            if (t) {
-              flush();
-              parts.push(`<b>${esc(t[0])}</b>`);
-              i += t[1].length;
-              hits++;
-            } else {
-              lo.push(ms[i]);
-              i++;
-            }
-          }
-          flush();
-          if (!hits) return "";
-          return `<div class="trigl">${parts.join(' <span class="tl-d">·</span> ')}</div>`;
-        }
         // ---- your own recognition hints ----
         // a note per OLL or PLL in your own words (like "no bar on the back, edge isn't the opposite color of the corner, so not a T perm").
         // shows under the alg once the case is spotted, and on the case in Algs. tap add / edit to change it
@@ -13326,7 +13244,6 @@
           if (
             hintMode === "off" ||
             !hintHTML ||
-            phase === "setup" ||
             smartOn() ||
             scrambling()
           ) {
@@ -13695,7 +13612,6 @@
           const loose =
             phase === "idle" ||
             phase === "scrambling" ||
-            phase === "setup" ||
             phase === "hand"; // not timing: the readout just follows the cube
           if (loose && spamOn()) return spamDraw(); // spamming an alg: the card stays on it, no case swapping
           if (loose && sticky.state && sticky.dip > 0) {
@@ -14159,10 +14075,9 @@
           return `<div class="sm crossx">${cx.m} move${cx.m === 1 ? "" : "s"}${cx.b != null ? `, best was ${cx.b}` : ""} ${star}${cx.miss ? `<div class="miss">Missed an xcross: <b>${esc(cx.miss.mv)}</b> <span class="sub">(${cx.miss.n} moves, cross + ${SLOTNAME[cx.miss.slot]} pair, held how you solve)</span></div>` : ""}</div>`;
         }
         // the 2 look tag on OLL or PLL in the breakdown, with a button to practise the 1 look alg
-        function twoTag(r) {
-          const ak = algKeyFor(r.key),
-            a = ak && data.algs[ak];
-          return `<div class="sm"><span class="sbadge silver">2 look</span>${a ? ` <button class="btn sm pracq" data-pq="${esc(a.alg)}" data-pn="${esc(r.name)}">Practice ${esc(r.name)}</button>` : ""}</div>`;
+        // no practice button here any more, Show alg turns into Drill
+        function twoTag() {
+          return '<div class="sm"><span class="sbadge silver">2 look</span></div>';
         }
         function closeRecon() {
           rpStop();
@@ -14290,7 +14205,7 @@
                 (k === firstF && f2lRows.length
                   ? `<div class="sgrp">F2L <span class="sub">[${(f2lT / 1000).toFixed(2)}]</span>${gGap(f2lT, f2lAim)}<span class="sub"> · ${f2lN} turns · ${f2lRows.length} pair${f2lRows.length === 1 ? "" : "s"}</span>${goalBar(f2lT, f2lAim)}</div>`
                   : "") +
-                `<div class="step${r.L >= 2 && r.L <= 5 ? " ind" : ""}" data-k="${k}"><div class="sh"><span class="dotc" style="background:${STCOL[r.L - 1]}"></span>${esc(STAGES[r.L - 1][1])} <span class="sub">[${(r.time / 1000).toFixed(2)}]</span>${gGap(r.time, aim)}${pre ? '<span class="bd">already solved</span>' : r.L > 1 && r.name ? `<span class="bd">${r.cols ? sw(r.cols) + " " : ""}${esc(r.name)}</span>` : ""}${!pre && r.key && algKeyFor(r.key) ? `<button class="btn sm pdbtn" data-pd="${k}">${pd && pd.k === k ? "Hide alg" : "Show alg"}</button>` : ""}</div>${goalBar(r.time, aim)}${pd && pd.k === k ? '<div class="pd" id="pdBox"></div>' : ""}${r.mv ? `<div class="mv">${fmtStr(r.mv)}</div>` : ""}${r.L === 1 && sv.cx ? crossLine(sv.cx) : ""}${r.two ? twoTag(r) : ""}${r.slip ? '<div class="sm"><span class="sub">Went wrong here and had to go back, so it\'s not counted in your case stats.</span></div>' : ""}${pre ? "" : `<div class="sm">${r.n} turn${r.n === 1 ? "" : "s"}${sv.gyro ? " · " + rotTag(r) : ""}${r.L > 1 ? ` · <span class="${r.pause === maxPause && r.pause > 300 ? "pause-hi" : ""}">pause ${(r.pause / 1000).toFixed(2)}s</span>` : ""}${tps ? ` · ${tps.toFixed(1)} TPS` : ""}</div>`}</div>`
+                `<div class="step${r.L >= 2 && r.L <= 5 ? " ind" : ""}" data-k="${k}"><div class="sh"><span class="dotc" style="background:${STCOL[r.L - 1]}"></span>${esc(STAGES[r.L - 1][1])} <span class="sub">[${(r.time / 1000).toFixed(2)}]</span>${gGap(r.time, aim)}${pre ? '<span class="bd">already solved</span>' : r.L > 1 && r.name ? `<span class="bd">${r.cols ? sw(r.cols) + " " : ""}${esc(r.name)}</span>` : ""}${!pre && r.key && algKeyFor(r.key) ? (pd && pd.k === k ? `<button class="btn sm pri pdbtn" data-pdrill="${esc(algKeyFor(r.key))}">Drill</button>` : `<button class="btn sm pdbtn" data-pd="${k}">Show alg</button>`) : ""}</div>${goalBar(r.time, aim)}${pd && pd.k === k ? '<div class="pd" id="pdBox"></div>' : ""}${r.mv ? `<div class="mv">${fmtStr(r.mv)}</div>` : ""}${r.L === 1 && sv.cx ? crossLine(sv.cx) : ""}${r.two ? twoTag() : ""}${r.slip ? '<div class="sm"><span class="sub">Went wrong here and had to go back, so it\'s not counted in your case stats.</span></div>' : ""}${pre ? "" : `<div class="sm">${r.n} turn${r.n === 1 ? "" : "s"}${sv.gyro ? " · " + rotTag(r) : ""}${r.L > 1 ? ` · <span class="${r.pause === maxPause && r.pause > 300 ? "pause-hi" : ""}">pause ${(r.pause / 1000).toFixed(2)}s</span>` : ""}${tps ? ` · ${tps.toFixed(1)} TPS` : ""}</div>`}</div>`
               );
             })
             .join("");
@@ -14304,20 +14219,7 @@
           $("rplay").hidden = !start;
           $("recon").classList.toggle("nosplit", !!sv.hand);
           if (start) {
-            rp.moves = sv.mv
-              ? sv.mv
-                  .split(" ")
-                  .map((l) => ({
-                    face: l[0],
-                    q: l.endsWith("'") ? -1 : l.endsWith("2") ? 2 : 1,
-                  }))
-              : [];
-            rp.states = [Engine.clone(start)];
-            for (const m of rp.moves) {
-              Engine.apply(start, m);
-              rp.states.push(Engine.clone(start));
-            }
-            rp.total = sv.ts.length ? sv.ts[sv.ts.length - 1] : 0;
+            Object.assign(rp, rpBuild(sv, start));
             rView.build(rp.states[0], set("look") === "toon");
             const pc = (x) =>
               (rp.total ? Math.min(100, (x / rp.total) * 100) : 0).toFixed(2) +
@@ -14340,15 +14242,30 @@
           }
           $("recon").hidden = false;
         }
+        // a saved solve back into moves, plus what the cube looked like after each one
+        function rpBuild(sv, start = Engine.fromFacelets(sv.st, sv.wb !== false)) {
+          const moves = sv.mv
+              ? sv.mv.split(" ").map((l) => ({
+                  face: l[0],
+                  q: l.endsWith("'") ? -1 : l.endsWith("2") ? 2 : 1,
+                }))
+              : [],
+            states = [Engine.clone(start)];
+          for (const m of moves) {
+            Engine.apply(start, m);
+            states.push(Engine.clone(start));
+          }
+          return { moves, states, total: sv.ts.length ? sv.ts[sv.ts.length - 1] : 0 };
+        }
         // how long a turn takes on screen in the replay: about 150ms, less if the next move came quicker than that (in solve time, not screen time)
-        function rpTurnLen(j) {
-          const ts = rp.sv.ts,
+        function rpTurnLen(j, sv = rp.sv) {
+          const ts = sv.ts,
             gap = j > 0 ? ts[j] - ts[j - 1] : 150;
           return Math.max(40, Math.min(150, gap * 0.9));
         }
         // how the cube was being held at time t (after i turns), or null if there's no gyro recording
-        function rpGrip(i, t) {
-          const or = rp.sv && rp.sv.or;
+        function rpGrip(i, t, sv = rp.sv) {
+          const or = sv && sv.or;
           let o = -1;
           if (or && or.length) {
             for (let j = Math.min(i, or.length) - 1; j >= 0; j--)
@@ -14359,7 +14276,7 @@
             if (o < 0) o = or.find((x) => x >= 0) ?? -1;
           }
           let R = o >= 0 ? Engine.ROTS[o] : null;
-          const gy = rp.sv && rp.sv.gy;
+          const gy = sv && sv.gy;
           if (gy && gy.length) {
             let k = 0;
             while (k + 1 < gy.length && gy[k + 1][0] <= t) k++;
@@ -14510,7 +14427,7 @@
           const el = document.getElementById("pdBox");
           if (!el || !pd) return;
           const back = pd.T && pd.T.off ? tkUndo(pd.T) : "";
-          el.innerHTML = `<div class="mv pdalg">${pd.T ? tkHTML(pd.T) : esc(pd.alg)}</div>${back ? `<div class="sm"><span class="undo2">${back}</span></div>` : ""}<div class="sm">${pd.n ? `<b class="pdn">${esc(doneMsg(pd.n))}</b>` : "Do it on your cube, any angle. Just practice, nothing's saved."}</div>`;
+          el.innerHTML = `<button class="pdx" data-pdx aria-label="Hide alg" title="Hide alg">✕</button><div class="mv pdalg">${pd.T ? tkHTML(pd.T) : esc(pd.alg)}</div>${back ? `<div class="sm"><span class="undo2">${back}</span></div>` : ""}<div class="sm">${pd.n ? `<b class="pdn">${esc(doneMsg(pd.n))}</b>` : "Do it on your cube, any angle. Just practice, nothing's saved."}</div>`;
         }
         // the little count after each go. Add your own milestones here
         const DONE_EGGS = {
@@ -15013,12 +14930,26 @@
           }
         }
         $("rsteps").addEventListener("click", (e) => {
+          // second press: the same button says Drill now, so off to Train with that case
+          const dr = e.target.closest("[data-pdrill]");
+          if (dr) {
+            e.stopPropagation();
+            closeRecon();
+            pd = null;
+            startCaseScramble(dr.dataset.pdrill);
+            window.goView("train");
+            return;
+          }
+          if (e.target.closest("[data-pdx]")) {
+            e.stopPropagation();
+            pdClose();
+            return;
+          }
           const b = e.target.closest("[data-pd]");
           if (b) {
             e.stopPropagation();
             const k = +b.dataset.pd;
-            if (pd && pd.k === k) pdClose();
-            else pdOpen(k);
+            pdOpen(k);
             const el = document.querySelector(`#rsteps .step[data-k="${k}"]`);
             if (el) {
               document
@@ -15148,9 +15079,9 @@
           }
         }
         // ---------- the moves, how you'd have called them while holding it ----------
-        function exMoves(sv) {
+        function exMoves(sv, moves) {
           const out = [];
-          rp.moves.forEach((m, j) => {
+          moves.forEach((m, j) => {
             const o = sv.or && sv.or[j] >= 0 ? Engine.ROTS[sv.or[j]] : null,
               raw = sv.wb !== false ? FMAP[m.face] : m.face,
               face = o ? FACEOF(Engine.app(o, Engine.FACEDIR[raw])) : m.face,
@@ -15165,11 +15096,9 @@
           });
           return out;
         }
-        // everything the frames need, worked out once
-        function exSetup(kind) {
-          const sv = rp.sv,
-            S = EX_SIZE[kind],
-            css = getComputedStyle(document.documentElement),
+        // the app's colors, for whatever size the video is
+        function exColors(S) {
+          const css = getComputedStyle(document.documentElement),
             body = getComputedStyle($("rcube")),
             get = (n, d) => (css.getPropertyValue(n) || "").trim() || d,
             cols = {};
@@ -15177,21 +15106,27 @@
             cols[k] = (body.getPropertyValue("--c-" + k) || "").trim() || COL[k];
           return {
             ...S,
-            sv,
-            states: rp.states,
-            moves: rp.moves,
-            list: exMoves(sv),
-            total: rp.total,
-            V: exView(),
             cols,
             bg: get("--bg", "#141219"),
             ink: get("--ink", "#fff"),
             soft: get("--soft", "#999"),
             acc: get("--acc", "#9A88D4"),
+          };
+        }
+        // everything the frames need, worked out once. S = the size
+        function exSetup(S, sv) {
+          const B = rpBuild(sv);
+          return {
+            ...exColors(S),
+            ...B,
+            sv,
+            list: exMoves(sv, B.moves),
+            V: exView(),
             time: fmt(eff(sv)) + (sv.pen === "+2" ? "+" : ""),
           };
         }
-        // draws the replay as it is at t ms
+        // draws the replay as it is at t ms. the highlights video can also give it
+        // X.title = a heading, X.from and X.to = just part of the solve, X.splits = the stages to show as you finish them
         function exFrame(g, X, t) {
           const { w, h, sv } = X,
             ts = sv.ts;
@@ -15200,18 +15135,39 @@
           g.fillStyle = X.bg;
           g.fillRect(0, 0, w, h);
           // the cube, with the next turn partway through if it's on its way
-          const len = i < X.moves.length ? rpTurnLen(i) : 1,
+          const len = i < X.moves.length ? rpTurnLen(i, sv) : 1,
             left = i < X.moves.length ? ts[i] - t : 1e9,
             raw = left < len ? 1 - left / len : 0,
             e = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2,
-            R = rpGrip(i, t),
+            R = rpGrip(i, t, sv),
             V = R ? MM(X.V, sv.wb !== false ? MM(R, Z2) : R) : X.V;
-          exCube(g, X.states[i], raw ? X.moves[i] : null, e, V, w / 2, h * 0.51, w * 0.172, X.cols);
+          exCube(g, X.states[i], raw ? X.moves[i] : null, e, V, w / 2, h * 0.51, w * (X.splits ? 0.142 : X.title ? 0.162 : 0.172), X.cols); // a bit smaller when there's more to fit in
           // timer
           g.textAlign = "center";
           g.fillStyle = X.ink;
           g.font = `300 ${Math.round(w * 0.13)}px system-ui, sans-serif`;
-          g.fillText(t >= X.total ? X.time : fmt(t), w / 2, h * 0.14);
+          g.fillText(
+            X.to != null ? fmt(t - X.from) : t >= X.total ? X.time : fmt(t),
+            w / 2,
+            h * (X.title ? 0.165 : 0.14),
+          );
+          if (X.title) {
+            g.font = `600 ${Math.round(w * 0.042)}px system-ui, sans-serif`;
+            g.fillStyle = X.acc;
+            g.fillText(X.title, w / 2, h * 0.06);
+          }
+          // splits, each one turns up as you finish it
+          if (X.splits)
+            Object.entries(X.splits).forEach(([k, [a, b]], n, all) => {
+              if (t < b) return;
+              const x = (w * (n + 0.5)) / all.length;
+              g.font = `600 ${Math.round(w * 0.032)}px system-ui, sans-serif`;
+              g.fillStyle = X.soft;
+              g.fillText(k, x, h * 0.785);
+              g.font = `500 ${Math.round(w * 0.046)}px system-ui, sans-serif`;
+              g.fillStyle = X.ink;
+              g.fillText(fmt(b - a), x, h * 0.822);
+            });
           // the stage you're on
           const row = (sv.rows || []).find(
             (r) => r.i0 != null && Math.max(0, i - 1) >= r.i0 && Math.max(0, i - 1) <= r.i1,
@@ -15223,15 +15179,17 @@
             g.fillText(
               row.L > 5 && row.name && row.name !== what ? `${what} · ${row.name}` : what,
               w / 2,
-              h * 0.19,
+              h * (X.title ? 0.21 : 0.19),
             );
           // the last few moves, newest in the app color
-          const seen = X.list.filter((m) => m.t <= t).slice(-9);
+          const seen = X.list
+            .filter((m) => m.t <= t && (X.from == null || m.t > X.from))
+            .slice(-9);
           g.font = `600 ${Math.round(w * 0.05)}px ui-monospace, monospace`;
           const gap = w * 0.1,
             x0 = w / 2 - ((seen.length - 1) * gap) / 2;
           seen.forEach((m, k) => {
-            g.fillStyle = k === seen.length - 1 && t < X.total ? X.acc : X.soft;
+            g.fillStyle = k === seen.length - 1 && t < (X.to ?? X.total) ? X.acc : X.soft;
             g.fillText(m.text, x0 + k * gap, h * 0.87);
           });
           // how far through
@@ -15240,7 +15198,9 @@
           g.fillRect(w * 0.1, h * 0.93, w * 0.8, h * 0.006);
           g.globalAlpha = 1;
           g.fillStyle = X.acc;
-          g.fillRect(w * 0.1, h * 0.93, w * 0.8 * Math.min(1, t / (X.total || 1)), h * 0.006);
+          const a = X.from || 0,
+            part = (X.to ?? X.total) - a || 1; // just the part we're showing
+          g.fillRect(w * 0.1, h * 0.93, w * 0.8 * Math.min(1, (t - a) / part), h * 0.006);
         }
         // ---------- making the file ----------
         let exLib = null;
@@ -15250,42 +15210,88 @@
             throw e;
           }));
         const exBreath = () => new Promise((r) => setTimeout(r, 0)); // let the page draw, so the bar moves and Cancel works
-        // onPart(0 to 1) for the bar, stop() = true when you've hit Cancel. speed = the replay speed you've got picked
-        async function exMake(kind, speed, onPart, stop) {
-          const lib = await exLoad(),
-            X = exSetup(kind),
-            secs = X.total / 1000 / speed + EX_TAIL,
-            N = Math.max(2, Math.ceil(secs * X.fps)),
-            c = document.createElement("canvas");
-          c.width = X.w;
-          c.height = X.h;
-          const g = c.getContext("2d", { willReadFrequently: kind === "gif" }),
-            at = (n) => Math.min(X.total, (n / X.fps) * 1000 * speed);
+        const EX_RATE = 48000; // sound samples a second
+        // the bar and Cancel: call it now and then while something slow's going on
+        function exRest(onPart) {
           let last = performance.now();
-          const rest = async (n) => {
+          return async (part) => {
             if (performance.now() - last < 40) return;
-            onPart(n / N);
+            onPart(part);
             await exBreath();
             last = performance.now();
           };
-          if (kind === "gif") {
-            const gif = lib.GIFEncoder();
-            // one set of colors for the whole thing: taken from the start, so it doesn't flicker
-            exFrame(g, X, 0);
-            const pal = lib.quantize(g.getImageData(0, 0, X.w, X.h).data, 128);
-            for (let n = 0; n < N; n++) {
-              if (stop()) return null;
-              exFrame(g, X, at(n));
-              const px = g.getImageData(0, 0, X.w, X.h).data;
-              gif.writeFrame(lib.applyPalette(px, pal), X.w, X.h, {
-                palette: n ? undefined : pal,
-                delay: 1000 / X.fps,
-              });
-              await rest(n);
-            }
-            gif.finish();
-            return new Blob([gif.bytes()], { type: "image/gif" });
+        }
+        // onPart(0 to 1) for the bar, stop() = true when you've hit Cancel. speed = the replay speed you've got picked
+        // withSound only does anything for an MP4 at x1, sped up it'd just be noise
+        async function exMake(kind, speed, withSound, onPart, stop) {
+          const S = EX_SIZE[kind],
+            X = exSetup(S, rp.sv),
+            secs = X.total / 1000 / speed + EX_TAIL,
+            at = (n) => Math.min(X.total, (n / X.fps) * 1000 * speed);
+          if (kind === "gif") return exGif(X, secs, at, onPart, stop);
+          return exVideo({
+            ...S,
+            secs,
+            draw: (g, n) => exFrame(g, X, at(n)),
+            sound: withSound && speed === 1 ? await sndFor(rp.sv, secs) : null,
+            onPart,
+            stop,
+          });
+        }
+        async function exGif(X, secs, at, onPart, stop) {
+          const lib = await exLoad(),
+            N = Math.max(2, Math.ceil(secs * X.fps)),
+            c = document.createElement("canvas"),
+            rest = exRest(onPart);
+          c.width = X.w;
+          c.height = X.h;
+          const g = c.getContext("2d", { willReadFrequently: true }),
+            gif = lib.GIFEncoder();
+          // one set of colors for the whole thing: taken from the start, so it doesn't flicker
+          exFrame(g, X, 0);
+          const pal = lib.quantize(g.getImageData(0, 0, X.w, X.h).data, 128);
+          for (let n = 0; n < N; n++) {
+            if (stop()) return null;
+            exFrame(g, X, at(n));
+            const px = g.getImageData(0, 0, X.w, X.h).data;
+            gif.writeFrame(lib.applyPalette(px, pal), X.w, X.h, {
+              palette: n ? undefined : pal,
+              delay: 1000 / X.fps,
+            });
+            await rest(n / N);
           }
+          gif.finish();
+          return new Blob([gif.bytes()], { type: "image/gif" });
+        }
+        // AAC plays everywhere. some Linux browsers can't make it, so those get Opus
+        async function exSoundConf() {
+          if (!window.AudioEncoder) return null;
+          for (const [codec, name] of [
+            ["mp4a.40.2", "aac"],
+            ["opus", "opus"],
+          ]) {
+            const t = {
+              codec,
+              sampleRate: EX_RATE,
+              numberOfChannels: 2,
+              bitrate: 128000,
+            };
+            try {
+              if ((await AudioEncoder.isConfigSupported(t)).supported)
+                return { conf: t, name };
+            } catch (e) {}
+          }
+          return null;
+        }
+        // makes an MP4. draw(g, n) draws frame n, sound = an AudioBuffer as long as the video, or null for none
+        async function exVideo({ w, h, fps, rate = 4e6, secs, draw, sound, onPart, stop }) {
+          const lib = await exLoad(),
+            N = Math.max(2, Math.ceil(secs * fps)),
+            c = document.createElement("canvas"),
+            rest = exRest(onPart);
+          c.width = w;
+          c.height = h;
+          const g = c.getContext("2d");
           if (!window.VideoEncoder)
             throw new Error("This browser can't make MP4s. Try a GIF instead.");
           // try the good H.264 settings first, then simpler ones
@@ -15293,10 +15299,10 @@
           for (const codec of ["avc1.640020", "avc1.4d0020", "avc1.420020", "avc1.42001f"]) {
             const t = {
               codec,
-              width: X.w,
-              height: X.h,
-              bitrate: 4e6,
-              framerate: X.fps,
+              width: w,
+              height: h,
+              bitrate: rate,
+              framerate: fps,
               avc: { format: "avc" },
             };
             try {
@@ -15308,106 +15314,177 @@
           }
           if (!conf)
             throw new Error("This browser can't make MP4s. Try a GIF instead.");
+          const sc = sound ? await exSoundConf() : null;
+          if (sound && !sc)
+            throw new Error("This browser can't put sound in a video. Try it without.");
           const mux = new lib.Muxer({
             target: new lib.ArrayBufferTarget(),
-            video: { codec: "avc", width: X.w, height: X.h },
+            video: { codec: "avc", width: w, height: h },
+            ...(sc && {
+              audio: { codec: sc.name, numberOfChannels: 2, sampleRate: EX_RATE },
+            }),
             fastStart: "in-memory", // so it starts playing straight away in Discord
           });
           let bad = null;
           const enc = new VideoEncoder({
-            output: (chunk, meta) => mux.addVideoChunk(chunk, meta),
-            error: (e) => (bad = e),
-          });
+              output: (chunk, meta) => mux.addVideoChunk(chunk, meta),
+              error: (e) => (bad = e),
+            }),
+            aenc =
+              sc &&
+              new AudioEncoder({
+                output: (chunk, meta) => mux.addAudioChunk(chunk, meta),
+                error: (e) => (bad = e),
+              });
           enc.configure(conf);
+          if (aenc) aenc.configure(sc.conf);
+          let heard = 0; // how much of the sound's gone in so far, in samples
+          // the sound goes in alongside the picture, a tenth of a second at a time
+          const hear = (until) => {
+            const step = EX_RATE / 10;
+            while (aenc && heard < Math.min(sound.length, until)) {
+              const len = Math.min(step, sound.length - heard),
+                px = new Float32Array(len * 2);
+              for (let ch = 0; ch < 2; ch++)
+                px.set(
+                  sound
+                    .getChannelData(Math.min(ch, sound.numberOfChannels - 1))
+                    .subarray(heard, heard + len),
+                  ch * len,
+                );
+              const a = new AudioData({
+                format: "f32-planar",
+                sampleRate: EX_RATE,
+                numberOfFrames: len,
+                numberOfChannels: 2,
+                timestamp: Math.round((heard * 1e6) / EX_RATE),
+                data: px,
+              });
+              aenc.encode(a);
+              a.close();
+              heard += len;
+            }
+          };
           try {
             for (let n = 0; n < N; n++) {
               if (stop()) return null;
               if (bad) throw bad;
-              exFrame(g, X, at(n));
+              draw(g, n);
               const f = new VideoFrame(c, {
-                timestamp: Math.round((n * 1e6) / X.fps),
-                duration: Math.round(1e6 / X.fps),
+                timestamp: Math.round((n * 1e6) / fps),
+                duration: Math.round(1e6 / fps),
               });
-              enc.encode(f, { keyFrame: n % (X.fps * 2) === 0 });
+              enc.encode(f, { keyFrame: n % (fps * 2) === 0 });
               f.close();
+              hear(((n + 1) / fps) * EX_RATE);
               while (enc.encodeQueueSize > 6 && !bad) await exBreath(); // don't pile up frames on a slow phone
-              await rest(n);
+              await rest(n / N);
             }
+            hear(Infinity);
             await enc.flush();
+            if (aenc) await aenc.flush();
             if (bad) throw bad;
           } finally {
             if (enc.state !== "closed") enc.close();
+            if (aenc && aenc.state !== "closed") aenc.close();
           }
           mux.finalize();
           return new Blob([mux.target.buffer], { type: "video/mp4" });
         }
         // ---------- the pop up ----------
-        function exOpen() {
-          rpStop();
-          rpShow(rp.i);
-          const speed = rp.speed || 1,
-            d = document.createElement("div");
+        // Export and the highlights video both use this: the box, the bar with Cancel, then the finished file with Share and Download
+        function exPop(label) {
+          const d = document.createElement("div"),
+            acts = {};
           d.className = "ccheck expop";
           d.setAttribute("role", "dialog");
           d.setAttribute("aria-modal", "true");
-          d.setAttribute("aria-label", "Export this replay");
+          d.setAttribute("aria-label", label);
           document.body.append(d);
-          let stopped = false,
+          let job = null,
             url = "";
           const close = () => {
-            stopped = true;
+            if (job) job.off = true;
             if (url) URL.revokeObjectURL(url);
             document.removeEventListener("keydown", esc2);
             d.remove();
           };
           const esc2 = (e) => e.key === "Escape" && close();
           document.addEventListener("keydown", esc2);
-          const pick = (err) => {
-            d.innerHTML = `<div class="box"><h2>Export this replay</h2><p>${err ? esc(err) : `The cube, the timer and the moves, at ×${speed} speed. MP4 looks best, GIF plays anywhere.`}</p>
-  <div class="acts"><button class="btn pri" data-ex="mp4">MP4</button><button class="btn" data-ex="gif">GIF</button><button class="btn" data-ex="close">Close</button></div></div>`;
-          };
-          const run = async (kind) => {
-            stopped = false;
-            d.innerHTML = `<div class="box"><h2>Making your ${kind.toUpperCase()}…</h2><p>Keep this open, it won't take long.</p><div class="exbar"><i></i></div><div class="acts"><button class="btn" data-ex="stop">Cancel</button></div></div>`;
-            const bar = d.querySelector(".exbar i");
-            try {
-              const blob = await exMake(
-                kind,
-                speed,
-                (p) => (bar.style.width = Math.round(p * 100) + "%"),
-                () => stopped,
-              );
-              if (!blob || !d.isConnected) return;
-              const name = `FaceT ${fmt(eff(rp.sv)).replace(":", ".")}.${kind}`,
-                file = new File([blob], name, { type: blob.type }),
-                canShare = !!(navigator.canShare && navigator.canShare({ files: [file] })),
-                mb = blob.size / 1048576;
-              url = URL.createObjectURL(blob);
-              d.innerHTML = `<div class="box"><h2>Ready!</h2>${kind === "mp4" ? `<video class="exprev" src="${url}" autoplay loop muted playsinline></video>` : `<img class="exprev" src="${url}" alt="Your replay">`}
-  <p>${mb < 0.1 ? "Under 0.1" : mb.toFixed(1)} MB</p>
-  <div class="acts">${canShare ? '<button class="btn pri" data-ex="share">Share</button>' : ""}<a class="btn${canShare ? "" : " pri"}" href="${url}" download="${esc(name)}" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Download</a><button class="btn" data-ex="close">Close</button></div></div>`;
-              const sh = d.querySelector('[data-ex="share"]');
-              if (sh)
-                sh.onclick = () =>
-                  navigator.share({ files: [file] }).catch(() => {}); // closing the share menu counts as an error, so ignore it
-            } catch (e) {
-              console.warn("export", e);
-              if (d.isConnected)
-                pick("Couldn't make that one: " + ((e && e.message) || e));
-            }
-          };
           d.addEventListener("click", (e) => {
             const b = e.target.closest("[data-ex]");
             if (!b) return;
             const v = b.dataset.ex;
             if (v === "close") close();
             else if (v === "stop") {
-              stopped = true;
-              pick();
-            } else if (v !== "share") run(v);
+              job.off = true;
+              job.back();
+            } else if (acts[v]) acts[v]();
           });
+          return {
+            el: d,
+            on: (k, f) => (acts[k] = f),
+            // shows the bar. set .back to whatever Cancel should go back to
+            busy(title, text) {
+              const j = (job = { off: false, back: close });
+              d.innerHTML = `<div class="box"><h2>${title}</h2><p>${text}</p><div class="exbar"><i></i></div><div class="acts"><button class="btn" data-ex="stop">Cancel</button></div></div>`;
+              const bar = d.querySelector(".exbar i");
+              j.part = (p) => (bar.style.width = Math.round(p * 100) + "%");
+              j.stopped = () => j.off;
+              return j;
+            },
+            // loud = it's got sound, so you get a play button instead of it looping quietly
+            ready(blob, name, loud) {
+              if (!d.isConnected) return;
+              const file = new File([blob], name, { type: blob.type }),
+                canShare = !!(navigator.canShare && navigator.canShare({ files: [file] })),
+                mb = blob.size / 1048576;
+              if (url) URL.revokeObjectURL(url);
+              url = URL.createObjectURL(blob);
+              d.innerHTML = `<div class="box"><h2>Ready!</h2>${blob.type === "video/mp4" ? `<video class="exprev" src="${url}" ${loud ? "controls" : "autoplay loop muted"} playsinline></video>` : `<img class="exprev" src="${url}" alt="Your replay">`}
+  <p>${mb < 0.1 ? "Under 0.1" : mb.toFixed(1)} MB</p>
+  <div class="acts">${canShare ? '<button class="btn pri" data-ex="share">Share</button>' : ""}<a class="btn${canShare ? "" : " pri"}" href="${url}" download="${esc(name)}" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Download</a><button class="btn" data-ex="close">Close</button></div></div>`;
+              acts.share = () => navigator.share({ files: [file] }).catch(() => {}); // closing the share menu counts as an error, so ignore it
+            },
+          };
+        }
+        function exOpen() {
+          rpStop();
+          rpShow(rp.i);
+          const speed = rp.speed || 1,
+            sv = rp.sv,
+            d = exPop("Export this replay");
+          let loud = !!sv.au && speed === 1;
+          const pick = (err) => {
+            d.el.innerHTML = `<div class="box"><h2>Export this replay</h2><p>${err ? esc(err) : `The cube, the timer and the moves, at ×${speed} speed. MP4 looks best, GIF plays anywhere.`}${!err && sv.au ? (speed === 1 ? " Only the MP4 has sound." : " Set the replay to ×1 if you want the sound too.") : ""}</p>
+  ${sv.au && speed === 1 ? `<p><label><input type="checkbox" id="exLoud"${loud ? " checked" : ""}> With sound</label></p>` : ""}
+  <div class="acts"><button class="btn pri" data-ex="mp4">MP4</button><button class="btn" data-ex="gif">GIF</button><button class="btn" data-ex="close">Close</button></div></div>`;
+            if ($("exLoud")) $("exLoud").onchange = (e) => (loud = e.target.checked);
+          };
+          const run = async (kind) => {
+            const job = d.busy(
+              `Making your ${kind.toUpperCase()}…`,
+              "Keep this open, it won't take long.",
+            );
+            job.back = pick;
+            try {
+              const blob = await exMake(kind, speed, loud, job.part, job.stopped);
+              if (blob)
+                d.ready(
+                  blob,
+                  `FaceT ${fmt(eff(sv)).replace(":", ".")}.${kind}`,
+                  loud && kind === "mp4",
+                );
+            } catch (e) {
+              console.warn("export", e);
+              if (d.el.isConnected)
+                pick("Couldn't make that one: " + ((e && e.message) || e));
+            }
+          };
+          d.on("mp4", () => run("mp4"));
+          d.on("gif", () => run("gif"));
           pick();
-          d.querySelector("button").focus();
+          d.el.querySelector(".btn.pri").focus();
         }
         $("racts").addEventListener("click", (e) => {
           if (e.target.closest('[data-r="export"]')) {
@@ -15415,6 +15492,560 @@
             exOpen();
           }
         });
+        // ========== sound for your replays ==========
+        // records the mic, what your computer's playing, or both while you solve, so the MP4 has sound. off until you pick it in Settings.
+        // recordings stay on this device. only the last few solves keep theirs (plus any you've starred), or they'd eat your storage
+        const SND_KEEP = 10;
+        const SND_TAIL = 1200; // keeps going for a bit after the last turn, so you hear the cube go down
+        const SND_MAX_WAIT = 120; // seconds. sat in inspection longer than this? start the recording again so it doesn't get huge
+        const SND_DB = /\/test\//.test(location.pathname)
+          ? "facet-sound-test"
+          : "facet-sound"; // FaceTest keeps its own
+        const snd = {
+          rec: null, // the recording that's going right now: { mr, start, born }
+          go: 0, // goes up every time we start or stop, so a slow mic can't start an old recording
+          mic: null,
+          dev: null,
+          ctx: null, // only for mixing the two together
+          skip: false, // said no to device audio, so don't keep asking till the app's opened again
+        };
+        // what this device can actually do. phones have no way to share their own sound with a website, even if the browser says it can
+        const sndCan = (() => {
+          const md = navigator.mediaDevices,
+            phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+          return {
+            mic: !!(md && md.getUserMedia && window.MediaRecorder),
+            dev: !!(md && md.getDisplayMedia && window.MediaRecorder && !phone),
+          };
+        })();
+        function sndWant() {
+          const v = set("sound");
+          return {
+            mic: sndCan.mic && (v === "mic" || v === "both"),
+            dev: sndCan.dev && (v === "dev" || v === "both"),
+          };
+        }
+        const sndAlive = (s) =>
+          !!s && s.getAudioTracks().some((t) => t.readyState === "live");
+        function sndClose(k) {
+          if (snd[k]) snd[k].getTracks().forEach((t) => t.stop());
+          snd[k] = null;
+        }
+        // ---------- getting the sound ----------
+        async function sndMic() {
+          if (sndAlive(snd.mic)) return true;
+          try {
+            // all the phone call cleanup is off, it'd treat the sound of the cube as noise and cut it out
+            snd.mic = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false,
+              },
+            });
+            return true;
+          } catch (e) {
+            console.warn("mic", e);
+            return false;
+          }
+        }
+        // the browser only lets this happen straight after a tap, and it never remembers what you picked
+        async function sndDevice() {
+          if (sndAlive(snd.dev)) return true;
+          let s = null;
+          try {
+            s = await navigator.mediaDevices.getDisplayMedia({
+              video: { frameRate: 1 }, // it won't share sound without a picture. we never look at it
+              audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false,
+              },
+              systemAudio: "include",
+            });
+          } catch (e) {
+            snd.skip = true; // closed it, that's a no
+            sndDraw();
+            return false;
+          }
+          if (!s.getAudioTracks().length) {
+            s.getTracks().forEach((t) => t.stop());
+            setStatus("No sound came with that one. Try again and switch on the audio option.");
+            sndDraw();
+            return false;
+          }
+          snd.dev = s;
+          s.getAudioTracks()[0].addEventListener("ended", () => {
+            snd.dev = null;
+            sndDraw();
+          });
+          sndDraw();
+          return true;
+        }
+        // the wee button on the Solve screen. only there when device audio's on and hasn't been picked yet
+        function sndDraw() {
+          $("sndBtn").hidden =
+            !sndWant().dev || sndAlive(snd.dev) || snd.skip || mode === "drill";
+        }
+        $("sndBtn").onclick = async () => {
+          const ok = await sndDevice();
+          if (ok && phase === "ready") sndStart(); // already scrambled, so get it in this solve
+        };
+        // ---------- recording ----------
+        function sndDrop() {
+          snd.go++;
+          const r = snd.rec;
+          snd.rec = null;
+          if (r && r.mr.state !== "inactive") r.mr.stop(); // nobody's waiting for it, so it just disappears
+        }
+        // starts when you're scrambled, before the first turn, so the very first turn's in it too
+        async function sndStart() {
+          sndDrop();
+          const w = sndWant();
+          if ((!w.mic && !w.dev) || mode === "drill") return;
+          const go = snd.go;
+          if (w.mic && !(await sndMic()) && !w.dev) {
+            if (go === snd.go) setStatus("Can't hear the mic, so this one won't have sound.");
+            return;
+          }
+          if (go !== snd.go || (phase !== "ready" && phase !== "solving")) return;
+          const from = [];
+          if (w.mic && sndAlive(snd.mic)) from.push(snd.mic);
+          if (w.dev && sndAlive(snd.dev)) from.push(snd.dev);
+          if (!from.length) return;
+          try {
+            let out = new MediaStream(from[0].getAudioTracks());
+            if (from.length > 1) {
+              snd.ctx ||= new AudioContext();
+              snd.ctx.resume();
+              const to = snd.ctx.createMediaStreamDestination();
+              for (const s of from)
+                snd.ctx
+                  .createMediaStreamSource(new MediaStream(s.getAudioTracks()))
+                  .connect(to);
+              out = to.stream;
+            }
+            const mr = new MediaRecorder(out, { audioBitsPerSecond: 128000 }),
+              r = { mr, start: 0, born: performance.now(), bits: [] };
+            mr.onstart = () => (r.start = performance.now());
+            mr.ondataavailable = (e) => e.data.size && r.bits.push(e.data);
+            mr.start();
+            snd.rec = r;
+          } catch (e) {
+            console.warn("sound", e);
+          }
+        }
+        // solve's done: let it run on for a second, then save it. t0 = when the first turn happened
+        function sndFinish(solve, t0) {
+          const r = snd.rec;
+          snd.rec = null;
+          snd.go++;
+          if (!r) return;
+          r.mr.onstop = async () => {
+            if (!r.start || !r.bits.length) return;
+            const id = String(Date.now());
+            try {
+              await sndDB("readwrite", (s) =>
+                s.put({
+                  id,
+                  off: t0 - r.start, // how far into the recording the solve starts
+                  blob: new Blob(r.bits, { type: r.mr.mimeType }),
+                }),
+              );
+              if (!data.solves.includes(solve)) return sndTidy(); // deleted already
+              solve.au = id;
+              backupOut();
+              sndTidy();
+            } catch (e) {
+              console.warn("saving sound", e);
+            }
+          };
+          setTimeout(() => r.mr.state !== "inactive" && r.mr.stop(), SND_TAIL);
+        }
+        // anything else that ends a solve (cancelled, new scramble, changed mode) gets caught here, so nothing's left recording
+        setInterval(() => {
+          const r = snd.rec;
+          if (!r) return;
+          const secs = (performance.now() - r.born) / 1000;
+          if (phase !== "ready" && phase !== "solving") sndDrop();
+          else if (phase === "ready" && secs > SND_MAX_WAIT) sndStart();
+          else if (secs > 900) sndDrop();
+        }, 1000);
+        // app's in the background: let go of the mic. it comes back by itself at the next solve
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden && !snd.rec) sndClose("mic");
+        });
+        // ---------- keeping it ----------
+        // sound's too big for where the solves live, so it gets its own spot (IndexedDB). each solve just remembers its id
+        function sndDB(how, job) {
+          return new Promise((ok, no) => {
+            const o = indexedDB.open(SND_DB, 1);
+            o.onupgradeneeded = () =>
+              o.result.createObjectStore("rec", { keyPath: "id" });
+            o.onerror = () => no(o.error);
+            o.onsuccess = () => {
+              const db = o.result,
+                t = db.transaction("rec", how),
+                q = job(t.objectStore("rec"));
+              t.oncomplete = () => {
+                db.close();
+                ok(q && q.result);
+              };
+              t.onerror = t.onabort = () => {
+                db.close();
+                no(t.error);
+              };
+            };
+          });
+        }
+        async function sndTidy() {
+          const ids = (await sndDB("readonly", (s) => s.getAllKeys())) || [],
+            has = new Map(data.solves.filter((s) => s.au).map((s) => [s.au, s])),
+            mine = ids.filter((i) => has.has(i)).sort(),
+            keep = new Set(mine.slice(-SND_KEEP));
+          for (const i of mine) if (has.get(i).keep) keep.add(i);
+          for (const i of ids)
+            if (!keep.has(i)) {
+              await sndDB("readwrite", (s) => s.delete(i));
+              if (has.has(i)) delete has.get(i).au;
+            }
+        }
+        // a solve's sound, cut to match a video that's secs long. null if it hasn't got any
+        async function sndFor(sv, secs) {
+          if (!sv.au) return null;
+          const r = await sndDB("readonly", (s) => s.get(sv.au)).catch(() => null);
+          if (!r) return null;
+          const x = new OfflineAudioContext(2, Math.ceil(secs * EX_RATE), EX_RATE),
+            b = x.createBufferSource(),
+            off = r.off / 1000;
+          b.buffer = await x.decodeAudioData(await r.blob.arrayBuffer());
+          b.connect(x.destination);
+          b.start(Math.max(0, -off), Math.max(0, off));
+          return x.startRendering();
+        }
+
+        // ========== highlights video ==========
+        // the best of your last 100 full solves: your best cross, F2L, OLL and PLL, your top 3 solves, then the numbers.
+        // uses the same cube, frames and MP4 maker as Export
+        const HL_SIZE = { w: 720, h: 900, fps: 30, rate: 1.5e6 }; // it's a couple of minutes long, so a lighter file than a single replay
+        const HL_LAST = 100;
+        const HL_TOP = 3;
+        const HL_MIN = 5; // fewer solves than this isn't much of a best of
+        // music that comes with the app. it has to be free to share (CC0, or CC BY with the credit filled in), since the repo's public.
+        // to add one: put the file next to this one, add it to SHELL in sw.js, then add a line here like
+        // { file: "song.mp3", title: "Song", artist: "Someone", license: "CC BY 4.0", link: "https://..." },
+        const MUSIC = [];
+        // where each stage starts and ends in a solve, in ms. F2L is all its pairs together
+        function hlStages(sv) {
+          const out = {},
+            at = (r) => [r.i0 > 0 ? sv.ts[r.i0 - 1] : 0, sv.ts[r.i1]],
+            rows = (sv.rows || []).filter(
+              (r) => r.i0 != null && r.name !== "Already solved" && r.time > 0,
+            ),
+            one = (L) => rows.find((r) => r.L === L && !/skip/i.test(r.name)),
+            pairs = rows.filter((r) => r.L >= 2 && r.L <= 5);
+          if (one(1)) out.Cross = at(one(1));
+          if (pairs.length)
+            out.F2L = [at(pairs[0])[0], at(pairs[pairs.length - 1])[1]];
+          if (one(6)) out.OLL = at(one(6));
+          if (one(7)) out.PLL = at(one(7));
+          return out;
+        }
+        // picks what goes in it, from this session's full solves
+        function hlPick() {
+          const list = data.solves
+              .filter((s) => s.mode === "full" && s.sess === data.cur && !s.hand)
+              .slice(-HL_LAST),
+            ok = list.filter(
+              (s) => eff(s) < Infinity && s.mv && s.st && s.ts && s.ts.length,
+            ),
+            best = {};
+          for (const sv of ok) {
+            const S = hlStages(sv);
+            for (const k in S) {
+              const t = S[k][1] - S[k][0];
+              if (!best[k] || t < best[k].t)
+                best[k] = { sv, t, from: S[k][0], to: S[k][1] };
+            }
+          }
+          return {
+            list,
+            ok,
+            best,
+            top: ok
+              .slice()
+              .sort((a, b) => eff(a) - eff(b))
+              .slice(0, HL_TOP),
+            avg: aoN(list, list.length),
+          };
+        }
+        // ---------- the bits of the video ----------
+        // every bit is { secs, draw(g, seconds in) }
+        function hlCard(X, secs, lines) {
+          return {
+            secs,
+            draw(g) {
+              g.fillStyle = X.bg;
+              g.fillRect(0, 0, X.w, X.h);
+              g.textAlign = "center";
+              for (const [text, y, size, col, weight] of lines) {
+                g.fillStyle = X[col] || X.ink;
+                g.font = `${weight || 400} ${Math.round(X.w * size)}px system-ui, sans-serif`;
+                g.fillText(text, X.w / 2, X.h * y, X.w * 0.9);
+              }
+            },
+          };
+        }
+        function hlClip(sv, title, from, to, splits) {
+          const X = exSetup(HL_SIZE, sv),
+            a = from == null ? 0 : from,
+            b = to == null ? X.total : to,
+            lead = 0.5, // a wee moment to see the cube before it goes
+            tail = 1.2;
+          X.title = title;
+          X.splits = splits && hlStages(sv);
+          if (from != null) {
+            X.from = a;
+            X.to = b;
+          }
+          return {
+            secs: lead + (b - a) / 1000 + tail,
+            draw: (g, s) =>
+              exFrame(g, X, Math.max(a, Math.min(b, a + (s - lead) * 1000))),
+          };
+        }
+        function hlPlan(P, credit) {
+          const X = exColors(HL_SIZE),
+            names = ["Cross", "F2L", "OLL", "PLL"].filter((k) => P.best[k]),
+            dream = names.reduce((t, k) => t + P.best[k].t, 0),
+            parts = [];
+          parts.push(
+            hlCard(X, 3, [
+              ["Highlights", 0.42, 0.12, "ink", 300],
+              [`the best of your last ${P.list.length} solves`, 0.5, 0.042, "soft"],
+              ...(P.avg != null && P.avg < Infinity
+                ? [[`average ${fmt(P.avg)}`, 0.57, 0.042, "acc", 600]]
+                : []),
+            ]),
+          );
+          for (const k of names) {
+            const c = P.best[k];
+            parts.push(hlClip(c.sv, `Best ${k}`, c.from, c.to));
+          }
+          // counting down, so your fastest one's last. that one gets its splits too
+          for (let i = P.top.length - 1; i >= 0; i--)
+            parts.push(
+              hlClip(P.top[i], i ? `#${i + 1}` : "Fastest solve", null, null, !i),
+            );
+          const L = [
+            ["Fastest solve", 0.2, 0.042, "soft"],
+            [fmt(eff(P.top[0])), 0.3, 0.14, "ink", 300],
+          ];
+          names.forEach((k, i) =>
+            L.push([`${k}  ${fmt(P.best[k].t)}`, 0.42 + i * 0.055, 0.045, "ink", 500]),
+          );
+          if (names.length === 4)
+            L.push(
+              ["All your best stages together", 0.72, 0.038, "soft"],
+              [fmt(dream), 0.79, 0.085, "acc", 600],
+            );
+          if (credit) L.push([credit, 0.95, 0.026, "soft"]);
+          parts.push(hlCard(X, 5, L));
+          return { X, parts, secs: parts.reduce((t, p) => t + p.secs, 0) };
+        }
+        // draws the whole thing at s seconds, fading between bits
+        function hlFrame(g, plan, s) {
+          let i = 0;
+          while (i < plan.parts.length - 1 && s >= plan.parts[i].secs) {
+            s -= plan.parts[i].secs;
+            i++;
+          }
+          const p = plan.parts[i],
+            fade = 0.25,
+            dark = Math.max(1 - s / fade, 1 - (p.secs - s) / fade, 0);
+          p.draw(g, s);
+          if (dark > 0) {
+            g.globalAlpha = Math.min(1, dark);
+            g.fillStyle = plan.X.bg;
+            g.fillRect(0, 0, plan.X.w, plan.X.h);
+            g.globalAlpha = 1;
+          }
+        }
+        // ---------- the music ----------
+        // times from a pasted tracklist, in seconds. any line with a time in it counts: "0:00 Song", "[1:02:33] Song", "Song 12:40"
+        function hlTimes(text) {
+          const out = [];
+          for (const line of String(text || "").split("\n")) {
+            const m = line.match(/(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)(?!\d)/);
+            if (m) out.push((+m[1] || 0) * 3600 + +m[2] * 60 + +m[3]);
+          }
+          return out;
+        }
+        // somewhere random to start: one of the tracks if there's a tracklist, anywhere if not. leaves enough song for the whole video if it can
+        function hlStartAt(dur, secs, times) {
+          const fits = times.filter((t) => t + secs <= dur),
+            any = fits.length ? fits : times.filter((t) => t < dur - 20);
+          if (any.length) return any[Math.floor(Math.random() * any.length)];
+          return dur > secs * 1.5 ? Math.random() * (dur - secs) : 0;
+        }
+        function hlLength(file) {
+          return new Promise((ok, no) => {
+            const a = new Audio(),
+              u = URL.createObjectURL(file),
+              end = (f, v) => {
+                URL.revokeObjectURL(u);
+                f(v);
+              };
+            a.preload = "metadata";
+            a.onloadedmetadata = () => end(ok, a.duration);
+            a.onerror = () => end(no, new Error("that file won't play, try an mp3."));
+            a.src = u;
+          });
+        }
+        // how long the mp3 frame at i is in bytes, 0 if there isn't one there
+        function mp3Frame(b, i) {
+          if (b[i] !== 0xff || (b[i + 1] & 0xe6) !== 0xe2) return 0; // the start of a frame, layer 3
+          const v = (b[i + 1] >> 3) & 3,
+            br = b[i + 2] >> 4,
+            sr = (b[i + 2] >> 2) & 3;
+          if (v === 1 || sr === 3 || !br || br === 15) return 0;
+          const kb = (
+              v === 3
+                ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320]
+                : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]
+            )[br],
+            hz = [44100, 48000, 32000][sr] / (v === 3 ? 1 : v === 2 ? 2 : 4);
+          return Math.floor(((v === 3 ? 144 : 72) * kb * 1000) / hz) + ((b[i + 2] >> 1) & 1);
+        }
+        // just the part of the song we need. an hour long mix unpacked is over a gigabyte, so for mp3s only that part ever gets opened
+        async function hlCut(file, dur, from, secs) {
+          const long = dur > secs + 60,
+            mp3 = /mpeg|mp3/i.test(file.type) || /\.mp3$/i.test(file.name || "");
+          if (!long || !mp3) {
+            if (dur > 900)
+              throw new Error("that one's too long to open, long mixes need to be an mp3.");
+            return { bytes: await file.arrayBuffer(), skip: from };
+          }
+          // skip the cover art and song info at the front, it's not music
+          const h = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+          let head = 0;
+          if (h[0] === 0x49 && h[1] === 0x44 && h[2] === 0x33)
+            head = 10 + ((h[6] << 21) | (h[7] << 14) | (h[8] << 7) | h[9]);
+          const per = (file.size - head) / dur,
+            a = Math.floor(head + per * from),
+            b = new Uint8Array(
+              await file.slice(a, Math.ceil(a + per * (secs + 5))).arrayBuffer(),
+            );
+          // start bang on a frame. three in a row means it's a real one and not just bytes that look like it
+          for (let i = 0; i < Math.min(b.length - 4, 20000); i++) {
+            const n = mp3Frame(b, i),
+              n2 = n && mp3Frame(b, i + n);
+            if (n2 && mp3Frame(b, i + n + n2)) return { bytes: b.slice(i).buffer, skip: 0 };
+          }
+          throw new Error("couldn't read that mp3, try another one.");
+        }
+        async function hlMusic(file, times, secs) {
+          const dur = await hlLength(file),
+            from = hlStartAt(dur, secs, times),
+            cut = await hlCut(file, dur, from, secs),
+            x = new OfflineAudioContext(2, Math.ceil(secs * EX_RATE), EX_RATE),
+            b = x.createBufferSource(),
+            v = x.createGain();
+          b.buffer = await x.decodeAudioData(cut.bytes);
+          b.loop = b.buffer.duration - cut.skip < secs; // a short song goes round again
+          v.gain.setValueAtTime(0, 0);
+          v.gain.linearRampToValueAtTime(0.9, 0.5);
+          v.gain.setValueAtTime(0.9, Math.max(0.5, secs - 3));
+          v.gain.linearRampToValueAtTime(0, secs);
+          b.connect(v).connect(x.destination);
+          b.start(0, cut.skip);
+          return x.startRendering();
+        }
+        // ---------- the pop up ----------
+        const HL_TL = "cs.tracklist"; // your tracklist gets remembered. the song doesn't, it's only used while the video's being made
+        let hlSong = null; // kept till you close the app, so making another one doesn't mean picking it again
+        function hlOpen() {
+          const P = hlPick(),
+            d = exPop("Highlights video"),
+            secs = hlPlan(P).secs;
+          let how = hlSong ? "own" : MUSIC.length ? "app" : "none",
+            list = "";
+          try {
+            list = localStorage.getItem(HL_TL) || "";
+          } catch (e) {}
+          const ask = (err) => {
+            d.el.innerHTML = `<div class="box"><h2>Highlights video</h2><p>${err ? esc(err) : `The best of your last ${P.list.length} solves: your best stages, then your top ${P.top.length} with the fastest one last. About ${fmtLen(secs)} long.`}</p>
+  <label class="hlrow"><span>Music</span><select id="hlHow">${MUSIC.length ? '<option value="app">A random one from the app</option>' : ""}<option value="own">My own song</option><option value="none">No music</option></select></label>
+  <div id="hlOwn"><input type="file" id="hlFile" accept="audio/*,.mp3" hidden><button class="btn" id="hlChoose"></button>
+  <details class="hlmore"${list ? " open" : ""}><summary>It's a mix with a tracklist</summary><textarea id="hlList" rows="4" placeholder="0:00 First song&#10;4:12 Second song" aria-label="Tracklist">${esc(list)}</textarea><p class="sub">Paste it here and the video starts on a random track.</p></details></div>
+  <div class="acts"><button class="btn pri" data-ex="make">Make it</button><button class="btn" data-ex="close">Close</button></div></div>`;
+            const draw = () => {
+              $("hlOwn").hidden = how !== "own";
+              $("hlChoose").textContent = hlSong ? hlSong.name : "Choose a song";
+            };
+            $("hlHow").value = how;
+            $("hlHow").onchange = (e) => {
+              how = e.target.value;
+              draw();
+            };
+            $("hlChoose").onclick = () => $("hlFile").click();
+            $("hlFile").onchange = (e) => {
+              hlSong = e.target.files[0] || hlSong;
+              draw();
+            };
+            $("hlList").oninput = (e) => {
+              list = e.target.value;
+              try {
+                localStorage.setItem(HL_TL, list);
+              } catch (e) {}
+            };
+            draw();
+          };
+          const make = async () => {
+            if (how === "own" && !hlSong) return ask("Choose a song first, or pick No music.");
+            const job = d.busy("Making your highlights…", "Keep this open. It's a long one, so it might take a minute or two.");
+            job.back = ask;
+            try {
+              let song = how === "own" ? hlSong : null,
+                times = how === "own" ? hlTimes(list) : [],
+                credit = "";
+              if (how === "app") {
+                const m = MUSIC[Math.floor(Math.random() * MUSIC.length)],
+                  r = await fetch(m.file);
+                if (!r.ok) throw new Error("the music didn't load.");
+                song = new File([await r.blob()], m.file);
+                credit = `Music: ${m.title} by ${m.artist} (${m.license})`;
+              }
+              const plan = hlPlan(P, credit),
+                blob = await exVideo({
+                  ...HL_SIZE,
+                  secs: plan.secs,
+                  draw: (g, n) => hlFrame(g, plan, n / HL_SIZE.fps),
+                  sound: song && (await hlMusic(song, times, plan.secs)),
+                  onPart: job.part,
+                  stop: job.stopped,
+                });
+              if (blob) d.ready(blob, "FaceT highlights.mp4", !!song);
+            } catch (e) {
+              console.warn("highlights", e);
+              if (d.el.isConnected)
+                ask("Couldn't make that one: " + ((e && e.message) || e));
+            }
+          };
+          d.on("make", make);
+          ask();
+          d.el.querySelector(".btn.pri").focus();
+        }
+        const fmtLen = (s) => {
+          const m = Math.floor(s / 60),
+            r = Math.round((s % 60) / 5) * 5;
+          return r === 60 ? `${m + 1}:00` : m ? `${m}:${String(r).padStart(2, "0")}` : `${r} seconds`;
+        };
+        $("hlBtn").onclick = hlOpen;
+        // the button's there when you're looking at full solves and there's enough of them
+        function hlDraw(mk) {
+          $("hlBtn").hidden = mk !== "full" || hlPick().ok.length < HL_MIN;
+        }
         $("racts").addEventListener("click", (e) => {
           const b = e.target.closest("[data-r]");
           if (!b || !rp.sv) return;
@@ -16155,6 +16786,7 @@
             .map((s, i) => [s, i])
             .filter(([s]) => s.keep && s.mode === mk)
             .reverse();
+          hlDraw(mk);
           $("savedWrap").hidden = !sv2.length;
           $("saved").innerHTML = sv2
             .map(
@@ -17262,13 +17894,6 @@
             drillCur.done = Math.max(drillCur.done, reps());
           drawSetupSeg();
           backupOut();
-          if (
-            mode === "drill" &&
-            (phase === "scrambling" || phase === "setup")
-          ) {
-            const n = $("scr").querySelector(".msg");
-            if (n && phase === "setup") startScramble(false);
-          }
         };
         $("caseprog").addEventListener("click", (e) => {
           const b = e.target.closest("[data-setup]");
@@ -17622,13 +18247,44 @@
           cube: "sCube",
           len: "sLen",
           wake: "sWake",
+          sound: "sSound",
         };
+        // only shows what this device can do. a PC backup on a phone might say Device audio, which a phone can't, so show what it'll really use
+        function drawSoundSet() {
+          const s = $("sSound"),
+            w = sndWant();
+          $("soundWrap").hidden = !sndCan.mic && !sndCan.dev;
+          for (const o of s.options)
+            o.hidden = o.disabled = !sndCan.dev && (o.value === "dev" || o.value === "both");
+          s.value = w.mic && w.dev ? "both" : w.mic ? "mic" : w.dev ? "dev" : "off";
+          const n = $("soundNote");
+          n.hidden = !w.mic && !w.dev;
+          n.textContent =
+            "Your next solves will have sound when you export them as an MP4. It stays on this device, and only your last " +
+            SND_KEEP +
+            " solves and saved ones keep it." +
+            (w.dev ? " You'll need to pick the device audio again each time you open the app, the browser won't remember it." : "");
+          sndDraw();
+        }
+        // ask for it now, while you're here, and not in the middle of a solve
+        async function soundPicked() {
+          const w = sndWant();
+          snd.skip = false;
+          if (!w.mic) sndClose("mic");
+          if (!w.dev) sndClose("dev");
+          if (w.dev) await sndDevice(); // first, it has to be straight after a tap
+          if (w.mic && !(await sndMic()))
+            $("soundNote").textContent =
+              "The mic's blocked. Allow it for this site in your browser, then pick this again.";
+          sndDraw();
+        }
         function applySettings() {
           drawHand();
           drawF2lBar();
           drawTimerSeg();
           drawSetupSeg();
           for (const [k, id] of Object.entries(SETIDS)) $(id).value = set(k);
+          drawSoundSet();
           document.body.classList.toggle("nopics", set("pics") === "off");
           document.body.classList.toggle("nocube", set("cube") === "off");
           $("hPause").textContent = "After " + +set("delay") / 1000 + "s";
@@ -17658,6 +18314,7 @@
             }
             if (k === "insp" && phase === "ready") toReady();
             if (k === "insp") drawHand();
+            if (k === "sound") soundPicked();
             if (k === "trig") {
               hintHTML = "";
               bLevel = -1;
@@ -17747,15 +18404,6 @@
           if (phase === "ready" || phase === "solving")
             return solveMove(m, [face, prime]);
           rowTurns++;
-          if (phase === "setup") {
-            Engine.apply(cube, m);
-            anim(m);
-            updateSticky();
-            live();
-            clearTimeout(setupT);
-            setupT = setTimeout(checkSetup, 600);
-            return;
-          }
           if (phase === "done") {
             phase = "idle";
             resetSticky();
@@ -18543,6 +19191,7 @@
             if (v !== "solve") handCancel();
             if (v !== "stats") placeRecon(false);
             document.body.dataset.view = v;
+            sndDraw();
             for (const b of nav.children)
               (b.toggleAttribute("aria-current", b.dataset.v === v),
                 b.dataset.v === v
@@ -18553,6 +19202,7 @@
             placePhone();
             window.scrollTo(0, 0);
           }
+          window.goView = showView; // for buttons outside of here that jump to another tab
           nav.addEventListener("click", (e) => {
             const b = e.target.closest("button");
             if (b) showView(b.dataset.v);
