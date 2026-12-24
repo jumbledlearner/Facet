@@ -2,10 +2,43 @@
 // Bump VERSION whenever the app files change so phones grab the new copy.
 // the same file runs the real app and the test copy (/Facet/test/). each one keeps its own cache and only looks after its own pages
 const TEST = self.location.pathname.includes('/test/');
-const VERSION = (TEST ? 'test-' : 'cs-') + 'v60';
-const SHELL = ['./', 'index.html', 'app-shim.js', 'manifest.webmanifest',
-  'icon-192.png', 'icon-512.png', 'maskable-512.png'];
-const CDN = ['https://esm.sh/'];   // the Bluetooth library and its dependencies (versioned, so cache first is safe)
+const VERSION = (TEST ? 'test-' : 'cs-') + 'v68';
+const SHELL = ['./', 'index.html', 'layout.css', 'app-shim.js', 'smartcube.js', 'replay-export.js', 'studio.js', 'ink.js', 'howto.js', 'manifest.webmanifest',
+  'inter.woff2', 'space-grotesk.woff2',
+  'icon-192.png', 'icon-512.png', 'maskable-512.png',
+  // the other puzzles (scrambles and pictures), about 2 MB, so they work offline too
+  'events/big-puzzle-orientation-KJL4OFV2-L7MLCZL6.js',
+  'events/chunk-24QG2HEX.js',
+  'events/chunk-6C3IN4OW.js',
+  'events/chunk-EVSY3ZUV.js',
+  'events/chunk-MFA6LYYD.js',
+  'events/chunk-REJGHR4C.js',
+  'events/chunk-S6E5BKDP.js',
+  'events/chunk-TXQOSQ6R.js',
+  'events/chunk-VDCKGL6U.js',
+  'events/chunk-WKPUUPZ7.js',
+  'events/chunk-YX7YCG5T.js',
+  'events/inside-UWSZBO4Y-YONOGXU7.js',
+  'events/public-events.js',
+  'events/puzzle-geometry-HF6B2FD6.js',
+  'events/puzzles-dynamic-3x3x3-CMH2HHH5-UPUKISFR.js',
+  'events/puzzles-dynamic-4x4x4-UFAQS3QG-QD4EZNWE.js',
+  'events/puzzles-dynamic-megaminx-EFR4GQFA-XOMA7MSQ.js',
+  'events/puzzles-dynamic-side-events-KF3PEOJN-Z6IW4ZRB.js',
+  'events/puzzles-dynamic-unofficial-6BF3EWTI-ANNRDJP2.js',
+  'events/search-dynamic-sgs-side-events-5GQDHSJR-DAWWJK4W.js',
+  'events/search-dynamic-sgs-unofficial-YM23KVCN-RISRRDEK.js',
+  'events/search-dynamic-solve-3x3x3-6UMZH4WB-BKQ55H7G.js',
+  'events/search-dynamic-solve-4x4x4-KNSBAM7Q-5RO36T4R.js',
+  'events/search-dynamic-solve-fto-CSXJYISF-FVZULSH3.js',
+  'events/search-dynamic-solve-kilominx-EHAUQJXS-6PLGL5D4.js',
+  'events/search-dynamic-solve-master_tetraminx-ZQ25QK7E-CJKZR6YA.js',
+  'events/search-worker-entry.js',
+  'events/twips-IMF5RNH5-DBAOXMWT.js',
+  'events/twips_wasm_bg-TJNYGA2C-4JIZWC6Q-DLTH7URR.js',
+  'events/twisty-dynamic-3d-HSYJR5CM-T463FHJY.js',
+];
+const CDN = [];   // nothing from other sites any more, the Bluetooth library is in smartcube.js now
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -42,6 +75,18 @@ self.addEventListener('fetch', e => {
       } catch (err) {
         return (await c.match('index.html')) || new Response('Offline', { status: 503 });
       }
+    }));
+    return;
+  }
+
+  // the code that goes with the page: network first too, or a new page could end up with last week's howto.js
+  if (/\/(layout\.css|app-shim\.js|studio\.js|ink\.js|howto\.js|replay-export\.js)$/.test(url.pathname)) {
+    e.respondWith(caches.open(VERSION).then(async c => {
+      try {
+        const res = await fetch(req, { cache: 'no-cache' });
+        if (res.ok) { c.put(req, res.clone()); return res; }
+      } catch (err) {}
+      return (await c.match(req)) || new Response('Offline', { status: 503 });
     }));
     return;
   }

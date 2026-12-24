@@ -1,0 +1,1853 @@
+/* the dial, the session bar, Cards, races, Coach and the big alg pop ups. this loads after the styles in index.html, so it wins a tie.
+   colors come from index.html, --tint and --gridColor are the only ones made here */
+:root {
+  --tint: color-mix(in srgb, var(--acc) 18%, var(--panel));
+  --gridColor: var(--line);
+  --howdim: #3a3646;
+}
+body {
+  --f: system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --tint: color-mix(in srgb, var(--acc) 18%, var(--panel));
+}
+[data-theme="light"] {
+  --howdim: #bdb8c9;
+}
+.wrap {
+  max-width: 1220px;
+  padding: 0 36px;
+}
+.wrap > .bar {
+  min-height: 80px;
+  margin: 0 0 26px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+}
+body.hand #cubenote,
+#sessionDesk .sessq > span:first-child,
+.hand #aoLine,
+.hand #chips,
+#vTimer > .opts:not([open]),
+#vTimer > .opts > summary,
+body[data-view="solve"] #newscr,
+body:is(.focus, .handrun) #sessionDesk,
+body:not(.hand) .orientation,
+body:not(.hand) .dial > svg,
+body:not(.hand) #readyLabel,
+body.multi :is(#stage, .orientation, #modeSeg, .xwrap, #tune),
+body[data-view="train"] :is(#eventSel, .tools) {
+  display: none !important;
+}
+.lvg#lvGauge {
+  margin: 0 0 0 auto;
+  flex: 0 0 auto;
+  width: auto;
+  gap: 8px;
+  cursor: pointer;
+}
+#lvGauge .lb {
+  width: 44px;
+  flex: none;
+}
+.bar nav.tabs {
+  display: flex;
+  position: static;
+  background: none;
+  backdrop-filter: none;
+  padding: 0;
+  margin: 0 0 0 4%;
+  width: auto;
+  gap: 4px;
+  border: 0;
+  box-shadow: none;
+  transform: none;
+  z-index: 5;
+}
+.bar nav.tabs button {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  letter-spacing: 0;
+  font: 550 15px var(--f);
+  border-radius: 9px;
+  color: var(--soft);
+  flex: none;
+}
+.bar nav.tabs button[aria-current="page"] {
+  color: var(--acc);
+  background: var(--tint);
+}
+.bar nav.tabs button:before {
+  display: none;
+}
+.bar nav.tabs button svg,
+.lineIcon,
+.tool svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.btn,
+.xbtn,
+.seg,
+select,
+input,
+.tool {
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.tool,
+.bar .btn.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--soft);
+  background: none;
+  border: 0;
+  padding: 8px;
+  min-height: 38px;
+  white-space: nowrap;
+}
+.btn.pri,
+.seg button[aria-pressed="true"],
+.seg button.on {
+  background: var(--acc);
+  border-color: transparent;
+  color: var(--bg);
+}
+.tool:hover,
+.bar nav.tabs button:hover,
+.bar .icon:hover,
+.recent button:hover {
+  color: var(--ink);
+  background: var(--panel2);
+}
+.modes {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.modes .acts:has(#mine) {
+  margin: 0;
+}
+#eventSel,
+.xbtn,
+.seg,
+#sessQuick {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  height: 42px;
+}
+#eventSel {
+  font: 650 17px var(--f);
+  padding: 0 12px;
+  width: 128px;
+}
+#modeSeg {
+  padding: 3px;
+  gap: 2px;
+}
+#modeSeg button {
+  background: none;
+  color: var(--soft);
+  font: 550 14px var(--f);
+  padding: 0 18px;
+  border: 0;
+  border-radius: 5px;
+}
+#modeSeg button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--line);
+}
+#xBtn {
+  background: none;
+  color: var(--soft);
+  border: none;
+}
+.tools {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.scrwrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 18px 22px;
+  min-height: 88px;
+  margin: 0;
+}
+body #vTimer .scrwrap #scr {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 3px clamp(8px, 1vw, 15px);
+  border: 0;
+  margin: 0;
+  background: none;
+  padding: 0 10px;
+  flex-wrap: wrap;
+  font: 550 clamp(19px, 1.73vw, 26px)/1.4 var(--f);
+}
+#scr b {
+  font: inherit;
+  margin: 0;
+  padding: 0;
+}
+body #vTimer .scrwrap #scrNew {
+  display: flex;
+  position: static;
+  align-items: center;
+  justify-content: center;
+  background: var(--tint);
+  color: var(--acc);
+  border: none;
+  width: 40px;
+  min-width: 40px;
+}
+body.hand .grid {
+  display: grid;
+  grid-template-columns: 55% 45%;
+  gap: 0;
+  align-items: center;
+  min-height: clamp(415px, 51vh, 580px);
+  margin: 8px auto 14px;
+}
+body.hand .grid > .card {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  position: relative;
+  text-align: center;
+}
+.hand #handPad {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+.hand .dial {
+  width: clamp(375px, 47vh, 530px);
+  max-width: 100%;
+  aspect-ratio: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  container-type: inline-size;
+}
+.hand .dial > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  pointer-events: none;
+}
+#readyLabel {
+  font: 650 13px var(--f);
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  color: var(--acc);
+  margin-top: 5px;
+}
+body.hand #handPad #timer {
+  font: 550 min(30cqw, calc(136cqw / var(--digits, 4)))/1 var(--f);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  padding-right: 0.075em;
+  margin: 0;
+}
+body.hand #handTip {
+  font: 450 15px var(--f);
+  color: var(--soft);
+  margin: 5px 0 0;
+}
+#handBar:not([hidden]) {
+  position: absolute;
+  bottom: 3%;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin: 0;
+}
+body.hand .cubeBox {
+  isolation: isolate;
+}
+body.hand .cubeBox:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(var(--gridColor) 1px, transparent 1.3px)
+    center/18px 18px;
+  mask-image: radial-gradient(ellipse, #000 22%, transparent 73%);
+  z-index: -1;
+}
+body.hand #stage,
+#otherPuzzle {
+  height: clamp(275px, 36vh, 380px);
+  perspective: 1100px;
+  touch-action: none;
+  cursor: grab;
+}
+body.hand #stage:active {
+  cursor: grabbing;
+}
+body.hand #cube .face b {
+  box-shadow:
+    inset 1px 2px 3px #ffffff36,
+    inset -2px -3px 4px #0002;
+}
+body.hand #cube .face {
+  background: #0b0d10;
+}
+body.hand #cube .face b:after {
+  display: none;
+}
+#otherPuzzle twisty-player {
+  width: 100%;
+  height: 100%;
+}
+.orientation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--soft);
+  font-size: 14px;
+}
+.orientation .lineIcon {
+  width: 17px;
+}
+#sessionDesk {
+  border-top: 1px solid var(--line);
+  padding: 20px 0 0;
+}
+.deskHead,
+.sheetHead {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font: 650 21px var(--f);
+  letter-spacing: -0.5px;
+}
+#sessionDesk #sessQuick {
+  width: auto;
+  max-width: 170px;
+  height: 34px;
+  min-height: 32px;
+  font-size: 14px;
+  padding: 0 10px;
+  background: transparent;
+}
+.addTime,
+.sheetHead button,
+.deskHead .seg {
+  margin-left: auto;
+}
+.allStats {
+  color: var(--acc);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 16px 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px 0;
+}
+.metrics div {
+  text-align: center;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 500;
+  border-left: 1px solid var(--line);
+}
+.metrics div:first-child {
+  border: 0;
+}
+.metrics strong {
+  display: block;
+  color: var(--ink);
+  font: 600 26px var(--f);
+  margin-top: 3px;
+}
+.metrics div:nth-child(2) strong {
+  color: var(--acc);
+}
+.recent {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+}
+.recent button {
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  white-space: nowrap;
+  font: 550 17px var(--f);
+  padding: 6px 12px;
+}
+.recent small,
+.grades small {
+  color: var(--soft);
+  font: 450 13px var(--f);
+}
+#sheet,
+.flash {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 26px;
+  border-radius: 16px;
+}
+#sheet {
+  width: min(440px, 93vw);
+  overflow-wrap: anywhere;
+}
+#sheet::backdrop {
+  background: #03070dbb;
+  backdrop-filter: blur(5px);
+}
+.sheetHead h2,
+#cards h2 {
+  margin: 0;
+  font: 650 26px var(--f);
+}
+#sheet input,
+#sheet textarea {
+  width: 100%;
+  display: block;
+  margin: 8px 0 16px;
+}
+#sheet label {
+  display: block;
+  margin-top: 14px;
+  color: var(--soft);
+}
+.flash {
+  text-align: center;
+  max-width: 590px;
+  margin: 30px auto;
+  padding: 36px 16px;
+}
+#caseImage svg {
+  width: 210px;
+  height: 210px;
+  margin: 30px auto;
+}
+.grades {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.grades button {
+  display: grid;
+  padding: 10px 24px;
+}
+#answer p {
+  font: 550 23px var(--f);
+}
+body.handrun #vTimer .grid {
+  display: flex;
+  justify-content: center;
+  min-height: 90dvh;
+}
+body.handrun :is(.bar, .modes, .scrwrap, .opts) {
+  display: none !important;
+}
+body.handrun #handPad {
+  width: 100%;
+}
+body.handrun .dial {
+  width: min(680px, 90vw);
+}
+body.handrun .dial > svg {
+  opacity: 0.55;
+}
+@media (min-width: 901px) {
+  body {
+    padding-bottom: 26px;
+  }
+}
+@media (max-width: 1110px) {
+  .bar nav.tabs {
+    margin-left: 1%;
+  }
+  .bar nav.tabs button {
+    padding: 0 9px;
+  }
+  .lvg .lb {
+    display: none;
+  }
+  .wrap {
+    padding: 0 22px;
+  }
+}
+@media (max-width: 900px) {
+  .bar nav.tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    width: 100%;
+    padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+    margin: 0;
+    justify-content: space-around;
+    gap: 0;
+  }
+  .bar nav.tabs button {
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    font-size: 12px;
+    padding: 6px 2px;
+  }
+  .bar nav.tabs button[aria-current="page"] {
+    background: none;
+  }
+  .bar nav.tabs button svg {
+    width: 22px;
+    height: 22px;
+  }
+  .wrap > .bar {
+    min-height: 66px;
+    margin-bottom: 16px;
+  }
+  body.hand .grid {
+    min-height: 340px;
+  }
+  .hand .dial {
+    width: min(43vw, 375px);
+  }
+  body.hand #stage,
+  #otherPuzzle {
+    height: 245px;
+  }
+  .modes {
+    gap: 4px;
+  }
+  #modeSeg button {
+    padding: 0 10px;
+  }
+  #eventSel {
+    width: 100px;
+  }
+}
+@media (max-width: 690px) {
+  body.hand #handTip {
+    font-size: 13px;
+  }
+  .wrap {
+    padding: 0 15px;
+  }
+  .wrap > .bar {
+    gap: 6px;
+  }
+  .bar .btn.icon {
+    width: 36px;
+  }
+  #lvGauge {
+    font-size: 12px;
+  }
+  body.hand #vTimer .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 6px 0 10px;
+  }
+  body.hand .grid > .card {
+    width: 100%;
+  }
+  .hand .dial {
+    width: min(76vw, 36dvh);
+    min-width: 245px;
+    gap: 7px;
+  }
+  #readyLabel {
+    font-size: 12px;
+  }
+  body.hand #stage,
+  #otherPuzzle {
+    height: clamp(150px, 22dvh, 215px);
+  }
+  .orientation {
+    position: absolute;
+    right: 5%;
+    top: 42%;
+  }
+  .orientation span {
+    display: none;
+  }
+  .scrwrap {
+    padding: 10px;
+    display: grid;
+    grid-template-columns: 1fr 34px;
+    gap: 0 8px;
+    min-height: 76px;
+  }
+  body #vTimer .scrwrap #scr {
+    grid-column: 1;
+    grid-row: 1/3;
+    font-size: 18px;
+    gap: 2px 10px;
+    padding: 0;
+  }
+  .scrwrap > .tool,
+  body #vTimer .scrwrap #scrNew {
+    width: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    height: 34px;
+  }
+  .deskHead {
+    font-size: 17px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .deskHead .tool {
+    font-size: 13px;
+    padding: 6px;
+  }
+  #sessionDesk #sessQuick {
+    max-width: 105px;
+  }
+  #sessionDesk {
+    padding-top: 10px;
+  }
+  .metrics {
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 14px;
+    padding: 14px 0;
+    margin-top: 8px;
+  }
+  .metrics div:nth-child(4) {
+    border: none;
+  }
+  .metrics strong {
+    font-size: 21px;
+  }
+  #handBar:not([hidden]) {
+    position: static;
+  }
+  body.handrun #vTimer .dial {
+    width: 95vw;
+  }
+}
+@media (max-width: 600px) {
+  body[data-view="solve"] .modes {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  body[data-view="solve"] .modes .xwrap {
+    width: auto;
+    order: 0;
+  }
+  body[data-view="solve"] .modes .xbtn {
+    padding: 0 4px;
+    font-size: 14px;
+  }
+  .tools {
+    gap: 0;
+  }
+  #inspectQuick {
+    font-size: 12px;
+    gap: 4px;
+    padding: 4px;
+  }
+  #tune {
+    display: none;
+  }
+  #eventSel {
+    width: 88px;
+    font-size: 15px;
+    padding: 0 6px;
+  }
+  body[data-view="solve"] #nSeg:not([hidden]) {
+    flex-basis: 100%;
+  }
+  body.hand #handPad {
+    min-height: 0;
+  }
+}
+#xpCard .bar {
+  min-height: 0;
+  border: 0;
+}
+body[data-view="train"] .scrwrap {
+  margin: 12px auto;
+}
+body[data-view="train"] #vTimer .scrwrap #scrNew {
+  display: none;
+}
+body[data-view="train"] #sessionDesk .addTime {
+  display: none;
+}
+body[data-view="train"] #sessionDesk .allStats {
+  margin-left: auto;
+}
+#vTimer > .opts[open] {
+  margin: 12px 0;
+}
+#vTimer > .opts[open] .row {
+  padding: 10px 0;
+}
+#smart .sub,
+#vStats .sub {
+  font-size: 14px;
+}
+#filterAlg {
+  display: block;
+  width: min(100%, 420px);
+  height: 44px;
+  margin: 12px 0;
+}
+#algList.filtering details {
+  display: none;
+}
+#downloadCSV {
+  margin: 0 0 12px;
+}
+#tempoLine {
+  font: 600 36px var(--f);
+}
+#sheet input[type="range"] {
+  accent-color: var(--acc);
+  padding: 0;
+}
+#beat.playing {
+  color: var(--acc);
+  background: var(--tint);
+}
+.grades {
+  margin-top: 22px;
+}
+#cards .seg {
+  height: auto;
+}
+#cards .seg button {
+  padding: 10px 16px;
+}
+body.handrun .dial > svg {
+  animation: tick 60s linear infinite;
+}
+@keyframes tick {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.handrun .dial > svg {
+    animation: none;
+  }
+}
+@media (max-width: 600px) {
+  #beat {
+    padding: 3px;
+  }
+  #beat svg {
+    width: 17px;
+  }
+  body[data-view="solve"] .modes {
+    gap: 3px;
+  }
+  #eventSel {
+    width: 76px;
+  }
+  #sessionDesk #sessionSlot .sessq {
+    width: auto;
+  }
+  #sessionDesk #sessionSlot #sessQuick {
+    width: 94px;
+    min-width: 0;
+  }
+  #cards .seg button {
+    padding: 10px;
+  }
+  #cards .deskHead {
+    flex-wrap: wrap;
+  }
+  .grades button {
+    padding: 10px 16px;
+  }
+  #cards h2 {
+    font-size: 21px;
+  }
+  .hand #vTimer .scrwrap #scr {
+    gap: 2px 8px;
+    font-size: 17px;
+  }
+  body.hand #handTip {
+    max-width: 84%;
+    font-size: 13px;
+  }
+}
+.summaryRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.summaryRow b {
+  color: var(--ink);
+  font-weight: 550;
+  padding-left: 4px;
+}
+body[data-view="train"] .scrwrap:has(#scr > .msg:only-child) {
+  display: none;
+}
+body[data-view="train"]
+  .scrwrap:has(#scr > .msg:only-child):not(:has(+ #smart:not([hidden]))) {
+  display: flex;
+}
+body[data-view="train"] .scrwrap:not(:has(#scr > b)) .tool {
+  display: none;
+}
+body[data-view="train"] #smart {
+  margin-top: 12px;
+}
+#vTimer .scrwrap:has(#scr > .msg:only-child) .tool {
+  display: none;
+}
+body.hand .cubeBox:has(#stage[hidden]) .orientation {
+  display: none;
+}
+#sessionDesk:has(.sessq[hidden]) {
+  display: none;
+}
+@media (max-width: 600px) {
+  body[data-view="train"] #vTimer .scrwrap #scr {
+    display: flex !important;
+  }
+}
+
+/* The landscape belongs to the instrument, not the rest of the page. */
+.landscape {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  pointer-events: none;
+}
+.landscape svg,
+#fxStage svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.landscape:after,
+#fxStage:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 41% 95% at 27.5% 50%,
+      #07111afc 10%,
+      #0b171ff7 28%,
+      #0b171fbf 56%,
+      transparent 100%
+    ),
+    linear-gradient(0deg, #0a141c88, transparent 32%);
+}
+body:not(.hand) .landscape,
+body.handrun .landscape,
+[data-print="off"] .landscape {
+  display: none;
+}
+#vTimer > .grid {
+  position: relative;
+}
+[data-print="ice"] :is(.landscape, #fxStage) svg {
+  filter: hue-rotate(161deg) saturate(0.72);
+}
+[data-print="mono"] :is(.landscape, #fxStage) svg {
+  filter: grayscale(1);
+}
+body.hand:not(.handrun) #vTimer > .grid {
+  margin: 17px 0 23px;
+  min-height: clamp(410px, 50vh, 570px);
+  isolation: isolate;
+}
+body.hand:not(.handrun):not([data-print="off"]) #vTimer > .grid {
+  --ink: #fff6e3;
+  --soft: #c1d2d4;
+  --line: #657379;
+  --acc: #95f9d3;
+  color: var(--ink);
+  background: #0c191f;
+  border-radius: 16px;
+}
+body.hand #vTimer .dial svg {
+  opacity: 0.88;
+}
+body.hand:not([data-print="off"]) .cubeBox:before {
+  display: none;
+}
+body.hand #vTimer .cubeBox {
+  z-index: 1;
+}
+body.hand #vTimer #handPad {
+  z-index: 1;
+}
+body.hand #vTimer #handPad #timer {
+  font-weight: 560;
+  letter-spacing: -0.045em;
+}
+body.hand:not([data-print="off"]) #vTimer .orientation {
+  color: #e2edf0;
+  text-shadow: 0 1px 5px #0b171f;
+}
+body.hand:not([data-print="off"]) .dial:not(:has(.go, .wait, .insp)) #timer {
+  color: var(--ink);
+}
+body.hand:not([data-print="off"]) #vTimer .handbar .btn {
+  background: #172933;
+  color: #fbf6ea;
+}
+body.hand #vTimer .handbar .btn.on {
+  background: var(--acc);
+  color: #102329;
+}
+body.hand #vTimer .dial {
+  width: min(44vh, 470px);
+  min-width: min(385px, 100%);
+}
+body.handrun #vTimer .dial {
+  width: min(80dvh, 90vw);
+}
+body.handrun .wrap {
+  padding-bottom: 0;
+}
+body:not(.handrun) #markPhase {
+  display: none;
+}
+#markPhase {
+  position: fixed;
+  inset: auto 10% max(24px, 6dvh);
+  width: 80%;
+  height: 74px;
+  background: var(--tint);
+  color: var(--acc);
+  font-size: 20px;
+  z-index: 99;
+}
+.bar nav.tabs {
+  gap: 2px;
+  margin-left: 2%;
+}
+.bar nav.tabs button {
+  padding: 0 11px;
+}
+#sessionDesk {
+  padding-top: 0;
+  border: 0;
+}
+.metrics {
+  margin-top: 10px;
+}
+.bar {
+  gap: 8px;
+}
+body[data-view="train"]
+  #vTimer
+  .scrwrap:has(#scr > .msg:only-child):has(+ #smart:not([hidden])) {
+  display: none !important;
+}
+.studioTitle,
+.flexline,
+.studioTabs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.studioTitle {
+  justify-content: space-between;
+  margin: 0 0 18px;
+}
+.studioTitle h2 {
+  margin: 0;
+  font: 650 28px var(--f);
+  letter-spacing: -1px;
+}
+.muted,
+.flexline small {
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.studioTabs.seg {
+  height: auto;
+  width: fit-content;
+  margin-bottom: 20px;
+  gap: 0;
+}
+.studioTabs.seg button {
+  font-size: 15px;
+  padding: 11px 20px;
+}
+.raceHero,
+.coachHero {
+  position: relative;
+  isolation: isolate;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  margin: 16px 0 22px;
+  padding: clamp(20px, 4vw, 48px);
+}
+.raceHero h2,
+.coachHero h2 {
+  font: 650 clamp(38px, 6vw, 72px)/1 var(--f);
+  letter-spacing: -0.06em;
+  margin: 16px 0 24px;
+}
+.raceHero .btn,
+.coachHero .btn {
+  padding: 12px 18px;
+  margin-right: 10px;
+}
+.raceHero small,
+.coachHero small {
+  font-size: 14px;
+  color: var(--soft);
+}
+.member {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.sharePreview {
+  white-space: pre-wrap;
+}
+.member > div {
+  flex: 1;
+}
+.member p {
+  margin: 3px 0;
+}
+#studioNotice {
+  position: fixed;
+  bottom: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  background: var(--ink);
+  color: var(--bg);
+  padding: 13px 20px;
+  border-radius: 10px;
+  font: 550 14px var(--f);
+  width: max-content;
+  max-width: 88vw;
+}
+#arena {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: clamp(15px, 4vw, 40px);
+  border-radius: 20px;
+  width: min(880px, 95vw);
+  text-align: center;
+}
+#arena::backdrop {
+  background: #070c10ed;
+}
+#arena .flexline {
+  justify-content: center;
+}
+.raceMoves {
+  font: 550 clamp(19px, 3.5vw, 28px) var(--f);
+  word-spacing: 5px;
+}
+#racePad {
+  display: grid;
+  width: 100%;
+  background: var(--bg);
+  border: 0;
+  border-radius: 18px;
+  padding: 9vh 0;
+  margin: 15px auto;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+#racePad strong {
+  font: 600 clamp(54px, 13vw, 128px) var(--f);
+  letter-spacing: -0.06em;
+}
+#racePad span {
+  font-size: 15px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+.columns section,
+.studioBox {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 24px;
+}
+.columns h3,
+.studioBox h3 {
+  font: 650 21px var(--f);
+}
+.columns h3:not(:first-child) {
+  margin-top: 22px;
+}
+.columns .flexline {
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 15px;
+}
+.meter {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  margin: 8px 0 18px;
+}
+.meter i {
+  display: block;
+  background: var(--acc);
+  height: 100%;
+  border-radius: 4px;
+}
+.meter:not(.plain):after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 70%;
+  width: 2px;
+  background: var(--ink);
+}
+#runSprint {
+  margin-top: 10px;
+}
+#quizPic {
+  text-align: center;
+  margin: 22px 0;
+}
+#quizPic svg {
+  width: 170px;
+  height: 170px;
+}
+#answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+#answers button {
+  white-space: normal;
+  min-height: 68px;
+  line-height: 1.4;
+  opacity: 1;
+  padding: 6px;
+  font-size: 14px;
+}
+#answers .right {
+  background: var(--tint);
+  color: var(--acc);
+  border-color: var(--acc);
+}
+#answers .wrong {
+  border-color: var(--red);
+  color: var(--red);
+}
+#quizNote {
+  min-height: 55px;
+  margin-top: 10px;
+  text-align: center;
+}
+.quizFinal {
+  font: 600 64px var(--f);
+}
+.missed {
+  margin: 10px 0;
+  flex-wrap: nowrap;
+  font-size: 14px;
+}
+.missed svg {
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+#fxStage {
+  height: 154px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #132630;
+  cursor: pointer;
+  margin: 28px auto 15px;
+  touch-action: manipulation;
+}
+#fxStage svg {
+  height: auto;
+  position: absolute;
+  bottom: 0;
+  min-height: 100%;
+}
+#fxStage > span {
+  position: absolute;
+  left: 20px;
+  bottom: 12px;
+  color: #e5fbf4;
+  z-index: 1;
+  font: 500 14px var(--f);
+}
+#fxStage .spotf {
+  z-index: 5;
+}
+.inkHit {
+  position: fixed;
+  width: 0;
+  height: 0;
+  z-index: 999999;
+  pointer-events: none;
+  isolation: isolate;
+  transform: rotate(var(--slant));
+}
+.inkHit .brush {
+  position: absolute;
+  inset: -33px auto auto -135px;
+  width: 270px;
+  min-height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 24px;
+  filter: drop-shadow(0 5px 0 #061619) drop-shadow(0 5px 12px #04111880);
+  text-align: center;
+  color: #091821;
+}
+.brush:before,
+.brush:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(
+    0 25%,
+    22% 9%,
+    8% 9%,
+    86% 3%,
+    75% 10%,
+    100% 6%,
+    93% 24%,
+    99% 21%,
+    94% 34%,
+    98% 39%,
+    93% 62%,
+    100% 68%,
+    82% 81%,
+    98% 80%,
+    60% 96%,
+    10% 94%,
+    17% 88%,
+    0 90%,
+    7% 71%,
+    1% 73%,
+    4% 53%,
+    0 56%,
+    7% 34%
+  );
+  background: var(--hit);
+}
+.brush:after {
+  inset: 7px -6px -6px 8px;
+  background: #fff4d8;
+  z-index: -2;
+  transform: rotate(3deg);
+}
+.brush strong {
+  font: 700 italic 24px/1.02 var(--f);
+  letter-spacing: -1px;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+  transform: skew(-7deg);
+}
+.brush em {
+  position: absolute;
+  top: -11px;
+  left: 32px;
+  letter-spacing: 2px;
+  font: 800 12px var(--f);
+  padding: 4px 10px;
+  color: var(--hit);
+  background: #08191f;
+  transform: skew(-12deg);
+}
+.brush b {
+  font: 700 italic 29px var(--f);
+  letter-spacing: -1px;
+  flex: none;
+}
+.inkHit i {
+  position: absolute;
+  width: 31px;
+  height: 8px;
+  clip-path: polygon(0 0, 100% 50%, 15% 100%);
+  z-index: -3;
+}
+.inkHit span {
+  position: absolute;
+  inset: -50px;
+  width: 100px;
+  height: 100px;
+  border: 4px solid var(--hit);
+  border-radius: 50%;
+  z-index: -4;
+}
+.inkHit.orbit .brush:before {
+  clip-path: none;
+  border-radius: 50px;
+  background: #101622;
+  border: 3px solid var(--hit);
+  box-shadow: inset 0 0 18px var(--hit);
+}
+.inkHit.orbit .brush {
+  color: var(--hit);
+  filter: drop-shadow(0 0 8px #071421);
+}
+.inkHit.orbit .brush:after {
+  display: none;
+}
+.inkHit.major .brush strong {
+  font-size: 27px;
+}
+@media (max-width: 1200px) {
+  .bar nav.tabs button {
+    padding: 0 7px;
+  }
+  .bar nav.tabs {
+    margin-left: 0;
+  }
+  #lvGauge .lb {
+    display: none;
+  }
+}
+@media (min-width: 901px) and (max-width: 1050px) {
+  .bar nav.tabs button {
+    flex-direction: column;
+    font-size: 13px;
+    gap: 2px;
+  }
+  .bar nav.tabs button svg {
+    width: 18px;
+  }
+}
+@media (max-width: 900px) {
+  .bar nav.tabs button {
+    font-size: 12px;
+    gap: 5px;
+    padding: 6px 0;
+    min-width: 0;
+  }
+  .bar nav.tabs {
+    gap: 0;
+  }
+  .columns {
+    grid-template-columns: 1fr;
+  }
+  .studioTabs.seg button {
+    font-size: 14px;
+    padding: 10px;
+  }
+  .studioTitle h2 {
+    font-size: 23px;
+  }
+}
+@media (max-width: 690px) {
+  body.hand:not(.handrun) #vTimer > .grid {
+    margin: 10px auto 16px;
+    padding: 4px 0 10px;
+  }
+  body.hand #vTimer .dial {
+    width: min(70vw, 32dvh);
+    min-width: min(232px, 100%);
+  }
+  body.handrun #vTimer .dial {
+    width: 90vw;
+  }
+  .landscape svg {
+    width: 185%;
+    position: absolute;
+    bottom: 0;
+    height: 75%;
+    right: 0;
+  }
+  .landscape:after {
+    background: linear-gradient(
+      #0b171f 0%,
+      #0b171fea 25%,
+      #0b171f66 51%,
+      transparent 70%
+    );
+  }
+  body.hand #stage,
+  #otherPuzzle {
+    height: clamp(150px, 22dvh, 206px);
+  }
+  body.hand #handTip {
+    font-size: 13px;
+  }
+  .bar nav.tabs button {
+    letter-spacing: -0.45px;
+  }
+  .bar nav.tabs button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .studioTabs.seg {
+    display: flex;
+    width: 100%;
+  }
+  .studioTabs.seg button {
+    flex: 1;
+    white-space: nowrap;
+    padding: 10px 7px;
+  }
+  .studioTitle {
+    gap: 6px;
+  }
+  .flexline {
+    gap: 8px;
+  }
+  .effects {
+    padding: 12px;
+  }
+  #handBar:not([hidden]) {
+    padding: 4px 0;
+  }
+  #sessionDesk .deskHead {
+    gap: 4px;
+  }
+  body.hand:not(.handrun) #vTimer #handPad {
+    padding: 0;
+  }
+}
+@media (max-width: 385px) {
+  .wrap {
+    padding-inline: 10px;
+  }
+  .bar nav.tabs button {
+    font-size: 11.5px;
+  }
+  .bar {
+    gap: 3px;
+  }
+}
+
+#fxStage svg {
+  height: 260px;
+  bottom: -55px;
+}
+body.hand #vTimer .cubeBox #stage {
+  touch-action: pan-y;
+  cursor: grab;
+}
+body[data-view="solve"].handrun #markPhase:not([hidden]) {
+  display: block;
+}
+@media (max-width: 690px) {
+  .landscape svg {
+    width: 185%;
+    height: auto;
+    aspect-ratio: 2.4;
+    bottom: 0;
+  }
+  .landscape:after {
+    background: linear-gradient(
+      #0b171f 0%,
+      #0b171f 34%,
+      #0b171fcf 46%,
+      transparent 63%
+    );
+  }
+  #fxStage svg {
+    width: 177%;
+    right: 0;
+  }
+  body.hand .dial #handTip {
+    max-width: 90%;
+  }
+}
+
+/* smart cube on: the dial steps out of the way, so the screen's laid out like it always was */
+body:not(.hand) .dial {
+  display: contents;
+}
+body:not(.hand) .cubeBox {
+  position: static;
+}
+/* every row of buttons on a phone lines up: puzzle and More… on top, tools underneath */
+@media (max-width: 600px) {
+  body[data-view="solve"] .modes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  body[data-view="solve"] .modes #eventSel {
+    width: 100%;
+    order: 0;
+  }
+  body[data-view="solve"] .modes .xwrap {
+    order: 0;
+    width: 100%;
+  }
+  body[data-view="solve"] .modes .xbtn {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+  }
+  body.multi .modes #eventSel {
+    grid-column: 1/-1;
+  }
+  body[data-view="solve"] .modes .tools {
+    order: 3;
+    grid-column: 1/-1;
+    justify-content: space-between;
+    margin: 0;
+  }
+  body[data-view="solve"] .modes .tools .tool {
+    min-height: 40px;
+    padding: 4px 8px;
+    font-size: 13px;
+  }
+}
+/* ---------- How to solve ---------- */
+.howto .box {
+  width: min(940px, 100%);
+  max-height: 94dvh;
+  padding: 16px 18px;
+}
+.howhd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  color: var(--soft);
+  font-size: 14px;
+}
+.howbars {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+  margin: 4px 0;
+}
+.howbars button {
+  border: 0;
+  background: none;
+  padding: 12px 0;
+  min-height: 0;
+}
+.howbars i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.howbars .was i {
+  background: var(--grn);
+}
+.howbars .now i {
+  background: var(--acc);
+}
+.howgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 20px;
+  align-items: start;
+}
+.howview {
+  position: sticky;
+  top: -16px;
+  background: var(--panel);
+  z-index: 1;
+}
+.howst {
+  --s: clamp(44px, 6.6vw, 68px);
+  height: calc(var(--s) * 5.6);
+}
+.howst .cube {
+  transition: transform 0.5s ease;
+}
+.howtalk h2 {
+  font-size: 23px;
+  margin: 4px 0 8px;
+}
+#howP p,
+#howHint {
+  color: var(--ink);
+}
+#howP p {
+  margin: 0 0 9px;
+}
+#howP strong,
+#howAlgs strong {
+  font-weight: 650;
+}
+#howP div > strong,
+#howAlgs strong {
+  display: block;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  background: var(--panel2);
+  border-radius: 10px;
+  padding: 9px 14px;
+  margin: 4px 0 9px;
+}
+#howCount {
+  font-weight: 650;
+  color: var(--acc);
+  margin: 8px 0;
+}
+#howHint {
+  background: var(--panel2);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 8px 0;
+}
+#howMoves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+#howMoves[hidden] {
+  display: none;
+}
+#howMoves b {
+  font-size: 18px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  background: var(--panel2);
+}
+#howMoves .done {
+  color: var(--grn);
+  opacity: 0.75;
+}
+#howMoves .next {
+  background: var(--acc);
+  color: var(--bg);
+}
+.howto .acts {
+  justify-content: flex-start;
+}
+.howkeys {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0;
+}
+.howkeys .btn {
+  padding: 8px 0;
+  font-weight: 650;
+}
+.cube .face b.howlit {
+  animation: howlit 1.4s ease-in-out infinite alternate;
+}
+@keyframes howlit {
+  from {
+    box-shadow: inset 0 0 0 calc(var(--s) * 0.07) #ffffffa0;
+  }
+  to {
+    box-shadow: inset 0 0 0 calc(var(--s) * 0.13) #fff;
+    filter: brightness(1.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .face b.howlit {
+    animation: none;
+    box-shadow: inset 0 0 0 calc(var(--s) * 0.1) #fff;
+  }
+  .howst .cube {
+    transition: none;
+  }
+}
+@media (max-width: 700px) {
+  .howto {
+    padding: 0;
+  }
+  .howto .box {
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
+  }
+  .howgrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .howst {
+    --s: clamp(38px, min(12vw, 7dvh), 56px);
+    height: calc(var(--s) * 4.9);
+    width: 100%;
+    margin: 0;
+  }
+  .howtalk h2 {
+    font-size: 21px;
+  }
+}
+/* top bar on a PC: your cube, light or dark and settings stay on the first row. the status line and Edit code sit underneath */
+@media (min-width: 901px) {
+  .wrap > .bar {
+    padding-bottom: 8px;
+  }
+  .bar nav.tabs button {
+    padding: 0 9px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  .bar .devrow {
+    order: 9;
+  }
+  .bar .editcode {
+    order: 10;
+  }
+}
+/* the tips sit inside the dial, not on its marks */
+body.hand .dial #handTip {
+  max-width: 72%;
+}
+body.hand #split {
+  display: none;
+}
+@media (min-width: 901px) and (max-width: 1500px) {
+  .cubeon .lvg .lb {
+    display: none;
+  }
+}
+/* +2, DNF and Delete get their own line under the dial, so they don't sit on top of "Done!" */
+#handBar:not([hidden]) {
+  position: static;
+  margin: 4px 0;
+}
+/* once it's connected, your cube goes on the second row, same place as "No cube connected, captain" */
+@media (min-width: 901px) {
+  .bar .cubewrap {
+    order: 8;
+  }
+}
+/* phones: the How to solve buttons go two to a row */
+@media (max-width: 700px) {
+  .howto .acts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .howto .acts > .btn.pri {
+    grid-column: 1 / -1;
+  }
+}
+#filterAlg {
+  background: var(--panel2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 0 12px;
+}
+#sheet .row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- the two looks. mint is the default, violet is the old one. pick one in Settings ----------
+   data-skin sits on the html tag. an app color you've unlocked still wins over both */
+@font-face {
+  font-family: Inter;
+  src: url(inter.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Space;
+  src: url(space-grotesk.woff2);
+  font-weight: 300 700;
+  font-display: swap;
+}
+:root[data-skin="mint"] {
+  --bg: #0e1116;
+  --panel: #15191f;
+  --panel2: #20262e;
+  --line: #2c333c;
+  --soft: #9aa6b5;
+  --ink: #f4f7fa;
+  --acc: #61e5c1;
+  --blue: #278674;
+  --grn: #65edab;
+  --howdim: #343c46;
+}
+:root[data-skin="mint"][data-theme="light"] {
+  --bg: #f4f7f8;
+  --panel: #ffffff;
+  --panel2: #e8eef0;
+  --line: #d5dfe2;
+  --ink: #142128;
+  --soft: #53626d;
+  --acc: #047562;
+  --blue: #087664;
+  --grn: #0b8058;
+  --howdim: #b4c0c6;
+}
+[data-skin="mint"] body {
+  --f: Inter, system-ui, sans-serif;
+  --fbig: Space, Inter, system-ui, sans-serif;
+  font-family: var(--f);
+}
+[data-skin="mint"] .bar h1 {
+  font: 700 27px var(--fbig);
+  letter-spacing: -1.2px;
+}
+[data-skin="mint"] :is(.dial #timer, .metrics strong, .deskHead, .sheetHead h2, #cards h2, #scr, .studioTitle h2, .raceHero h2, .coachHero h2, .raceMoves, #racePad strong, .quizFinal, #tempoLine, .howtalk h2, #answer p, .recent button, #eventSel),
+[data-skin="mint"] :is(#howP div > strong, #howAlgs strong, #howMoves b) {
+  font-family: var(--fbig) !important;
+}
+/* so the funny line's still easy to read over the sun */
+body.hand:not([data-print="off"]) #status {
+  text-shadow:
+    0 1px 3px #0b171f,
+    0 0 10px #0b171f;
+  color: #fff6e3;
+}
+@media (max-width: 690px) {
+  body.hand:not([data-print="off"]) .statusrow {
+    background: #0b171fb8;
+    border-radius: 10px;
+    padding: 6px 12px;
+    z-index: 1;
+    width: fit-content;
+    margin-inline: auto;
+  }
+}
