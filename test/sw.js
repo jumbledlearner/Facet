@@ -2,8 +2,8 @@
 // Bump VERSION whenever the app files change so phones grab the new copy.
 // the same file runs the real app and the test copy (/Facet/test/). each one keeps its own cache and only looks after its own pages
 const TEST = self.location.pathname.includes('/test/');
-const VERSION = (TEST ? 'test-' : 'cs-') + 'v70';
-const SHELL = ['./', 'index.html', 'layout.css', 'app-shim.js', 'smartcube.js', 'replay-export.js', 'studio.js', 'ink.js', 'howto.js', 'two.js', 'lines.js', 'manifest.webmanifest',
+const VERSION = (TEST ? 'test-' : 'cs-') + 'v71';
+const SHELL = ['./', 'index.html', 'layout.css', 'app-shim.js', 'smartcube.js', 'replay-export.js', 'studio.js', 'ink.js', 'howto.js', 'two.js', 'lines.js', 'coach.js', 'manifest.webmanifest',
   'inter.woff2', 'space-grotesk.woff2',
   'icon-192.png', 'icon-512.png', 'maskable-512.png',
   // the guides
@@ -125,7 +125,7 @@ self.addEventListener('fetch', e => {
   }
 
   // the code that goes with the page: network first too, or a new page could end up with last week's howto.js
-  if (/\/(layout\.css|app-shim\.js|studio\.js|ink\.js|howto\.js|two\.js|lines\.js|replay-export\.js)$/.test(url.pathname)) {
+  if (/\/(layout\.css|app-shim\.js|studio\.js|ink\.js|howto\.js|two\.js|lines\.js|coach\.js|replay-export\.js)$/.test(url.pathname)) {
     e.respondWith(caches.open(VERSION).then(async c => {
       try {
         const res = await fetch(req, { cache: 'no-cache' });

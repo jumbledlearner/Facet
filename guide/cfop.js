@@ -133,15 +133,15 @@ window.cfop=(()=>{
   if(stage===1){
    const d=down(st);go(d,'Turn the whole cube so {white} is on the bottom.',1)
    const m=crossMoves(run(st,d));info.n=m.length
-   go(m,m.length>1?'The shortest way is '+m.length+' moves. Have a look at all of them first, then try it without looking.':'One move left.',2)
+   go(m,m.length>1?'You can do this one in '+m.length+'. Have a look at all of them first, then try it without looking.':'Just one more!',2)
    return {moves:out,page:'3:1:0',info}
   }
   if(stage===2){
    const w=pickPair(st)
-   if(!w){const e=unstick(st);go([...e.u,...e.a],'A piece is stuck in the wrong spot, so bring it out to the top.',1);return {moves:out,page:'3:1:1',info:{slot:e.k,stuck:1}}}
-   go(w.y,'Turn the whole cube round. It makes this pair a lot easier.',1)
-   go(w.u,'Turn the top to line the pair up. It goes in at the '+NAMES[w.slot]+'.',2)
-   go(w.a,(w.a.length<4?'They’re ready to go in at the ':'Join them up and put them in at the ')+NAMES[w.slot]+'.',2)
+   if(!w){const e=unstick(st);go([...e.u,...e.a],'There’s a piece hiding in the wrong spot. Bring it out to the top first.',1);return {moves:out,page:'3:1:1',info:{slot:e.k,stuck:1}}}
+   go(w.y,'Turn the whole cube round. This pair’s a lot easier from there.',1)
+   go(w.u,'Turn the top to line them up. This pair lives at the '+NAMES[w.slot]+'.',2)
+   go(w.a,(w.a.length<4?'They’re ready! Put them in at the ':'Join them up, then put them in at the ')+NAMES[w.slot]+'.',2)
    return {moves:out,page:w.left||w.slot==='LF'||w.slot==='BL'?'3:1:2':'3:1:1',info:{slot:w.y.length?w.was:w.slot,name:NAMES[w.slot],i:w.i}}
   }
   if(stage===3){
@@ -163,7 +163,7 @@ window.cfop=(()=>{
   let best=null
   N.forEach((n,i)=>US.forEach(u=>{const ms=alg(pllNamed[n]),t=run(st,[...u,...ms]);if(!oll(t))return;const e=US.find(e=>H.solved(run(t,e)));if(!e)return;const v=auf(u)*1.2+auf(e);if(!best||v<best.v)best={n,i,u,ms,e,v}}))
   go(best.u,'It’s '+(/^[AEFHNR]/.test(best.n)?'an ':'a ')+best.n+' perm. Turn the top until it looks like the picture.',1)
-  go(best.ms,'Now do the '+best.n+' perm.',2);go(best.e,'Turn the top to line it up, and that’s it solved.',3)
+  go(best.ms,'Now do the '+best.n+' perm.',2);go(best.e,'Turn the top to line it up, and that’s you!',3)
   return {moves:out,page:'3:pll:'+best.i,info:{name:best.n+' perm'}}
  }
  // which top pieces are already in the right place next to each other, once the top's lined up as well as it can be

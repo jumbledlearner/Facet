@@ -2069,3 +2069,599 @@ body[data-view="guides"] {
 :root[data-place="lochranza"] body.hand:not(.handrun):not([data-print="off"]) #vTimer > .grid {
   --acc: #f7cdf6;
 }
+
+/* ---------- the coach, after a solve ---------- */
+.coachCard {
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  max-width: 560px;
+}
+.ccTop {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.ccTop strong {
+  font: 500 26px var(--fbig);
+  color: var(--ink);
+  letter-spacing: -0.8px;
+}
+.ccTop .under {
+  color: var(--grn);
+}
+.ccTop .near {
+  color: var(--amb);
+}
+.ccBar {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 12px 0 9px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.ccBar i {
+  min-width: 2px;
+}
+/* where you stopped */
+.ccBar u {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: repeating-linear-gradient(45deg, #0a1420cc 0 3px, transparent 3px 6px);
+  border-inline: 2px solid #ff9f43;
+}
+.ccNums {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--soft);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.ccNums b {
+  margin-left: 5px;
+  font: 600 16px var(--fbig);
+  color: var(--ink);
+}
+.ccNums .hot b {
+  color: var(--amb);
+}
+.ccSay p {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.ccSay p + p {
+  margin-top: 4px;
+}
+.ccSay .good {
+  color: var(--grn);
+}
+.ccActs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.ccMore {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font-weight: 600;
+  font-size: 14.5px;
+  min-height: 40px;
+  padding: 0 4px;
+}
+.ccMore[aria-expanded="true"] {
+  color: var(--acc);
+}
+/* right after a solve the bar fills from left to right, then the words come in */
+#split.fresh .ccBar {
+  animation: ccFill 0.4s linear both;
+}
+#split.fresh :is(.ccSay, .ccActs) {
+  animation: ccIn 0.22s 0.4s ease-out both;
+}
+@keyframes ccFill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes ccIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #split.fresh * {
+    animation: none !important;
+  }
+}
+@media (max-width: 600px) {
+  .coachCard {
+    padding: 14px;
+  }
+  .ccNums {
+    font-size: 13px;
+  }
+  .ccNums b {
+    font-size: 15px;
+    margin-left: 4px;
+  }
+}
+
+/* ---------- the theme's scenery behind the smart cube screen too ----------
+   it fades out into the page, and goes away while you're solving */
+:root[data-place=""][data-skin="mint"] {
+  --scene: url("guide/dusk.webp");
+}
+body[data-view="solve"]:not(.hand):not(.focus):not([data-print="off"]) #vTimer > .grid {
+  isolation: isolate;
+}
+body[data-view="solve"]:not(.hand):not(.focus):not([data-print="off"]) #vTimer > .grid::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -4px 0 auto auto;
+  width: 78%;
+  height: 400px;
+  border-radius: 18px;
+  background: var(--scene) 80% 50% / cover no-repeat;
+  opacity: 0.85;
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  body[data-view="solve"]:not(.hand):not(.focus):not([data-print="off"]) #vTimer > .grid::before {
+    width: 100%;
+    height: 230px;
+  }
+}
+body[data-view="solve"]:not(.hand):not(.focus):not([data-print="off"])[data-print] :is(#cubenote, #status, #hint, .aoline) {
+  text-shadow: 0 1px 6px var(--bg);
+}
+body[data-view="solve"]:not(.hand):not([data-print="off"]) #cubenote {
+  color: var(--ink);
+}
+@media (min-width: 901px) {
+  body[data-view="solve"]:not(.hand):not([data-print="off"]) #cubeReset {
+    color: #e8eef5;
+    text-shadow: 0 1px 5px #000;
+  }
+}
+
+/* ---------- the puzzles in the stars, along the top of the Solve screen ---------- */
+#sky,
+.spotT,
+.ccT {
+  display: none;
+}
+body[data-view="solve"]:not(.focus):not(.handrun):not([data-print="off"]) #sky {
+  display: block;
+  position: relative;
+  height: 104px;
+  margin: -14px 0 12px;
+  color: var(--acc);
+  pointer-events: none;
+}
+body[data-view="solve"]:not(.focus):not(.handrun):not([data-print="off"]) .wrap > .bar {
+  border-bottom-color: transparent;
+}
+#sky .hills {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: -6px;
+  width: 100vw;
+  height: 212px;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(75% 34% at 50% 92%, color-mix(in srgb, #f0905a 62%, transparent), transparent),
+    linear-gradient(color-mix(in srgb, var(--blue) 10%, var(--bg)), color-mix(in srgb, var(--blue) 46%, var(--bg)) 80%);
+  -webkit-mask: linear-gradient(#000 82%, transparent);
+  mask: linear-gradient(#000 82%, transparent);
+}
+#sky .h1 {
+  fill: color-mix(in srgb, var(--acc) 13%, var(--bg));
+}
+#sky .h2 {
+  fill: var(--bg);
+}
+#sky .stars3 {
+  display: block;
+  height: 100%;
+  margin: auto;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--acc) 60%, transparent));
+}
+:root[data-theme="light"] #sky .hills {
+  background: linear-gradient(var(--bg), color-mix(in srgb, var(--acc) 16%, var(--bg)) 84%);
+}
+:root[data-theme="light"] #sky :is(.stars3 g[fill="#fff"], .hills g) {
+  fill: var(--acc);
+}
+:root[data-theme="light"] #sky .hills g {
+  opacity: 0.25;
+}
+:root[data-theme="light"] #sky .stars3 {
+  filter: none;
+}
+body[data-view="solve"] .scrwrap .scr {
+  min-height: 56px;
+}
+@media (max-width: 900px) {
+  body[data-view="solve"]:not(.focus):not(.handrun):not([data-print="off"]) #sky {
+    height: 58px;
+    margin: -8px 0 10px;
+  }
+  #sky .hills {
+    height: 134px;
+  }
+}
+/* the words on the tabs are enough on PC, and it stops the connect button dropping onto its own line */
+@media (min-width: 901px) {
+  .bar nav.tabs button svg {
+    display: none;
+  }
+}
+@media (min-width: 901px) and (max-width: 1050px) {
+  .bar nav.tabs button {
+    padding: 0 6px;
+  }
+  .bar #lvGauge {
+    display: none;
+  }
+  .bar nav.tabs {
+    margin-right: auto;
+  }
+}
+.ccPlay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font-weight: 600;
+  font-size: 14.5px;
+  min-height: 40px;
+  padding: 0;
+}
+.ccPlay svg {
+  width: 20px;
+  fill: var(--acc);
+}
+.ccPlay path {
+  fill: var(--bg);
+}
+
+/* ---------- one strip: the time and the cube in the scenery, your last solve and your algs side by side under it ---------- */
+body.strip[data-view="solve"]:not(.focus):not(.hand) #vTimer > .grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 34px;
+  margin: 14px 0 6px;
+}
+body.strip[data-view="solve"]:not(.focus):not(.hand) #vTimer > .grid > section {
+  display: contents;
+}
+body.strip[data-view="solve"]:not(.focus):not(.hand) :where(#vTimer > .grid > section > *) {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+body.strip[data-view="solve"]:not(.focus):not(.hand):not([data-print="off"]) #vTimer > .grid::before {
+  position: static;
+  grid-column: 1 / -1;
+  grid-row: 1 / 6;
+  width: 100%;
+  height: auto;
+  min-height: 236px;
+  opacity: 1;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #060d16d9, #060d1680 38%, transparent 60%), var(--scene) 100% 62% / cover no-repeat;
+  -webkit-mask: none;
+  mask: none;
+}
+body.strip[data-view="solve"]:not(.focus):not(.hand) .grid {
+  & #timer {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    margin: 26px 0 0 34px;
+    font-size: clamp(84px, 8.6vw, 116px);
+    line-height: 1;
+  }
+  & .statusrow {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 8px 0 0 38px;
+  }
+  & :is(#handTip, #sndBtn, #handLink) {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: start;
+    text-align: left;
+    margin: 6px 0 0 38px;
+  }
+  & #aoLine {
+    display: none;
+  }
+  & #stage {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: center;
+    justify-self: start;
+    width: 76%;
+    height: 200px;
+    margin: 12px 0 0;
+  }
+  & #cubenote {
+    display: none;
+  }
+  & .cubereset {
+    grid-column: 2;
+    grid-row: 5;
+    justify-self: center;
+    margin: 0 24% 8px 0;
+  }
+  & :is(#f2lBar, #chips, #pracBox, #now, #hint, #lastAlg, #htrUndo, #mvs, #cancelBtn) {
+    margin-top: 12px;
+  }
+  & :is(#chips, #pracBox, #now, #hint, #lastAlg, #htrUndo, #mvs, #cancelBtn):empty {
+    margin: 0;
+  }
+  & #f2lBar { grid-row: 6; }
+  & #cancelBtn { grid-row: 6; justify-self: start; }
+  & #chips { grid-row: 7; }
+  & #pracBox { grid-row: 8; }
+  & #now { grid-row: 9; }
+  & #hint { grid-row: 10; }
+  & #lastAlg { grid-row: 11; }
+  & #htrUndo { grid-row: 12; }
+  & #mvs { grid-row: 13; }
+  & #split {
+    grid-column: 1;
+    grid-row: 14;
+    margin-top: 16px;
+  }
+  & #spots {
+    grid-column: 2;
+    grid-row: 14;
+    margin-top: 16px;
+    justify-content: flex-start;
+    align-content: flex-start;
+    gap: 8px;
+  }
+  /* only one of them to show: it gets the whole width */
+  &:has(#spots[hidden]) #split,
+  &:has(#split[hidden], #split:empty) #spots {
+    grid-column: 1 / -1;
+  }
+}
+body.strip .coachCard {
+  border: 0;
+  background: none;
+  padding: 0;
+  box-shadow: none;
+}
+body.strip .coachCard .ccTop {
+  justify-content: flex-start;
+}
+body.strip .coachCard .ccTop > :last-child {
+  margin-left: auto;
+}
+body.strip :is(.ccT, .spotT) {
+  display: block;
+  flex: 0 0 100%;
+  margin: 0;
+  font: 600 19px var(--fbig);
+  color: var(--ink);
+}
+body.focus .spotT {
+  display: none !important;
+}
+body.strip .ccT {
+  flex: none;
+}
+body.strip .coachCard .ccTop strong {
+  color: var(--acc);
+}
+body.strip .coachCard .ccNums {
+  border: 0;
+  padding-bottom: 0;
+}
+body.strip .spothint {
+  flex: 0 0 100%;
+  text-align: left;
+}
+body.strip[data-view="solve"]:not(.hand):not([data-print="off"]) .grid :is(#timer:not(.go, .wait, .insp), #status, #handLink) {
+  color: #fff;
+  text-shadow: 0 1px 8px #06101c !important;
+}
+@media (max-width: 900px) {
+  body.strip[data-view="solve"]:not(.focus):not(.hand) #vTimer > .grid {
+    grid-template-columns: minmax(0, 1fr) 40%;
+    gap: 0;
+    margin: 10px 0 0;
+  }
+  body.strip[data-view="solve"]:not(.focus):not(.hand):not([data-print="off"]) #vTimer > .grid::before {
+    min-height: 150px;
+  }
+  body.strip[data-view="solve"]:not(.focus):not(.hand) .grid {
+    & #timer {
+      margin: 16px 0 0 14px;
+      font-size: clamp(48px, 15vw, 84px);
+    }
+    & .statusrow,
+    & :is(#handTip, #sndBtn, #handLink) {
+      margin: 4px 0 10px 16px;
+    }
+    & #stage {
+      height: 128px;
+      width: 100%;
+      margin: 6px 0;
+    }
+    & :is(#split, #spots) {
+      grid-column: 1 / -1;
+    }
+    & #spots {
+      grid-row: 15;
+    }
+  }
+}
+
+/* the last alg's already in the list */
+body.strip[data-view="solve"]:not(.focus) .grid:has(#spots:not([hidden])) #lastAlg {
+  display: none;
+}
+/* a thin line between the two */
+@media (min-width: 901px) {
+  body.strip[data-view="solve"]:not(.focus):not(.hand) .grid:has(.coachCard) #spots:not([hidden]) {
+    border-left: 1px solid var(--line);
+    padding-left: 34px;
+    margin-left: -17px;
+  }
+  /* the Connect button says the same thing */
+  body.strip[data-view="solve"] .bar:has(#connBtn:not([hidden])) #dev {
+    display: none;
+  }
+}
+body.strip[data-view="solve"]:not(.focus):not(.hand) #vTimer > .grid {
+  margin-bottom: 20px;
+}
+body.strip[data-view="solve"]:not(.focus):not(.hand) .grid :is(#now, #chips, #hint, #mvs, #htrUndo, #pracBox):not(:has(*)) {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+/* the same strip with the normal timer */
+@media (min-width: 901px) {
+  body.strip.hand:not(.handrun) #vTimer > .grid {
+    min-height: 262px;
+    margin: 14px 0 20px;
+    grid-template-columns: 1fr 1fr;
+  }
+  body.strip.hand:not(.handrun) #vTimer {
+    & #handPad {
+      place-items: center start;
+      height: 100%;
+      padding-left: 36px;
+      text-align: left;
+    }
+    & .dial {
+      width: 100%;
+      min-width: 0;
+      height: auto;
+      aspect-ratio: auto;
+      align-items: flex-start;
+      gap: 4px;
+      container-type: normal;
+      position: static;
+      padding: 0 0 12px;
+    }
+    & .dial > svg {
+      display: none;
+    }
+    & #handPad #timer {
+      font-size: clamp(84px, 8.6vw, 116px);
+      padding: 0;
+    }
+    & #handPad {
+      align-content: center;
+    }
+    & .statusrow {
+      position: static;
+      justify-content: flex-start;
+      text-align: left;
+      background: none;
+      width: auto;
+      margin: 0;
+      padding: 0;
+      order: 2;
+    }
+    & #handBar {
+      position: static;
+      justify-content: flex-start;
+      padding-top: 14px;
+      order: 3;
+    }
+  }
+}
+body.strip.hand #handPad {
+  position: relative;
+}
+
+@media (max-width: 900px) {
+  body.strip.hand:not(.handrun) #vTimer > .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40%;
+    min-height: 0;
+    margin: 10px 0 16px;
+    padding: 0;
+    align-items: stretch;
+    background-position: 100% 60% !important;
+  }
+  body.strip.hand:not(.handrun) #vTimer {
+    & #handPad {
+      place-items: center start;
+      padding: 0 0 0 16px;
+      text-align: left;
+    }
+    & .dial {
+      width: 100%;
+      min-width: 0;
+      height: auto;
+      aspect-ratio: auto;
+      align-items: flex-start;
+      gap: 2px;
+      container-type: normal;
+      padding: 16px 0 14px;
+    }
+    & .dial > svg {
+      display: none;
+    }
+    & #handPad #timer {
+      font-size: clamp(48px, 15vw, 84px);
+      padding: 0;
+    }
+    & #handTip {
+      font-size: 13.5px;
+      text-align: left;
+      max-width: none;
+    }
+    & .statusrow {
+      position: static;
+      justify-content: flex-start;
+      text-align: left;
+      background: none;
+      padding: 0 0 14px;
+      margin: 0;
+      font-size: 14px;
+    }
+    & #handBar {
+      position: static;
+      justify-content: flex-start;
+      padding-bottom: 14px;
+    }
+    & .cubeBox {
+      display: grid;
+      align-content: center;
+    }
+    & :is(#stage, #otherPuzzle) {
+      height: 136px;
+      width: 100%;
+    }
+  }
+}

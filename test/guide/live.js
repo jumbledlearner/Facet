@@ -223,7 +223,7 @@
     off = 0
     // been turning it for ages? then it's quicker to carry on from what you've got now
     if (!out.length || out.length > 16) return begin(firstStage())
-    queue = out.map(x => ({ m: x.b + end(x.k), g: 99, back: 1, h: out.length > 1 ? 'This takes you back to where it was all fine.' : 'One turn and you’re back.' }))
+    queue = out.map(x => ({ m: x.b + end(x.k), g: 99, back: 1, h: out.length > 1 ? 'This gets you back to where it was all fine.' : 'One turn and you’re back.' }))
     draw()
   }
   function stepC(m) {
@@ -244,7 +244,7 @@
         const left = (C.amount(rs[0]) - k + 4) % 4
         put(b + end(k))
         if (!left) return did(q)
-        queue[0] = { ...q, m: b + end(left), h: C.amount(q.m) === 2 ? 'One more turn in the same direction.' : q.h }
+        queue[0] = { ...q, m: b + end(left), h: C.amount(q.m) === 2 ? 'One more, same way.' : q.h }
         return draw()
       }
     }
@@ -254,7 +254,7 @@
     if (isDone(stage)) return finish()
     if (stage === 1 || safe()) { trail = []; work(); return openPage() }
     if (free || help() < 3 || ++off > 3) { free = true; queue = []; trail = []; return draw() }
-    queue.unshift({ m: m[0] + end(4 - C.amount(m)), g: q ? q.g : 0, back: 1, h: 'That’s not the one I had. Undo it, or carry on if you’re doing your own.' })
+    queue.unshift({ m: m[0] + end(4 - C.amount(m)), g: q ? q.g : 0, back: 1, h: 'That’s not the one I had in mind. Turn it back, or carry on if you’ve got your own way.' })
     draw()
   }
   function did(q) {
@@ -294,7 +294,7 @@
       if (!left) {
         queue.shift()
         trail = !trail.length || trail[0].g === q.g ? [...trail, q] : [q]
-      } else queue[0] = { ...q, m: name(m[0], left), h: val(q.m) === 2 && !'Uxyz'.includes(m[0]) ? 'One more turn in the same direction.' : q.h }
+      } else queue[0] = { ...q, m: name(m[0], left), h: val(q.m) === 2 && !'Uxyz'.includes(m[0]) ? 'One more, same way.' : q.h }
     } else if (solvedNow() || !q || stage === 1 || help() < 3 || (on === 3 && stage === 2 && 'Uy'.includes(m[0])) || queue.filter(x => x.back).length > 4) {
       if (on === 2 && stage === 1) pick(true)
       work()
@@ -304,7 +304,7 @@
         m: name(m[0], 4 - val(m)),
         g: q.g,
         back: 1,
-        h: 'xyz'.includes(m[0]) ? "You've turned the whole cube. Turn it back and carry on from there." : 'That turn went off track. Turn it back and carry on from there.',
+        h: 'xyz'.includes(m[0]) ? "You've turned the whole cube round. Turn it back and we'll carry on." : 'Oops, not that one. Turn it back and we’ll carry on.',
       })
     if (queue[0] && trail[0] && trail[0].g !== queue[0].g) trail = []
     if (isDone(stage) || solvedNow() && stage === last()) return finish()
@@ -429,6 +429,7 @@
   }
 
   // tap one of the lights: the real piece pulses on the picture, then the spot it goes in
+  const thereItIs = b => 'There it is. ' + (b.petal ? 'Can you bring it up without losing a petal?' : stage === (cf ? 1 : 2) ? 'Can you get it down without knocking the others out?' : on === 3 && !cf && stage === 3 ? 'Now, which way’s the white facing?' : cf && stage === 2 ? 'Can you get the two of them together?' : '')
   function seek(b) {
     const { S, N, cen, spot, SIDES, CORN } = H, st = mine, now = new Set(), to = new Set()
     if (b.spots) b.spots.forEach(i => now.add(i))
@@ -456,7 +457,7 @@
       // three pulses where it is, then three where it goes
       me.show = n % 2 ? (n < 6 || home ? 'now' : 'to') : 'none'
       if (!animating) show()
-      $('caption').textContent = b.petal && n >= 6 ? 'It can go in this empty spot.' : home ? (b.on ? 'That one’s done.' : b.here || b.spots ? 'This is the one.' : 'It’s in the right spot, but it’s the wrong way round.') : n < 6 ? 'It’s here just now.' : 'And this is where it goes.'
+      $('caption').textContent = b.petal && n >= 6 ? 'It can go in this gap here.' : home ? (b.on ? 'That one’s sorted.' : b.here || b.spots ? 'That’s the one.' : 'So close! It’s in the right spot, it’s just the wrong way round.') : n < 6 ? thereItIs(b) : 'And that’s where it wants to go.'
       setTimeout(beat, n % 2 ? 560 : 260)
     }
     me.none = new Set()
@@ -464,7 +465,7 @@
   }
 
   // ---------- how much help you get ----------
-  const HELP = ['On your own', 'Gentle hints', 'Highlight pieces', 'Show the next move', 'Full walkthrough'],
+  const HELP = ['I’ve got this', 'Give me a nudge', 'Show me the pieces', 'One move at a time', 'Walk me through it'],
     stepKey = () => on + (cf ? 'c' : 'b') + stage,
     // each step can have its own, for when you've got good at one bit before the rest
     base = () => Math.min(data.help ?? 4, data.helpAt?.[stepKey()] ?? 4),
@@ -483,7 +484,7 @@
     draw()
   }
   knob.onkeydown = e => e.stopPropagation() // the arrow keys step through the moves everywhere else on the page
-  let ask = null
+  let ask = null, opts = false
   // did that step without asking for a hint? five times in a row and it asks if you want less help
   function clean() {
     const k = stepKey(), n = (data.clean ||= {})
@@ -499,7 +500,7 @@
     const a = slider.querySelector('.ask')
     a.hidden = !ask
     if (ask) {
-      const to = Math.min(data.help ?? 4, data.helpAt?.[ask] ?? 4) - 1, html = '<p>You’ve done ' + STEP[ask] + ' five times without needing a hint. Fancy trying it ' + LESS[to] + '?</p><button data-live="less" class="primary">Go on then</button><button data-live="notyet">Not yet</button>'
+      const to = Math.min(data.help ?? 4, data.helpAt?.[ask] ?? 4) - 1, html = '<p>That’s ' + STEP[ask] + ' five times in a row without a hint. Fancy trying it ' + LESS[to] + '?</p><button data-live="less" class="primary">Go on then</button><button data-live="notyet">Not yet</button>'
       if (a.dataset.html !== html) a.innerHTML = a.dataset.html = html
     }
   }
@@ -542,8 +543,10 @@
     }
     el.className = on ? 'on' : ''
     if (on) lightUp()
+    // the bits you hardly touch are behind the dots
+    const extras = on ? ((on === 2 || cf) && stage === 1 ? '<button data-live="color">Start with: <b>' + (whiteOnly() ? 'white' : 'any color') + '</b></button>' : '') + (cf && stage === 3 ? '<button data-live="look">OLL in: <b>' + (data.oneLook ? 'one look' : 'two looks') + '</b></button>' : '') + (on === 2 ? '<button data-live="hold">Picture not matching?</button>' : '') : ''
     el.innerHTML = on
-      ? '<span><b>Following your cube</b>' + where() + '</span><div class="liveBtns">' + ((on === 2 || cf) && stage === 1 ? '<button data-live="color">' + (whiteOnly() ? 'White only' : 'Any color') + '</button>' : '') + (cf && stage === 3 ? '<button data-live="look">' + (data.oneLook ? 'One look' : 'Two looks') + '</button>' : '') + (on === 2 ? '<button data-live="hold">Not matching?</button>' : '') + '<button data-live="stop">Stop</button></div>'
+      ? '<span><b>Following your cube</b>' + where() + '</span><div class="liveBtns">' + (extras ? '<button data-live="opts" class="dots" aria-label="Options" aria-expanded="' + opts + '"><i></i><i></i><i></i></button>' : '') + '<button data-live="stop">Stop</button></div>' + (extras && opts ? '<div class="liveOpts">' + extras + '</div>' : '')
       : '<button data-live="start">' + ic('Box', 22) + '<span><b>Follow my cube</b>Got a smart ' + (pid === 2 ? '2x2' : 'cube') + '? Get your own moves as you solve</span>' + chev + '</button>'
     if (on) {
       el.prepend(box)
@@ -563,20 +566,20 @@
     $('moves').className = 'liveMoves'
     $('moves').innerHTML = trail.map(x => '<b class="move done">' + nice(x.m) + '</b>').join('') + list.map((x, i) => '<b class="move ' + (i ? '' : 'active') + (whole(x.m) ? ' whole' : '') + '">' + (whole(x.m) ? ic('Rotate3d', 20) : '') + nice(x.m) + '</b>').join('')
     $('moves').hidden = !queue.length
-    $('caption').textContent = done ? (solvedNow() ? "You've just solved it." : say(lesson.done) || 'Done it.') : queue[0] ? say(queue[0].h) : ''
+    $('caption').textContent = done ? (solvedNow() ? "You solved it! Look at that." : say(lesson.done) || 'Done it.') : queue[0] ? say(queue[0].h) : ''
     $('phase').textContent = ''
     const h = help()
     if (!done && !solvedNow()) {
       // doing your own alg: it keeps quiet until you've finished
-      if (free && h > 2) $('caption').textContent = 'Doing your own? Carry on, I’ll catch up when you’re finished.'
+      if (free && h > 2) $('caption').textContent = 'Doing your own? Go for it, I’ll catch up when you’re done.'
       if (free) $('phase').innerHTML = '<button data-live="back" class="nudge">Get me back</button>'
       if (h < 3) {
         $('moves').innerHTML = ''
         $('moves').hidden = true
-        $('caption').textContent = $('caption').textContent.replace(/The shortest way is (\d+) moves.*/, 'It can be done in $1 moves. Work it out before you start.')
-        if (!h) $('caption').textContent = 'You’re on your own for this one. The lights will tell you how you’re doing.'
+        $('caption').textContent = $('caption').textContent.replace(/You can do this one in (\d+).*/, 'There’s a way to do this one in $1. See if you can work it out before you start.')
+        if (!h) $('caption').textContent = 'All yours. I’m here if you get stuck.'
         else if (free) $('caption').textContent = 'Go on, you’ve got this.'
-        $('phase').innerHTML = free ? '<button data-live="back" class="nudge">Get me back</button>' : '<button data-live="more" class="nudge">' + ['Give me a hint', 'Show me which pieces', 'Show me the next move'][h] + '</button>'
+        $('phase').innerHTML = free ? '<button data-live="back" class="nudge">Get me back</button>' : '<button data-live="more" class="nudge">' + ['Give me a nudge', 'Show me the pieces', 'Show me the next move'][h] + '</button>'
       }
     }
     if (!animating) show()
@@ -672,6 +675,7 @@
     if (!b) return
     if (b.dataset.live === 'start') start2(pid)
     if (b.dataset.live === 'stop') stop()
+    if (b.dataset.live === 'opts') { opts = !opts; bar() }
     if (b.dataset.live === 'more') { level++; draw() }
     if (b.dataset.live === 'back') { level = Math.max(level, 3 - base()); back() }
     if (b.dataset.live === 'less') { (data.helpAt ||= {})[ask] = Math.min(data.help ?? 4, data.helpAt[ask] ?? 4) - 1; data.clean[ask] = 0; ask = null; save(); draw() }

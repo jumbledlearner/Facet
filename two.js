@@ -225,7 +225,7 @@
       go(best.turnIt, `Look at the sides: ${best.n}. Turn the whole cube until it matches the picture.`, 4);
       go(best.u, "Turn the top so it's lined up like the picture.", 4);
       go(alg(best.a), "Now do the alg.", 4);
-      go(best.end, "Turn the top to line it up, and that's it solved.", 5);
+      go(best.end, "Turn the top to line it up, and that's you!", 5);
     }
     return { moves: out, page };
   }
