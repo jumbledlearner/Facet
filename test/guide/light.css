@@ -60,3 +60,5 @@ body.light .current .num,body.light .primary,body.light .primary:hover,body.ligh
 body.light .rail .chosen,body.light .step.current,body.light .option.on,body.light .yoptions button[aria-pressed=true],body.light .move.done,body.light #controlsR .on,body.light #controlsL .on{background:color-mix(in srgb,var(--mint) 13%,#f4f6f8);border-color:color-mix(in srgb,var(--mint) 45%,#dfe5ea)}
 body.light .rail .chosen,body.light .step.current,body.light .move.done{color:var(--mint)}
 body.light .move.active{box-shadow:0 3px color-mix(in srgb,var(--mint) 65%,#000)}
+
+body.light .shape .sw{fill:#c3ccd3}body.light .shape .sw.flips{fill:#aeb9c2}body.light .shape .st,body.light .shape .sw{stroke:#f4f6f8}

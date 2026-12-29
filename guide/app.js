@@ -218,6 +218,7 @@ document.addEventListener('click',async e=>{
  case 'yellow':if(v==='cross'){if(parting())goPart(partList.length-1);else yellowDone()}else{keepPart=parting();choose(keyNow,false,v,v==='dot'?0:1);keepPart=false};break
  case 'yrotate':keepPart=parting();choose(keyNow,false,lesson.shape,(lesson.angle+1)%(lesson.shape==='el'?4:2));keepPart=false;break
  case 'case':keepPart=parting()&&!introPage(keyNow);choose(keyNow,false,v);keepPart=false;break
+ case 'fs':findShape(v);break
  case 'clinic':clinic();break
  case 'match':editor(v==='last');break
  case 'tile':case 'blank':case 'generate':case 'sample':editTile(a,v);break
