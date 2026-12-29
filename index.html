@@ -21507,6 +21507,9 @@
                     .filter((l) => /^\s*[-*•] /.test(l))
                     .map((l) => l.replace(/^\s*[-*•] /, "").trim());
                   if (!items.length) return;
+                  // a line without a bullet at the top of the popup comment goes above the list
+                  const intro = short ? (short[1].split("\n").map((l) => l.trim()).find(Boolean) || "") : "";
+                  const top = /^[-*•] /.test(intro) ? "" : intro;
                   const pop = mk(
                     "div",
                     {
@@ -21515,7 +21518,7 @@
                       "aria-modal": "true",
                       "aria-labelledby": "notesT",
                     },
-                    `<div class="box"><h2 id="notesT">What's new in FaceT ${esc(ver.split(" ")[0])}</h2><ul class="notesl">${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><div class="acts"><a class="btn" href="https://github.com/jumbledlearner/Facet/blob/main/CHANGELOG.md" target="_blank" rel="noopener">See all changes</a><button class="btn pri" id="notesOk">${["Nice one", "Cool", "Yaldi", "Swish", "Dope", "Minted"][Math.floor(Math.random() * 6)]}</button></div></div>`,
+                    `<div class="box"><h2 id="notesT">What's new in FaceT ${esc(ver.split(" ")[0])}</h2>${top ? `<p class="notesTop">${esc(top)}</p>` : ""}<ul class="notesl">${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><div class="acts"><a class="btn" href="https://github.com/jumbledlearner/Facet/blob/main/CHANGELOG.md" target="_blank" rel="noopener">See all changes</a><button class="btn pri" id="notesOk">${["Nice one", "Cool", "Yaldi", "Swish", "Dope", "Minted"][Math.floor(Math.random() * 6)]}</button></div></div>`,
                   );
                   document.body.append(pop);
                   const close = () => pop.remove();

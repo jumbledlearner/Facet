@@ -2665,3 +2665,13 @@ body.strip.hand #handPad {
     }
   }
 }
+
+.notesTop {
+  font-weight: 650;
+  font-size: 17px;
+  margin: 4px 0 10px;
+}
+/* links on the scenery stay light in light mode, the pictures are always night time */
+body.strip[data-view="solve"]:not(.hand):not([data-print="off"]) .grid :is(#handLink, .statusrow) a {
+  color: #a5dcff;
+}

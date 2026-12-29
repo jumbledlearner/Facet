@@ -1,4 +1,31 @@
-# Facet patch notes
+# FaceT patch notes
+
+## 2.0 (29 Dec 2026)
+<!-- popup
+Complete f***ing overhaul.
+• Learn to solve them all. There's a Guides tab for 12 puzzles, from 2x2 to 7x7, plus Megaminx, Pyraminx, Square-1, FTO and more.
+• The 3x3 and 2x2 guides follow your smart cube, and help you get back if you go wrong. You pick how much help you want.
+• A coach after every solve. It tells you what went well, and one thing to work on.
+• New look, new logo and new themes: Ardfern, Brodick, Craignish and Lochranza.
+• App now functions as a regular timer similar to cstimer without need for a smart cube.
+• Works with MoYu, QiYi, GiiKER and GoCube cubes now, as well as GAN.
+• Save your replays as a GIF, or a video with sound. Play your favourite music on PC while you solve or connect your microphone to hear your best and worst moments.
+• Race your pals on the same scrambles, learn algs with Cards, or practice your triggers.
+• Bring your times over from csTimer.
+• Bug fixes. So many bug fixes.
+-->
+Complete f\*\*\*ing overhaul.
+
+- Learn to solve them all. There's a Guides tab for 12 puzzles, from 2x2 to 7x7, plus Megaminx, Pyraminx, Square-1, FTO and more.
+- The 3x3 and 2x2 guides follow your smart cube, and help you get back if you go wrong. You pick how much help you want.
+- A coach after every solve. It tells you what went well, and one thing to work on.
+- New look, new logo and new themes: Ardfern, Brodick, Craignish and Lochranza.
+- App now functions as a regular timer similar to cstimer without need for a smart cube.
+- Works with MoYu, QiYi, GiiKER and GoCube cubes now, as well as GAN.
+- Save your replays as a GIF, or a video with sound. Play your favourite music on PC while you solve or connect your microphone to hear your best and worst moments.
+- Race your pals on the same scrambles, learn algs with Cards, or practice your triggers.
+- Bring your times over from csTimer.
+- Bug fixes. So many bug fixes.
 
 ## 1.15 (15 Dec 2026)
 <!-- popup
