@@ -92,6 +92,13 @@ const edgeScenes=[
  edgeDemo('Diagonal with a spare',spare,spare,'Find yellow–green at top left and bottom right. Join those wings with the first slice. Store them upstairs and replace them with a broken group before you slice back.','The spare in this example is at upper front after the slice. U′ brings it to the right. Check your spare first. Taking a finished edge breaks up work you’ve already done.',[[0,'Join both yellow–green wings'],[1,'Lift the new pair'],[2,'Bring a spare to the right'],[3,'Lower the spare'],[4,'Restore the centers']],'diagonal','Store & replace')
 ]
 route(4,'Edge pairing','Compare working slots and grips',edgeScenes)
+// the flip by itself, so you can see the one thing it changes
+const levelEnd=outer+' R '+inverse(last)
+const flipOnly=l('Flip a working edge',flip,'Seven moves. They turn the edge at the front right end for end and leave the centers alone.','Follow the two colors on the front-right edge. They swap heights.',levelEnd,{track:true,focusOn:true,phases:[[0,'Watch the edge at the front right. Its two pieces swap places, top for bottom.']],pattern:'diagonal'})
+// the last two edges: the same seven moves solve both pictures
+const lastTwo={...l('Last two edges',last,'Put the two broken edges at front left and front right, and pick the picture that matches.','It’s the wide layer, the flip, and the wide layer back.',outer+' R',{track:true,focusOn:true}),title:'The Last Two Edges',done:'Both edges joined, front left and front right. That’s every edge paired.',ask:'Where are the two that match?',cases:[
+ {id:'level',name:'Same height',setup:levelEnd,note:'The matching pieces are level with each other. Slice, flip, slice back.',parts:[["Uw'",'Slice. Turn the top two layers across, so the matching pieces meet.'],[flip,'Flip. The same seven moves, on the edge at the front right.'],['Uw','Slice back. The centers are fixed and both edges are joined.']]},
+ {id:'diag',name:'Diagonally opposite',setup:levelEnd+' '+inverse(flip),note:'One matching piece is high and the other is low. Flip first, and it turns into the other picture.',parts:[[flip,'Flip first. Now stop and look: the matching pieces are level. It’s turned into the other picture, and you already know that one.'],["Uw'",'Slice. Turn the top two layers across.'],[flip,'Flip again, the same seven moves.'],['Uw','Slice back. Both edges are joined.']]}]}
 const centerEnd=outer+" Dw R Dw' F' R B' L2"
 function barCase(name,a,body,tip,phases,finish=false,options={}){
  return l(name,a,body,tip,finish?outer:centerEnd,{white:true,focus:true,focusOn:true,onlyWhite:!finish,phases,finish,...options})
@@ -112,8 +119,10 @@ route(5,'Center building','Bars, gaps and final exchanges',c5)
 for(let r of catalog[5].routes.slice(0,3))r.lessons[0]={...c5[0],name:'Build the first center'}
 for(let r of catalog[4].routes.slice(0,2)){
  for(let i=0;i<r.lessons.length;i++){
-  let b=r.lessons[i],k={'Pair the edges':6,'Last two edges':0,'Flip a working edge':3}[b.name]
+  let b=r.lessons[i],k={'Pair the edges':6}[b.name]
   if(k!==undefined)r.lessons[i]={...edgeScenes[k],name:b.name}
+  if(b.name==='Flip a working edge')r.lessons[i]=flipOnly
+  if(b.name==='Last two edges')r.lessons[i]=caseOf(lastTwo)
  }
 }
 books.center=['CubeSkills · 5×5 center bars','https://www.cubeskills.com/uploads/pdf/tutorials/beginners-method-for-solving-the-5x5-cube.pdf']

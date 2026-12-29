@@ -26,13 +26,30 @@ function meetParts(L){
   {case:turny.id,n:'How it turns',t:paras(S[3],slice?.note),m:moves(turny),keep:true,note:'Press Play and watch. You don’t have to remember any of it, the moves are always under the puzzle.',ok:'That’s all there is to it.'},
   {case:cs[0].id,tag2:'Check it',n:'Ready?',t:S[5],more:ifNot(S,L,'What if you’re not?'),show:[{t:'Take your time. It’s not going anywhere.',plain:true}]}]
 }
+// big cubes, pairing edges: light up one matching pair at a time and look at it from both sides, so you can see both of its colors
+const hexWord={'#ffdc45':'yellow','#faf8ef':'white','#ff534d':'red','#ff9633':'orange','#24d89d':'green','#379bff':'blue'},colorWord=c=>hexWord[col()[c]]||''
+function pairScenes(){
+ const f=frames[0],n=pid,at=b=>b.p.map(x=>Math.round(Math.max(1-n,Math.min(n-1,x*n)))).join(),cubes=new Map()
+ f.forEach(b=>{if(b.c==='_')return;const k=at(b);cubes.has(k)?cubes.get(k).push(b):cubes.set(k,[b])})
+ // the pieces in the two front columns that aren't corners or centers
+ const wings=[...cubes.values()].filter(c=>c.length===2&&c.some(b=>b.n[2]>.9)&&c.some(b=>Math.abs(b.n[0])>.9)),pairs=[...new Set(wings.map(c=>c.map(b=>b.c).sort().join('')))]
+ if(pairs.length<1||pairs.length>2||[...pairs.join('')].some(c=>!colorWord(c)))return null
+ const out=[]
+ pairs.forEach((p,i)=>{
+  const [a,b]=[...p].map(colorWord),lit2='edge +'+p[0]+' +'+p[1],both=wings.filter(c=>c.map(b=>b.c).sort().join('')===p).length>1
+  out.push({t:(i?'And the other pair: ':'Before any moves, find the pieces that belong together. ')+'These two are both <b>'+a+' and '+b+'</b>.',lit2,cam:[-.6,.49]})
+  out.push({t:'Round the other side. Still '+a+' and '+b+', so they’re a pair'+(both?'':' (the other one’s round the corner)')+'.',lit2,cam:[.6,.49]})
+ })
+ out.push({t:'So that’s '+(pairs.length>1?'two pairs':'one pair')+', each split across the front left and front right.',keep:true,cam:[-.25,.4]})
+ return out
+}
 // turns the lesson's own moves into parts, for everything that isn't 3x3 Beginner
 function stageParts(S){
  const L=lesson,PH=L._ph===undefined?L.phases:L._ph,all=split(L.alg),cut=S[7]?S[7].map(a=>split(a).length):PH?.length?PH.map((p,i)=>(PH[i+1]?.[0]??all.length)-p[0]):[all.length]
  const how=[].concat(S[4]||PH?.map(p=>p[1])||L.tip),c=L.cases?.find(c=>c.id===L.shape),ask=L.cases?.length>1
  let a=0
  const steps=cut.map((n,i)=>{const m=all.slice(a,a+n).join(' ');a+=n;return {n:!i?'Here’s how':i===cut.length-1?'Last bit':'Next',t:how[i]||how.at(-1),m,keep:true,ok:i<cut.length-1?'That’s this bit done.':L.done||'That’s it done.'}})
- return [goalPart(S),{tag2:'What you’ve got now',n:ask?'Which one’s yours?':'What does yours look like?',t:S[3],pick:true,note:c?.note||'',show:[{t:ask?'We’ll do this one: <b>'+c.name+'</b>.':'We’re starting with this.',keep:true}]},...steps,checkPart(S)]
+ return [goalPart(S),{tag2:'What you’ve got now',n:ask?'Which one’s yours?':'What does yours look like?',t:S[3],pick:true,note:c?.note||'',show:(L.track&&+pid>3&&pairScenes())||[{t:ask?'We’ll do this one: <b>'+c.name+'</b>.':'We’re starting with this.',keep:true}]},...steps,checkPart(S)]
 }
 function partsNow(){
  if(!method)return null

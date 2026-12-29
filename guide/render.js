@@ -109,7 +109,7 @@ function guideFocus(id,lesson,frames){
   target=select(p=>p.has('F',face)&&(p.kind==='edge'||pair&&p.has('D')))
   anchors=select(p=>p.kind==='center'&&(p.has('F')||p.has(face)))
  }
- if(lesson.cases&&!lesson.lit){for(let b of s)b.match='plain';return carry()} // nothing to pick out, so show it all
+ if(lesson.cases&&!lesson.lit&&!lesson.track){for(let b of s)b.match='plain';return carry()} // nothing to pick out, so show it all
  if(lesson.lit){
   target=select(p=>p.kind===lesson.lit.kind&&p.has(...lesson.lit.has))
   anchors=select(p=>p.kind==='center'&&lesson.lit.centers.some(c=>p.has(c)))
