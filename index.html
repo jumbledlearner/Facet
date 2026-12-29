@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-skin="mint">
+<html lang="en" data-skin="mint" data-place="ardfern">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -19411,6 +19411,11 @@
             facelets: () => SDK.two.getFacelets(),
           },
           connect: (n) => window.connectCube(n),
+          // which puzzle's guide is open
+          page: (id) => {
+            window.guidePid = id;
+            window.drawTwo?.();
+          },
           // finished a step: a wee celebration over the picture
           party: (el) => {
             const f = document.getElementById("guideFrame").getBoundingClientRect(),
@@ -19856,7 +19861,13 @@
           b.innerHTML = `<svg viewBox="0 0 28 14" width="28" height="14" aria-hidden="true"><rect x="1" y="1" width="23" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="25" y="4.5" width="2" height="5" rx="1" fill="currentColor"/><rect x="3" y="3" width="${((19 * v) / 100).toFixed(1)}" height="8" rx="1.5" fill="${col}"/></svg><span>${v}%</span>`;
         }
         window.connectCube = () => connectNow();
+        // the button goes by the puzzle you're looking at. on anything to do with the 2x2 it's about your 2x2
+        window.connText = () => {
+          const two = document.body.dataset.view === "guides" ? window.guidePid === 2 : otherEvent === "222";
+          return !two ? "Connect cube" : SDK.two?.getDevice().connected ? "2x2 connected" : "Connect 2x2";
+        };
         $("connBtn").onclick = async () => {
+          if ($("connBtn").textContent === "2x2 connected") return $("twoBtn").onclick();
           if (SDK.getDevice().connected) {
             SDK.disconnect();
             return;
@@ -19885,7 +19896,7 @@
             $("connBtn").disabled = false;
             $("macBox").hidden = true;
             if (!SDK.getDevice().connected)
-              $("connBtn").textContent = "Connect cube";
+              $("connBtn").textContent = window.connText();
           }
         };
         $("solvedBtn").onclick = async () => {
@@ -19999,7 +20010,7 @@
             $("cal").hidden = !(d.connected && (d.hasGyro || gyroSeen));
             $("connBtn").textContent = d.connected
               ? "Disconnect"
-              : "Connect cube";
+              : window.connText();
             $("connBtn").classList.toggle("pri", !d.connected);
             $("solvedBtn").hidden = !d.connected;
             drawCubeBtn(d);
@@ -20139,6 +20150,7 @@
               g.theme(
                 document.documentElement.dataset.theme === "light",
                 getComputedStyle(document.body).getPropertyValue("--acc").trim(),
+                document.documentElement.dataset.place || "",
               );
           };
           // sits in the gap between the top bar and the tabs
@@ -20386,6 +20398,7 @@
             } else if (wasGuide && guideWin()?.facetLive?.on()) window.facetGuide.following(false);
             window.onDeskView?.(v);
             sndDraw();
+            window.drawTwo?.();
             for (const b of nav.children)
               (b.toggleAttribute("aria-current", b.dataset.v === v),
                 b.dataset.v === v
@@ -20399,7 +20412,7 @@
           window.goView = showView; // for buttons outside of here that jump to another tab
           nav.addEventListener("click", (e) => {
             const b = e.target.closest("button");
-            if (b) showView(b.dataset.v);
+            if (b && b.dataset.v) showView(b.dataset.v);
           });
           lvg.onclick = () => showView("stats"); // tap the level gauge to see your level in Stats
           setBtn.onclick = () =>
@@ -20576,7 +20589,10 @@
                       );
                       seen = !!(m[c.mac] || m[c.deviceName]);
                     } catch (e) {}
-                    if (!seen) openCheck();
+                    if (seen) return;
+                    // on another puzzle? it can wait until you're back on the 3x3
+                    if (otherEvent) window.checkLater = true;
+                    else openCheck();
                   }, 700);
                 if (!now) closeCheck();
                 was = now;
@@ -22095,6 +22111,7 @@
             const up = SDK.two && SDK.two.getDevice().connected;
             twoBtn.textContent = up ? "2x2 connected" : "Connect smart 2x2";
             twoBtn.classList.toggle("on", !!up);
+            if (!SDK.getDevice().connected && !connecting) $("connBtn").textContent = window.connText();
           };
           twoBtn.onclick = () => {
             const d = SDK.two.getDevice();
@@ -22130,8 +22147,11 @@
             if (phase === "solving" || phase === "ready") cancelSolve();
             handCancel();
             hand.last = null;
-            if (id === "333") resetEvent();
-            else {
+            if (id === "333") {
+              resetEvent();
+              if (window.checkLater && SDK.getDevice().connected) window.facetCheckCube();
+              window.checkLater = false;
+            } else {
               window.useNormal();
               otherEvent = id;
               eventSel.value = id;

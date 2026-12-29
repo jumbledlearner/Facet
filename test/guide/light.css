@@ -56,3 +56,7 @@ body.light .view{color:#fff}
 body.light #liveBar>button:first-child:last-child,body.light #liveBar.on{color:#2b3b40}
 body.light p,body.light .letterSay p{color:#3a474f}
 body.light .current .num,body.light .primary,body.light .primary:hover,body.light .letterGrid button.on,body.light .move.active{background:var(--mint);border-color:var(--mint);color:#fff}
+/* selected things go with the theme's color */
+body.light .rail .chosen,body.light .step.current,body.light .option.on,body.light .yoptions button[aria-pressed=true],body.light .move.done,body.light #controlsR .on,body.light #controlsL .on{background:color-mix(in srgb,var(--mint) 13%,#f4f6f8);border-color:color-mix(in srgb,var(--mint) 45%,#dfe5ea)}
+body.light .rail .chosen,body.light .step.current,body.light .move.done{color:var(--mint)}
+body.light .move.active{box-shadow:0 3px color-mix(in srgb,var(--mint) 65%,#000)}

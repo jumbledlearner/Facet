@@ -1,4 +1,4 @@
-![FaceT. Learn to solve them all.](guide/banner.webp)
+![FaceT. Learn to solve them all.](guide/ardfern.webp)
 
 # FaceT
 

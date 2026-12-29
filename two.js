@@ -120,6 +120,26 @@
       q = next;
     }
   }
+  // ---------- any color ----------
+  // the steps above are all worked out with white on the bottom. to start from another color, call that color white, work it out, then
+  // call it its real name again when it's drawn. as[c].to = swap the names over, as[c].back = put them back
+  const as = {};
+  for (const [c, m] of [["D", ""], ["U", "x2"], ["F", "x'"], ["B", "x"], ["R", "z"], ["L", "z'"]]) {
+    const from = m ? turn(HOME, m) : HOME,
+      to = [];
+    from.forEach((h, i) => (to[h] = i));
+    as[c] = { to, back: from };
+  }
+  const rename = (st, c) => st.map((h) => as[c].to[h]),
+    unname = (st, c) => st.map((h) => as[c].back[h]),
+    // how many turns each color's side is away
+    away = (st) => Object.fromEntries(FACES.map((c) => [c, far.get(whites(rename(st, c)))])),
+    // the easiest color to start with. white then yellow if it's a draw, and it sticks with the one you're on unless another's clearly better
+    easiest = (st, now) => {
+      const a = away(st),
+        best = ["D", "U", "F", "B", "R", "L"].reduce((x, c) => (a[c] < a[x] ? c : x));
+      return now && a[best] && a[now] - a[best] < 2 ? now : best;
+    };
   // ---------- steps 2 and 3: the algs, in the same order as the pages in the Ortega guide ----------
   const TOP = [
       ["Sune", "R U R' U R U2 R'"],
@@ -240,5 +260,5 @@
     return o;
   }
 
-  window.two = { S, N, FL, HOME, FACES, turn, run, alg, val, name, solved, ready, whole, whiteAt, whiteAnySide, bothSides, plan, fromFacelets, OTHER, OPP, newGrip, regrip, held, TOP, BOTH, far };
+  window.two = { S, N, FL, HOME, FACES, turn, run, alg, val, name, solved, ready, whole, whiteAt, whiteAnySide, bothSides, plan, fromFacelets, OTHER, OPP, newGrip, regrip, held, rename, unname, away, easiest, as, TOP, BOTH, far };
 })();

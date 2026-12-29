@@ -55,10 +55,10 @@ function sidebar(){
  $('lessons').innerHTML='<div class="sidehead"><h3>'+(method?'Solve steps':names[routeNo]+' cases')+'</h3><small>'+done+' / '+len+'</small></div><div class="meter"><i style="width:'+100*done/len+'%"></i></div>'+stepList()+'<div class="asideFoot">'+(method&&pid===4&&routeNo!=2?btn('go:4:2:0','Play','Full walkthrough'+chev):method?btn('methods','Layers3','Change method'+chev):btn('cases','LayoutGrid','All cases'+chev))+'</div>'
 }
 // body can be one bit of text or a list of paragraphs, with {alg} for an algorithm
-const bodyText=b=>[].concat(b).map(p=>p.alg?'<div class="algLine">'+(p.for?'<span>'+p.for+'</span>':'')+'<b>'+pretty(p.alg)+'</b></div>':'<p>'+p+'</p>').join('')
+const bodyText=b=>[].concat(b).map(p=>p.alg?'<div class="algLine">'+(p.for?'<span>'+p.for+'</span>':'')+'<b>'+pretty(p.alg)+'</b>'+triggersIn(p.alg)+'</div>':'<p>'+p+'</p>').join('')
 function info(){
  let isSaved=data.saved.includes(keyNow),done=data.done[keyNow],len=method?method.lessons.length:sets[routeNo].length
- $('instruct').innerHTML='<div class="line"><div><div class="eyebrow">'+(method?'Step ':'Case ')+String(step+1).padStart(2,'0')+' / '+String(len).padStart(2,'0')+'</div><h1>'+lesson.name+'</h1></div><div class="end">'+btn('star','Bookmark','',isSaved?'on':'',isSaved?'Unsave':'Save')+btn('setup','Copy','','','Setup and solution')+'</div></div>'+bodyText(lesson.body)+'<div class="actions">'+btn('tip','Lightbulb','Hint','flat')+btn('setup','Rotate3d','Setup')+btn('notation','BookText','Moves','mobile')+'<div class="end">'+btn('mark',done?'CheckCircle2':'Check',done?'Done':'Mark done',(done?'on ':'')+'desk')+btn('next','',step+1===len?'Finish '+ic('Check',15):(lesson.shape==='letters'?letterStart[Math.floor(Math.random()*letterStart.length)]:'Next')+' '+ic('ChevronRight',16),'primary',step+1===len?'Finish':'Next')+'</div></div><div id="tip" hidden>'+lesson.tip+(lesson.jump?btn('p:3','ChevronRight','3×3 guide','on'):'')+'</div>'+(lesson.stuck?'<div class="stuck"><h2>If something’s not right</h2>'+lesson.stuck.map(([q,a])=>'<h3>'+q+'</h3><p>'+a+'</p>').join('')+'</div>':'')
+ $('instruct').innerHTML='<div class="line"><div><div class="eyebrow">'+(method?'Step ':'Case ')+String(step+1).padStart(2,'0')+' / '+String(len).padStart(2,'0')+'</div><h1>'+lesson.name+'</h1></div><div class="end">'+btn('star','Bookmark','',isSaved?'on':'',isSaved?'Unsave':'Save')+btn('setup','Copy','','','Setup and solution')+'</div></div>'+bodyText(lesson.body)+'<div class="actions">'+(step>0?btn('prev','ChevronLeft','','flat','Previous step'):'')+btn('tip','Lightbulb','Hint','flat')+btn('setup','Rotate3d','Setup')+btn('notation','BookText','Moves','mobile')+'<div class="end">'+btn('mark',done?'CheckCircle2':'Check',done?'Done':'Mark done',(done?'on ':'')+'desk')+btn('next','',step+1===len?'Finish '+ic('Check',15):(lesson.shape==='letters'?letterStart[Math.floor(Math.random()*letterStart.length)]:'Next')+' '+ic('ChevronRight',16),'primary',step+1===len?'Finish':'Next')+'</div></div><div id="tip" hidden>'+lesson.tip+(lesson.jump?btn('p:3','ChevronRight','3×3 guide','on'):'')+'</div>'+questions()
 }
 function controls(){
  $('viewTools').innerHTML=btn('mask','Focus','',mask?'on':'',mask?'Show all colors':'Highlight key pieces')+btn('resetView','Rotate3d','','','Reset viewing angle')+btn('full',$('player').classList.contains('full')?'Minimize':'Maximize','','','Expand or restore')
@@ -205,6 +205,9 @@ function next(){mark(true);let k=[pid,routeNo,step+1].join(':');if(all[k])return
  modal('End of '+lesson.tag,'<p>'+(method?total(method)+' of '+method.lessons.length+' steps marked done. Revisit any you skipped, or try the next technique.':'You’ve reached the end of this set.')+'</p>'+opt('steps','Review steps','Return to an example')+opt('path','Speed path','Choose a new goal')+opt('drill','Practice','Time the last case'))}
 document.addEventListener('click',async e=>{
  let b=e.target.closest('[data-act]');if(!b)return;let [a,...rest]=b.dataset.act.split(':'),v=rest.join(':')
+ // phones: the banner gets out of the way once you start, and comes back when you're looking through puzzles or methods
+ if(['next','prev','case','play','forward','at','go','yellow','tip'].includes(a))document.body.classList.add('busy')
+ if(['p','methods','cases','home','path'].includes(a))document.body.classList.remove('busy')
  switch(a){
  case 'yellow':if(v==='cross')yellowDone();else choose(keyNow,false,v);break
  case 'yrotate':choose(keyNow,false,lesson.shape,(lesson.angle+1)%(lesson.shape==='el'?4:2));break
@@ -246,6 +249,7 @@ document.addEventListener('click',async e=>{
  case 'copy':case 'copySetup':try{await navigator.clipboard.writeText(a==='copy'?lesson.alg:setupText());b.textContent='Copied'}catch{b.textContent='Select the text above'}break
  case 'mark':mark(!data.done[keyNow]);break
  case 'next':next();break
+ case 'prev':choose([pid,routeNo,step-1].join(':'));break
  case 'drill':drill();break
  case 'time':timeTap();break
  case 'undo':data.pb[keyNow]?.pop();save();stats();break

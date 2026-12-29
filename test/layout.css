@@ -1900,3 +1900,172 @@ body[data-view="guides"] {
     display: none;
   }
 }
+
+/* phones: four tabs and More. everywhere else has room for all of them */
+#moreTab {
+  display: none;
+}
+@media (max-width: 600px) {
+  .bar nav.tabs button.unpinned {
+    display: none;
+  }
+  .bar nav.tabs #moreTab {
+    display: flex;
+  }
+  .bar nav.tabs button {
+    letter-spacing: 0;
+    font-size: 13px;
+  }
+  .bar nav.tabs button svg {
+    width: 23px;
+    height: 23px;
+  }
+  #moreTab[data-here] {
+    color: var(--acc);
+  }
+  #moreTab svg {
+    stroke-width: 3.2;
+  }
+}
+.moreList button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 6px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink, inherit);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+.moreList svg {
+  width: 23px;
+  height: 23px;
+  color: var(--acc);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.moreList button:disabled {
+  opacity: 0.4;
+}
+.moreList i {
+  margin-left: auto;
+  width: 40px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--line);
+  position: relative;
+}
+.moreList i::after {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: 18px;
+  border-radius: 50%;
+  background: var(--soft);
+}
+.moreList [aria-checked="true"] i {
+  background: var(--acc);
+}
+.moreList [aria-checked="true"] i::after {
+  left: 19px;
+  background: var(--bg);
+}
+.moreList + .row {
+  margin-top: 16px;
+}
+
+/* ---------- the four places: Ardfern, Brodick, Craignish and Lochranza ----------
+   same look as mint, with their own colors. the pictures are in the guide folder */
+:root[data-place="ardfern"] {
+  --bg: #0a121d;
+  --panel: #101c2a;
+  --panel2: #1a2a3c;
+  --line: #2a3c50;
+  --acc: #88d6ff;
+  --blue: #2f7fb4;
+  --scene: url("guide/ardfern-view.webp");
+}
+:root[data-place="ardfern"][data-theme="light"] {
+  --bg: #f3f7fb;
+  --panel: #ffffff;
+  --panel2: #e4edf5;
+  --line: #d0dde9;
+  --acc: #0b689f;
+  --blue: #0b689f;
+}
+:root[data-place="brodick"] {
+  --bg: #0a1416;
+  --panel: #102124;
+  --panel2: #1a2e31;
+  --line: #2a4144;
+  --acc: #6befca;
+  --blue: #278674;
+  --scene: url("guide/brodick-view.webp");
+}
+:root[data-place="brodick"][data-theme="light"] {
+  --bg: #f3f8f8;
+  --panel: #ffffff;
+  --panel2: #e4eeee;
+  --line: #d0dfe0;
+  --acc: #047562;
+  --blue: #047562;
+}
+:root[data-place="craignish"] {
+  --bg: #13100c;
+  --panel: #1e1812;
+  --panel2: #2b231a;
+  --line: #3f3426;
+  --acc: #ffca84;
+  --blue: #a8702a;
+  --scene: url("guide/craignish-view.webp");
+}
+:root[data-place="craignish"][data-theme="light"] {
+  --bg: #faf7f2;
+  --panel: #ffffff;
+  --panel2: #f1eadf;
+  --line: #e2d8c8;
+  --acc: #8a5200;
+  --blue: #8a5200;
+}
+:root[data-place="lochranza"] {
+  --bg: #120e18;
+  --panel: #1d1724;
+  --panel2: #2a2133;
+  --line: #3e324a;
+  --acc: #efb8ee;
+  --blue: #9a5c9c;
+  --scene: url("guide/lochranza-view.webp");
+}
+:root[data-place="lochranza"][data-theme="light"] {
+  --bg: #faf6fa;
+  --panel: #ffffff;
+  --panel2: #f0e7f1;
+  --line: #e1d3e3;
+  --acc: #8a3a8a;
+  --blue: #8a3a8a;
+}
+[data-print="place"] :is(.landscape, #fxStage) {
+  background: var(--scene) 88% 50% / cover no-repeat;
+}
+[data-print="place"] :is(.landscape, #fxStage) svg {
+  visibility: hidden;
+}
+:root[data-place]:not([data-place=""]) body.hand:not(.handrun):not([data-print="off"]) #vTimer > .grid {
+  --acc: #fff0c9;
+  background: #0b1118;
+}
+:root[data-place="ardfern"] body.hand:not(.handrun):not([data-print="off"]) #vTimer > .grid {
+  --acc: #a5e0ff;
+}
+:root[data-place="brodick"] body.hand:not(.handrun):not([data-print="off"]) #vTimer > .grid {
+  --acc: #95f9d3;
+}
+:root[data-place="lochranza"] body.hand:not(.handrun):not([data-print="off"]) #vTimer > .grid {
+  --acc: #f7cdf6;
+}

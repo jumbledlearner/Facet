@@ -41,6 +41,55 @@ window.mountStudio = function ({
   newTab("race", "M5 21V4M5 4h13l-3 4 3 4H5", "Race");
   newTab("coach", "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 12l9-9", "Coach");
 
+  // ---------- phones: four tabs and More ----------
+  // eight don't fit, so you pick the four you use and the rest go in More. computers and tablets still show them all
+  const PINS = ["solve", "train", "guides", "stats"],
+    pins = () => (Array.isArray(prefs().pins) && prefs().pins.length ? prefs().pins : PINS),
+    tabs = () => [...nav.querySelectorAll("[data-v]")],
+    more = mk("button", { id: "moreTab", "aria-haspopup": "dialog" }, icon("M5 12h.01M12 12h.01M19 12h.01") + "<span>More</span>");
+  nav.append(more);
+  function drawPins() {
+    const on = pins(),
+      now = document.body.dataset.view;
+    tabs().forEach((b) => b.classList.toggle("unpinned", !on.includes(b.dataset.v)));
+    more.toggleAttribute("data-here", tabs().some((b) => b.dataset.v === now) && !on.includes(now));
+  }
+  function moreSheet(edit) {
+    const on = pins(),
+      list = tabs().filter((b) => edit || !on.includes(b.dataset.v));
+    popup(
+      edit ? "Pick your tabs" : "More",
+      (edit ? small("Up to four go along the bottom. The rest stay in More.") : "") +
+        `<div class="moreList">${list
+          .map((b) => {
+            const p = on.includes(b.dataset.v);
+            return `<button data-go="${b.dataset.v}" ${edit ? `role="switch" aria-checked="${p}"` : ""} ${edit && !p && on.length > 3 ? "disabled" : ""}>${b.innerHTML}${edit ? "<i></i>" : ""}</button>`;
+          })
+          .join("")}</div><div class="row">${btn("pinEdit", edit ? "Done" : "Change tabs")}</div>`,
+    );
+    $("pinEdit").onclick = () => (edit ? modal.close() : moreSheet(true));
+    modal.querySelectorAll("[data-go]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const v = b.dataset.go;
+          if (!edit) {
+            modal.close();
+            return showView(v);
+          }
+          const next = on.includes(v) ? on.filter((x) => x !== v) : [...on, v];
+          if (!next.length) return toast("Keep at least one");
+          prefs().pins = next;
+          save();
+          drawPins();
+          moreSheet(true);
+          modal.querySelector(`[data-go="${v}"]`).focus();
+        }),
+    );
+  }
+  more.onclick = () => moreSheet(false);
+  new MutationObserver(drawPins).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
+  drawPins();
+
   // ---------- scenery and alg pop ups ----------
   // the mountains behind the dial. every copy needs its own gradient names or they share one
   let sceneN = 0;
@@ -49,10 +98,15 @@ window.mountStudio = function ({
     return window.inkScene.replaceAll("dusk", "dusk" + id).replaceAll("sun", "sun" + id);
   };
   $("handPad").after(mk("div", { class: "landscape" }, landscape()));
+  const PLACES = ["ardfern", "brodick", "craignish", "lochranza"];
   const updateSkin = () => {
-    const skin = prefs().skin || "mint"; // mint, or violet for the old look
+    // the four places are the mint look with their own colors and picture. mint on its own is the mountains, violet is the old look
+    const pick = prefs().skin || "ardfern",
+      place = PLACES.includes(pick) ? pick : "",
+      skin = pick === "violet" ? "violet" : "mint";
     document.documentElement.dataset.skin = skin;
-    document.body.dataset.print = prefs().print || (skin === "mint" ? "summit" : "off"); // the mountains come with mint
+    document.documentElement.dataset.place = place;
+    document.body.dataset.print = (prefs().print === "place" && !place ? "" : prefs().print) || (place ? "place" : skin === "mint" ? "summit" : "off"); // the scenery comes with the theme
     // the browser bar goes the same color as the page
     const meta = document.querySelector("meta[name=theme-color]");
     if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
@@ -67,8 +121,8 @@ window.mountStudio = function ({
     `<div class="studioTitle"><h3>Look</h3>${btn("testFx", "Try a pop up", "pri")}</div>
     <div id="fxStage">${landscape()}<span>Tap to try the alg pop ups</span></div>
     <div class="sets">
-      <label><span>Theme</span><select id="skinSel"><option value="mint">Mint</option><option value="violet">Violet</option></select></label>
-      <label><span>Scenery behind the timer</span><select id="scenery"><option value="off">Off</option><option value="summit">Sunset</option><option value="ice">Moonrise</option><option value="mono">Black and white</option></select></label>
+      <label><span>Theme</span><select id="skinSel"><option value="ardfern">Ardfern (blue)</option><option value="brodick">Brodick (mint)</option><option value="craignish">Craignish (amber)</option><option value="lochranza">Lochranza (pink)</option><option value="mint">Mountains (mint)</option><option value="violet">Violet</option></select></label>
+      <label><span>Scenery behind the timer</span><select id="scenery"><option value="off">Off</option><option value="place">Goes with your theme</option><option value="summit">Sunset</option><option value="ice">Moonrise</option><option value="mono">Black and white</option></select></label>
       <label><span>Buzz on alg pop ups (phones)</span><input type="checkbox" id="vibration"></label>
     </div>`,
   );
@@ -757,7 +811,7 @@ window.mountStudio = function ({
       if (v === "race") renderRace();
       if (v === "coach") renderCoach();
       if (v === "settings") {
-        $("skinSel").value = prefs().skin || "mint";
+        $("skinSel").value = prefs().skin || "ardfern";
         $("scenery").value = document.body.dataset.print;
         $("vibration").checked = !!prefs().vibe;
       }

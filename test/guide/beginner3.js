@@ -468,21 +468,21 @@ const beginner3=[
    "Turn the top layer until the color facing you matches the center below it. You should have what looks like an upside down T.",
    "Now look at the color on top of that edge. Does it match the center to your left or your right?",
    {
-    "alg": "U R U' R' U' F' U F",
-    "for": "If it belongs on the right, use this algorithm."
+    "alg": "U R U R' U' y L' U' L U",
+    "for": "If it belongs on the right: turn the top away from it, do a righty, turn the whole cube so the next side's facing you, then do a lefty."
    },
    {
-    "alg": "U' L' U L U F U' F'",
-    "for": "If it belongs on the left, use this one."
+    "alg": "U' L' U' L U y' R U R' U'",
+    "for": "If it belongs on the left it's the same thing the other way round. Lefty first, then righty."
    },
-   "They're essentially mirror images of one another. Do this for all four middle edges."
+   "The y in the middle means turn the whole cube, not a side. Yellow stays on top. Do this for all four middle edges."
   ],
   "ask": "Where does your edge need to go?",
   "tip": "If every edge in the top layer has yellow on it but your middle layer isn't solved, one or more of your edges are in the wrong place. Use either algorithm as appropriate to replace one with a yellow edge, freeing it up so you can put it where it belongs.",
   "stuck": [
    [
     "How am I meant to remember these?",
-    "Both start by turning the top away from where the edge needs to go. On the right one, the next bit is R U' R', and then the front does the same sort of thing. Go slow and watch the edge, it makes more sense when you can see it move."
+    "It's only your two triggers. Turn the top away from where the edge needs to go, do the trigger on the side it needs to go to, turn the cube to face the gap, and do the other one."
    ],
    [
     "It messed up my white layer.",
@@ -501,7 +501,7 @@ const beginner3=[
       "Turn the top until the color facing you matches the center below it."
      ],
      [
-      "U R U' R' U' F' U F",
+      "U R U R' U' y L' U' L U",
       "It belongs on the right, so use the first algorithm."
      ]
     ],
@@ -529,7 +529,7 @@ const beginner3=[
       "Turn the top until the color facing you matches the center below it."
      ],
      [
-      "U' L' U L U F U' F'",
+      "U' L' U' L U y' R U R' U'",
       "It belongs on the left, so use the second one. Same thing, just mirrored."
      ]
     ],
@@ -553,7 +553,7 @@ const beginner3=[
     "setup": "D B2 D' F2 D B2 D' L2 F U' L' U F' L2 F U' F U2",
     "parts": [
      [
-      "U R U' R' U' F' U F",
+      "U R U R' U' y L' U' L U",
       "Hold the wrong one at the front right and do the right algorithm to swap it for a yellow edge."
      ],
      [
@@ -561,7 +561,7 @@ const beginner3=[
       "Now it's on top. Line it up like any other."
      ],
      [
-      "U R U' R' U' F' U F",
+      "U R U R' U' y L' U' L U",
       "It belongs on the right, so put it back in properly."
      ]
     ],

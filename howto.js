@@ -19,7 +19,7 @@
           }
         });
   const N = { U: [0, 1, 0], D: [0, -1, 0], R: [1, 0, 0], L: [-1, 0, 0], F: [0, 0, 1], B: [0, 0, -1] },
-    AX = { R: [0, 1], L: [0, -1], U: [1, 1], D: [1, -1], F: [2, 1], B: [2, -1], y: [1, 1], z: [2, 1] };
+    AX = { R: [0, 1], L: [0, -1], U: [1, 1], D: [1, -1], F: [2, 1], B: [2, -1], x: [0, 1], y: [1, 1], z: [2, 1] };
   const letter = (n) => Object.keys(N).find((k) => N[k] + "" === n + ""),
     FL = S.map((s) => letter(s.n));
   const add = (...a) => a.reduce((s, v) => s.map((x, i) => x + v[i]), [0, 0, 0]);
@@ -39,7 +39,7 @@
     const [ax, s] = AX[m],
       P = S.map((_, i) => i);
     S.forEach((q, i) => {
-      if (m === "y" || m === "z" || q.p[ax] === s) P[at[key(rot(q.p, ax, s), rot(q.n, ax, s))]] = i;
+      if ("xyz".includes(m) || q.p[ax] === s) P[at[key(rot(q.p, ax, s), rot(q.n, ax, s))]] = i;
     });
     PERM[m] = P;
   }
@@ -148,8 +148,8 @@
   }
   const A = {
     sexy: alg("R U R' U'"),
-    right: alg("U R U' R' U' F' U F"),
-    left: alg("U' L' U L U F U' F'"),
+    right: alg("U R U R' U' y L' U' L U"), // righty, turn the cube, lefty
+    left: alg("U' L' U' L U y' R U R' U'"),
     oll: alg("F R U R' U' F'"),
     sune: alg("R U R' U R U2 R' U"),
     nik: alg("U R U' L' U R' U' L"),
