@@ -28,8 +28,8 @@ function meetParts(L){
 }
 // turns the lesson's own moves into parts, for everything that isn't 3x3 Beginner
 function stageParts(S){
- const L=lesson,all=split(L.alg),cut=S[7]?S[7].map(a=>split(a).length):L.phases?.length?L.phases.map((p,i)=>(L.phases[i+1]?.[0]??all.length)-p[0]):[all.length]
- const how=[].concat(S[4]||L.phases?.map(p=>p[1])||L.tip),c=L.cases?.find(c=>c.id===L.shape),ask=L.cases?.length>1
+ const L=lesson,PH=L._ph===undefined?L.phases:L._ph,all=split(L.alg),cut=S[7]?S[7].map(a=>split(a).length):PH?.length?PH.map((p,i)=>(PH[i+1]?.[0]??all.length)-p[0]):[all.length]
+ const how=[].concat(S[4]||PH?.map(p=>p[1])||L.tip),c=L.cases?.find(c=>c.id===L.shape),ask=L.cases?.length>1
  let a=0
  const steps=cut.map((n,i)=>{const m=all.slice(a,a+n).join(' ');a+=n;return {n:!i?'Here’s how':i===cut.length-1?'Last bit':'Next',t:how[i]||how.at(-1),m,keep:true,ok:i<cut.length-1?'That’s this bit done.':L.done||'That’s it done.'}})
  return [goalPart(S),{tag2:'What you’ve got now',n:ask?'Which one’s yours?':'What does yours look like?',t:S[3],pick:true,note:c?.note||'',show:[{t:ask?'We’ll do this one: <b>'+c.name+'</b>.':'We’re starting with this.',keep:true}]},...steps,checkPart(S)]
@@ -147,12 +147,14 @@ function partPage(keep){
  document.body.classList.toggle('parts',on);document.body.classList.toggle('picking',on&&!!part().pick);document.body.classList.toggle('part1',on&&!partNo)
  el.querySelectorAll('.partBox,.oneBit').forEach(e=>e.remove())
  if(!on){
+  if(lesson._ph!==undefined){lesson.phases=lesson._ph;lesson.stops=lesson._st}
   sceneFrame=null
   if(partList&&!liveOn())el.querySelector('.line').insertAdjacentHTML('afterend','<button class="oneBit" data-act="onebit">'+ic('ListOrdered',16)+'Show me one bit at a time</button>')
   return
  }
  const P=part(),len=q=>split(q.m||'').length,same=introPage(keyNow)?[]:partList.slice(0,partNo)
  const a=same.reduce((n,q)=>n+len(q),0),b=a+len(P);partSpan=[a,b]
+ if(lesson._ph===undefined){lesson._ph=lesson.phases||null;lesson._st=lesson.stops||null}
  lesson.stops=P.round?Array.from({length:(b-a)/4},(_,i)=>a+4*i).filter(i=>i>a):[];lesson.phases=null
  $('moves').querySelectorAll('.roundStart').forEach(e=>e.classList.remove('roundStart'))
  const trig=P.m&&triggersIn(P.m)
