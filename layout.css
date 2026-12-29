@@ -1546,181 +1546,6 @@ body:not(.hand) .cubeBox {
     font-size: 13px;
   }
 }
-/* ---------- How to solve ---------- */
-.howto .box {
-  width: min(940px, 100%);
-  max-height: 94dvh;
-  padding: 16px 18px;
-}
-.howhd {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  color: var(--soft);
-  font-size: 14px;
-}
-.howbars {
-  display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: 4px;
-  margin: 4px 0;
-}
-.howbars button {
-  border: 0;
-  background: none;
-  padding: 12px 0;
-  min-height: 0;
-}
-.howbars i {
-  display: block;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line);
-}
-.howbars .was i {
-  background: var(--grn);
-}
-.howbars .now i {
-  background: var(--acc);
-}
-.howgrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 20px;
-  align-items: start;
-}
-.howview {
-  position: sticky;
-  top: -16px;
-  background: var(--panel);
-  z-index: 1;
-}
-.howst {
-  --s: clamp(44px, 6.6vw, 68px);
-  height: calc(var(--s) * 5.6);
-}
-.howst .cube {
-  transition: transform 0.5s ease;
-}
-.howtalk h2 {
-  font-size: 23px;
-  margin: 4px 0 8px;
-}
-#howP p,
-#howHint {
-  color: var(--ink);
-}
-#howP p {
-  margin: 0 0 9px;
-}
-#howP strong,
-#howAlgs strong {
-  font-weight: 650;
-}
-#howP div > strong,
-#howAlgs strong {
-  display: block;
-  font-size: 20px;
-  letter-spacing: 0.04em;
-  background: var(--panel2);
-  border-radius: 10px;
-  padding: 9px 14px;
-  margin: 4px 0 9px;
-}
-#howCount {
-  font-weight: 650;
-  color: var(--acc);
-  margin: 8px 0;
-}
-#howHint {
-  background: var(--panel2);
-  border-radius: 10px;
-  padding: 10px 14px;
-  margin: 8px 0;
-}
-#howMoves {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0;
-}
-#howMoves[hidden] {
-  display: none;
-}
-#howMoves b {
-  font-size: 18px;
-  padding: 5px 11px;
-  border-radius: 8px;
-  background: var(--panel2);
-}
-#howMoves .done {
-  color: var(--grn);
-  opacity: 0.75;
-}
-#howMoves .next {
-  background: var(--acc);
-  color: var(--bg);
-}
-.howto .acts {
-  justify-content: flex-start;
-}
-.howkeys {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
-  margin: 10px 0;
-}
-.howkeys .btn {
-  padding: 8px 0;
-  font-weight: 650;
-}
-.cube .face b.howlit {
-  animation: howlit 1.4s ease-in-out infinite alternate;
-}
-@keyframes howlit {
-  from {
-    box-shadow: inset 0 0 0 calc(var(--s) * 0.07) #ffffffa0;
-  }
-  to {
-    box-shadow: inset 0 0 0 calc(var(--s) * 0.13) #fff;
-    filter: brightness(1.2);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .face b.howlit {
-    animation: none;
-    box-shadow: inset 0 0 0 calc(var(--s) * 0.1) #fff;
-  }
-  .howst .cube {
-    transition: none;
-  }
-}
-@media (max-width: 700px) {
-  .howto {
-    padding: 0;
-  }
-  .howto .box {
-    max-height: 100dvh;
-    height: 100dvh;
-    border-radius: 0;
-    border: 0;
-    padding: 10px 14px calc(14px + env(safe-area-inset-bottom));
-  }
-  .howgrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-  .howst {
-    --s: clamp(38px, min(12vw, 7dvh), 56px);
-    height: calc(var(--s) * 4.9);
-    width: 100%;
-    margin: 0;
-  }
-  .howtalk h2 {
-    font-size: 21px;
-  }
-}
 /* top bar on a PC: your cube, light or dark and settings stay on the first row. the status line and Edit code sit underneath */
 @media (min-width: 901px) {
   .wrap > .bar {
@@ -1761,16 +1586,6 @@ body.hand #split {
     order: 8;
   }
 }
-/* phones: the How to solve buttons go two to a row */
-@media (max-width: 700px) {
-  .howto .acts {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .howto .acts > .btn.pri {
-    grid-column: 1 / -1;
-  }
-}
 #filterAlg {
   background: var(--panel2);
   color: var(--ink);
@@ -1782,7 +1597,6 @@ body.hand #split {
   gap: 8px;
   flex-wrap: wrap;
 }
-
 /* ---------- the two looks. mint is the default, violet is the old one. pick one in Settings ----------
    data-skin sits on the html tag. an app color you've unlocked still wins over both */
 @font-face {
@@ -1830,8 +1644,7 @@ body.hand #split {
   font: 700 27px var(--fbig);
   letter-spacing: -1.2px;
 }
-[data-skin="mint"] :is(.dial #timer, .metrics strong, .deskHead, .sheetHead h2, #cards h2, #scr, .studioTitle h2, .raceHero h2, .coachHero h2, .raceMoves, #racePad strong, .quizFinal, #tempoLine, .howtalk h2, #answer p, .recent button, #eventSel),
-[data-skin="mint"] :is(#howP div > strong, #howAlgs strong, #howMoves b) {
+[data-skin="mint"] :is(.dial #timer, .metrics strong, .deskHead, .sheetHead h2, #cards h2, #scr, .studioTitle h2, .raceHero h2, .coachHero h2, .raceMoves, #racePad strong, .quizFinal, #tempoLine, #answer p, .recent button, #eventSel) {
   font-family: var(--fbig) !important;
 }
 /* so the funny line's still easy to read over the sun */
@@ -1849,5 +1662,241 @@ body.hand:not([data-print="off"]) #status {
     z-index: 1;
     width: fit-content;
     margin-inline: auto;
+  }
+}
+
+/* links in text follow the app color instead of the browser's blue and purple */
+:where(a),
+:where(a:visited) {
+  color: var(--acc);
+}
+#status s {
+  opacity: 0.55;
+}
+.pbpop .pbline {
+  margin: 10px 0 0;
+  font-weight: 600;
+}
+.spamcase {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.spamcase p {
+  margin: 0 0 6px;
+}
+
+/* Train: Change alg, and the bit for when you go off and do your own thing */
+.sm-change {
+  margin-left: auto;
+}
+.sm-head {
+  flex-wrap: wrap;
+}
+.sm-algs {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.sm-ar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.sm-ar .sub {
+  grid-column: 1 / -1;
+}
+.sm-ar .sub:empty {
+  display: none;
+}
+.sm-ar code {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.sm-using {
+  color: var(--acc);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sm-own {
+  display: flex;
+  gap: 8px;
+}
+.sm-own input {
+  flex: 1;
+  min-width: 0;
+}
+.sm-nuts p {
+  margin: 4px 0 14px;
+  font-size: 16px;
+}
+.sm-nuts .btn {
+  white-space: normal;
+}
+
+.scrwrap:has(#scr:empty) {
+  display: none;
+}
+.sm-own input {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+/* the logo and the bit under it */
+:root {
+  --logo2: #e5fff6;
+}
+:root[data-theme="light"] {
+  --logo2: #123b34;
+}
+.bar h1 .logo {
+  width: 32px;
+  height: 34px;
+  border-radius: 0;
+}
+.bar h1 .brand {
+  display: inline-grid;
+  line-height: 1;
+}
+.bar h1 .brand small {
+  font: 500 9.5px/1 Inter, system-ui, sans-serif;
+  letter-spacing: 0;
+  color: var(--soft);
+  white-space: nowrap;
+  margin-top: 4px;
+}
+/* Guides */
+#guideFrame {
+  position: fixed;
+  left: 0;
+  width: 100%;
+  border: 0;
+  z-index: 20;
+  background: var(--bg);
+}
+body[data-view="guides"] {
+  overflow: hidden;
+}
+#learnBtn {
+  color: var(--acc);
+}
+#learnBtn svg {
+  width: 18px;
+  height: 18px;
+}
+#learnBtn[hidden] {
+  display: none;
+}
+#twoBtn.on {
+  color: var(--acc);
+}
+#scr b.next {
+  text-decoration: underline;
+  text-decoration-color: var(--acc);
+  text-underline-offset: 6px;
+}
+
+@media (max-width: 600px) {
+  body[data-view="solve"] .modes {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  body[data-view="solve"] .modes #learnBtn {
+    order: 0;
+    padding: 0 10px;
+    min-height: 44px;
+    border: 1px solid color-mix(in srgb, var(--acc) 35%, transparent);
+    border-radius: 10px;
+  }
+  body.multi .modes #eventSel {
+    grid-column: 1 / 2;
+  }
+  body.multi .modes #learnBtn {
+    justify-self: start;
+  }
+}
+
+/* triggers in the replay */
+.rtrig {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 34px;
+}
+.rtrig.none {
+  visibility: hidden;
+}
+.rtrig[hidden] {
+  display: none;
+}
+.rtrig b {
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: #f3a3c7;
+  color: #3a1226;
+  font-size: 13px;
+}
+.rtrig span {
+  display: flex;
+  gap: 7px;
+  font: 600 14px ui-monospace, monospace;
+}
+.rtrig i {
+  font-style: normal;
+  color: var(--soft);
+}
+.rtrig i.on {
+  color: var(--ink);
+}
+.rctl .rtrigb {
+  width: auto;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.rctl .rtrigb[aria-pressed="true"] {
+  color: var(--acc);
+}
+.rctl {
+  flex-wrap: wrap;
+}
+
+/* PC top bar: with Guides in there it only just fits, so everything squeezes up a bit to stay on one row */
+@media (min-width: 901px) {
+  .bar nav.tabs {
+    gap: 0;
+    margin-left: 1%;
+  }
+  .bar nav.tabs button {
+    padding: 0 8px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  .bar nav.tabs button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .bar .lvg .lb {
+    display: none;
+  }
+  .bar h1 + .lvg,
+  .bar .lvg {
+    margin-inline: 4px;
+  }
+  body:has(#installBtn:not([hidden])) .bar nav.tabs button svg {
+    display: none;
+  }
+}
+@media (min-width: 901px) and (max-width: 1240px) {
+  .bar nav.tabs button svg {
+    display: none;
   }
 }

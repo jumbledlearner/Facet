@@ -49,11 +49,37 @@
   // the library keeps its own copy of the MAC too (smartcube-ble-mac), so clear both
   function forgetMacs(){ try{ Object.keys(localStorage).filter(k=>k.startsWith('cs.mac.')||k.startsWith('smartcube-ble-mac:')).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
 
+  // ---------- smart 2x2 ----------
+  // kept completely apart from the 3x3: its own connection, its own turns, its own state. so both can be connected at once,
+  // and nothing it does can confuse the 3x3 side. only the 2x2 timer and the guides listen to it
+  const SOLVED2='UUUURRRRFFFFDDDDLLLLBBBB';
+  const isTwo=c=>/251|MY22/i.test(c.deviceName||'');
+  const L2={move:[],state:[],dev:[]}, emit2=(k,v)=>L2[k].forEach(f=>{ try{ f(v); }catch(e){ console.error(e); } });
+  let conn2=null, sub2=null, reqT2=null, facelets2=SOLVED2, dev2={connected:false,deviceName:''};
+  const setDev2=d=>{ dev2=Object.assign({},dev2,d); emit2('dev',dev2); };
+  function drop2(){ try{ sub2&&sub2.unsubscribe(); }catch(e){} sub2=null; conn2=null; clearTimeout(reqT2); }
+  async function start2(c){
+    if(conn2) disconnect2();
+    conn2=c;
+    sub2=c.events$.subscribe(ev=>{
+      if(conn2!==c) return;
+      if(ev.type==='MOVE'){
+        const mv=String(ev.move||'').trim(), face=mv[0]||'URFDLB'[ev.face];
+        for(let i=0;i<(mv.includes('2')?2:1);i++) emit2('move',{face, prime:mv.includes("'")});
+        clearTimeout(reqT2); reqT2=setTimeout(()=>{ if(conn2===c) c.sendCommand({type:'REQUEST_FACELETS'}).catch(()=>{}); },350);
+      } else if(ev.type==='FACELETS'){ if((ev.facelets||'').length!==24) return; facelets2=ev.facelets; emit2('state',facelets2); }
+      else if(ev.type==='BATTERY') setDev2({battery:ev.batteryLevel});
+      else if(ev.type==='DISCONNECT'){ drop2(); setDev2({connected:false}); }
+    });
+    for(const type of ['REQUEST_HARDWARE','REQUEST_FACELETS','REQUEST_BATTERY']){ try{ await c.sendCommand({type}); }catch(e){ console.warn(type,e); } }
+    setDev2({connected:true, deviceName:c.deviceName||'Smart 2x2', battery:undefined});
+  }
+  function disconnect2(){ const c=conn2; drop2(); try{ c&&c.disconnect(); }catch(e){} setDev2({connected:false}); }
+
   function dropConn(){ try{ sub&&sub.unsubscribe(); }catch(e){} sub=null; conn=null; clearTimeout(reqT); }
   async function connect(){
     if(!navigator.bluetooth){ throw new Error('This browser has no Bluetooth access. Use Chrome on Android, Windows, Mac or Linux.'); }
     const lib=await loadLib();
-    if(conn) disconnect();
     macDev=null;
     let c;
     try{ c=await lib.connectSmartCube(askMac); }
@@ -62,8 +88,8 @@
       if(macDev && /MAC|timed out/i.test(String(e&&e.message))){ try{ localStorage.removeItem(macKey(macDev)); }catch(x){} }
       throw e;
     }
-    // 2x2s connect fine but FaceT has no idea what to do with one
-    if(/251|MY22/i.test(c.deviceName||'')){ try{ c.disconnect(); }catch(e){} throw new Error("that looks like a 2x2, FaceT only does 3x3 for now."); }
+    if(isTwo(c)){ await start2(c); return 'two'; } // the 3x3 stays connected if you had one
+    if(conn) disconnect(); // swapping to a different 3x3
     const can=c.capabilities||{}; // what this cube can do, not all of them have a gyro or can be reset
     conn=c; known=false; quat=null; cal=loadCal(c.deviceMAC||c.deviceName);   // remember the last calibration for this cube
     setDevice({connected:true, hasGyro:false, battery:undefined, deviceName:(c.deviceName||'Smart cube'), mac:c.deviceMAC||''});
@@ -85,7 +111,10 @@
   }
   function disconnect(){ const c=conn; dropConn(); try{ c&&c.disconnect(); }catch(e){} setDevice({connected:false}); }
 
+  const on2=k=>cb=>{ L2[k].push(cb); };
   window.acubemy={
+    two:{ onMove:on2('move'), onState:on2('state'), onDevice:on2('dev'), getDevice:()=>dev2, getFacelets:()=>facelets2, disconnect:disconnect2,
+      markSolved:async()=>{ if(conn2){ await conn2.sendCommand({type:'REQUEST_RESET'}); await conn2.sendCommand({type:'REQUEST_FACELETS'}); } } },
     version:'app', SOLVED_FACELETS:SOLVED, FACES:'URFDLB',
     onReady:on('ready'), onMove:on('move'), onGyro:on('gyro'), onStateChange:on('state'), onDeviceChange:on('dev'),
     getDevice:()=>device, getFacelets:()=>facelets, stateKnown:()=>known, getQuaternion:()=>quat&&rel(quat), isSolved:()=>facelets===SOLVED,

@@ -1,6 +1,10 @@
+![FaceT. Learn to solve them all.](guide/banner.webp)
+
 # FaceT
 
-A smart cube trainer for Chrome on Android and PC. It connects to smart cubes over Bluetooth (tested with GAN cubes) for live case spotting, alg hints, stats, solve replays and training.
+**The Twisty Puzzle Academy**
+
+Guides for 12 twisty puzzles, plus a smart cube trainer for Chrome on Android and PC. It connects to smart cubes over Bluetooth (tested with GAN cubes) for live case spotting, alg hints, stats, solve replays and training, and the 3x3 and 2x2 guides can follow your cube as you solve it.
 
 Open it here: https://jumbledlearner.github.io/Facet/
 

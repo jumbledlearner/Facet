@@ -19,8 +19,8 @@
         if (b) b.hidden = false;
       });
     </script>
-    <link rel="icon" href="icon-192.png?v=2" sizes="192x192" />
-    <link rel="apple-touch-icon" href="icon-192.png?v=2" />
+    <link rel="icon" href="icon-192.png?v=3" sizes="192x192" />
+    <link rel="apple-touch-icon" href="icon-192.png?v=3" />
     <style>
       /* FaceT: smart cube timer and trainer with live case recognition
   This is getting way too big, needs more categories  https://dev.to/pauljwil/linking-to-css-and-javascript-in-an-html-file-306m https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules
@@ -1426,7 +1426,7 @@
         color: var(--ink);
       }
 
-      .bar h1 img.logo {
+      .bar h1 .logo {
         width: 32px;
         height: 32px;
         border-radius: 7px;
@@ -4112,7 +4112,7 @@
         .devrow.quiet {
           display: none !important;
         }
-        .bar h1 img.logo {
+        .bar h1 .logo {
           width: 30px;
           height: 30px;
         }
@@ -5055,6 +5055,7 @@
             <div class="stage3d" id="rstage">
               <div class="cube" id="rcube"></div>
             </div>
+            <div class="rtrig" id="rtrig" hidden></div>
             <div class="rtime" id="rtime"></div>
             <input
               type="range"
@@ -5086,6 +5087,7 @@
                   <path d="M16 5h2v14h-2zM4 5v14l11-7z" />
                 </svg>
               </button>
+              <button data-p="trig" class="rtrigb" id="rtrigBtn" aria-pressed="true">Triggers</button>
               <select id="rspeed" aria-label="Replay speed">
                 <option value="0.5">×0.5</option>
                 <option value="1" selected>×1</option>
@@ -5249,7 +5251,8 @@
     <script src="app-shim.js"></script>
     <script src="ink.js"></script>
     <script src="studio.js"></script>
-    <script src="howto.js"></script>
+    <script src="two.js"></script>
+    <script src="lines.js"></script>
     <script>
       {
         // ========== THE CUBE BRAIN starts here (Engine, Analysis, Trainer, Solver, Cases) ==========
@@ -8693,6 +8696,7 @@
           ];
         }
         function beginAttempt(ak) {
+          nuts = false;
           const ck = caseOfKey(ak),
             c = (data.cs || {})[ck],
             stg = caseStage(c);
@@ -8752,6 +8756,13 @@
           "Do you spend more time lubing it than solving it?",
           "Engage!",
           "Beware the alien, the mutant, the Gc perm.",
+          "Is this what adulthood was supposed to be?",
+          "Your ancestors are surely smiling upon you",
+          "How do we explain this to potential partners?",
+          "Perhaps another cube will resolve your current circumstances",
+          "Did you remember to eat today?",
+          "Drink water",
+          "remember to drink water",
         ];
         let lastQuip = -1;
         function quip() {
@@ -9090,6 +9101,26 @@
               ? spamTrig
               : null;
         // turns over time from the very first turn to the last one, gaps between goes included
+        // the card hangs about for a bit after you stop, so you get to see your count. going back to the same alg carries on from it
+        const SPAM_LINGER = 4000; // ms
+        let spamWas = null, // {s, until}: the run that just ended
+          spamWasT = 0,
+          spamCaseT = 0;
+        const spamCard = () => spamOn() || (spamWas && performance.now() < spamWas.until ? spamWas.s : null);
+        function spamBye(s) {
+          if (!s) return;
+          spamWas = { s, until: performance.now() + SPAM_LINGER };
+          clearTimeout(spamWasT);
+          spamWasT = setTimeout(() => {
+            if (spamOn()) return;
+            spamWas = null;
+            if (phase === "solving" || phase === "ready") return;
+            hintHTML = "";
+            bLevel = -1;
+            live();
+            lastDraw();
+          }, SPAM_LINGER + 30);
+        }
         const spamTps = (s) =>
           s.t1 > s.t0 ? s.turns / ((s.t1 - s.t0) / 1000) : 0;
         function spamHit(name, kind, alg, len, from, to, times = 1) {
@@ -9099,12 +9130,16 @@
           const on = spamOn();
           if (on && on.name !== name && on.T && !on.T.off && on.T.k > 0) return;
           let s = trig ? spamTrig : spamAlg;
-          if (s && s.name === name && from - s.t1 < SPAM_GAP) {
+          const back = spamWas && performance.now() < spamWas.until && spamWas.s.name === name;
+          if (back) s = spamWas.s; // you wandered off and came straight back
+          if (s && s.name === name && (back || from - s.t1 < SPAM_GAP)) {
             s.n += times;
             s.turns += len;
             s.t1 = to;
             s.alg = alg;
           } else s = { name, kind, alg, n: times, turns: len, t0: from, t1: to };
+          if (on && on !== s) spamBye(on);
+          if (back) spamWas = null;
           if (trig) {
             spamTrig = s;
             if (s.n >= SPAM_N.trig) spamAlg = null;
@@ -9129,14 +9164,16 @@
         function spamEnd(quiet) {
           const was = spamOn();
           spamAlg = spamTrig = null;
+          if (quiet) {
+            spamWas = null;
+            clearTimeout(spamWasT);
+            clearTimeout(spamCaseT);
+          }
           if (!was || quiet) return;
-          hintHTML = "";
-          bLevel = -1;
-          live();
-          lastDraw();
+          spamBye(was);
         }
         function spamDraw() {
-          const s = spamOn();
+          const s = spamCard();
           if (!s) return;
           s.pics ??= lastPics(s.alg);
           const T = s.T,
@@ -9155,7 +9192,23 @@
           $("htrUndo").innerHTML = "";
           $("mvs").innerHTML = "";
           document.body.classList.remove("htr-off");
-          $("lastAlg").hidden = true;
+          lastDraw();
+          // stopped turning on a last layer case? then say what it is under the card. it waits a moment, or it'd jump about mid alg
+          clearTimeout(spamCaseT);
+          spamCaseT = setTimeout(() => {
+            if (!spamCard() || phase === "solving" || phase === "ready") return;
+            const lv = level(cube);
+            if (lv !== 5 && lv !== 6) return;
+            const kk = viewY(),
+              v = Engine.clone(cube);
+            for (let i = 0; i < (kk || 0); i++) Engine.apply(v, { face: "y", q: 1 });
+            const st = Analysis.stageOf(cube),
+              name = st.stage === "oll" ? caseName(Analysis.ollKey(v).key) || st.name : st.name,
+              box = document.createElement("div");
+            box.className = "spamcase";
+            box.innerHTML = `<p>On your cube: <b>${esc(name)}</b></p>` + (hintMode === "off" ? "" : hintsFor(cube, lv));
+            $("now").append(box);
+          }, Math.max(0, 700 - (performance.now() - lastMoveAt)));
         }
         // ---------- is this really the same alg done a few times in a row? ----------
         // goes through the turns and cuts them wherever F2L is back in one piece. if the bits go round in a loop, it's one alg repeated.
@@ -9200,7 +9253,7 @@
         }
         function spotMove(m) {
           m.at = performance.now(); // for the spam TPS
-          if (phase === "solving" || phase === "ready" || smartOn() || pd) {
+          if (phase === "solving" || phase === "ready" || (smartOn() && !nuts) || pd) {
             spotBuf = [];
             spotEv = [];
             spotSeg = [];
@@ -9250,7 +9303,7 @@
             spotLastKind = e.kind;
             spamHit(e.name, e.kind, e.alg, e.len, spotBuf[j].at, m.at);
             try {
-              lastSet(e.name);
+              lastSet(e.name, start, e.kind);
               swapOffer(e);
             } catch (_) {}
             spotEv.push({
@@ -9298,7 +9351,7 @@
           return best.map((m) => lab(m.face, m.q)).join(" ");
         }
         function spotPause() {
-          if (phase === "solving" || phase === "ready" || smartOn() || pd)
+          if (phase === "solving" || phase === "ready" || (smartOn() && !nuts) || pd)
             return;
           if (!(
             Analysis.crossDone(cube) && Analysis.pairsDone(cube).length === 4
@@ -9365,7 +9418,7 @@
             times,
           );
           try {
-            lastSet(name);
+            lastSet(name, start);
             swapOffer({
               kind: c.stage,
               mine: false,
@@ -10121,6 +10174,10 @@
               else trk.off.push({ face: m.face, q: m.q });
             }
           }
+          if (trk.off.length >= NUTS_AT) {
+            setTimeout(goNuts, 0); // after this turn's finished being dealt with
+            return;
+          }
           drawTrack();
         }
         function trackHTML() {
@@ -10830,6 +10887,89 @@
             check: "Check",
             practice: "Drill",
           };
+        // ---------- Change alg, right there on the case ----------
+        let algsOpen = false,
+          algsErr = "";
+        // Recommended is one good all round alg for each case: the standard one FaceT starts you off with
+        function recommended(ck) {
+          return (algLib()[ck] || [])[0] || null;
+        }
+        function algMenu(ak, ck) {
+          const a = data.algs[ak],
+            mine = algNorm(a.alg) || a.alg,
+            rec = a.stage === "f2l" ? null : recommended(ck),
+            seen = new Set([mine]),
+            others = [];
+          for (const x of [...(a.alts || []), ...((a.stage !== "f2l" && algLib()[ck]) || [])]) {
+            const n = algNorm(x) || x;
+            if (seen.has(n) || n === rec) continue;
+            seen.add(n);
+            others.push(n);
+          }
+          const row = (tag, alg, on) =>
+            `<div class="sm-ar"><span class="sub">${tag}</span><code>${esc(alg)}</code>${on ? '<span class="sm-using">Using this</span>' : `<button class="btn sm" data-smuse="${esc(alg)}">Use this</button>`}</div>`;
+          return `<div class="sm-algs">${rec ? row("Recommended", rec, rec === mine) : ""}${rec === mine ? "" : row("Yours", mine, true)}${others.map((x) => row("", x, false)).join("")}
+      <form class="sm-own"><input id="smOwn" placeholder="Got your own? Paste it here" spellcheck="false" autocomplete="off" aria-label="Your own alg"><button class="btn sm">Use it</button></form>${algsErr ? `<div class="err">${esc(algsErr)}</div>` : ""}</div>`;
+        }
+        // swap to it and start the case again. your old one stays in the list, so you can always go back
+        function useTrainAlg(alg) {
+          const ak = smartAtt && smartAtt.ak,
+            a = ak && data.algs[ak];
+          if (!a) return;
+          algsErr = "";
+          const n = algNorm(alg);
+          let c = null;
+          try {
+            c = n && Analysis.caseOfAlg(Engine.parse(n));
+          } catch (e) {}
+          const k = c && (c.stage === "f2l" ? c.key + "@" + c.slot : c.key);
+          if (k !== ak) {
+            algsErr = !c ? "That doesn't look like an alg for this. Check it was copied right." : `That one's for ${caseName(c.key) || c.name}, not this case.`;
+            drawSmart();
+            return;
+          }
+          const old = a.alg;
+          a.alts = (a.alts || []).filter((x) => algNorm(x) !== n);
+          if (algNorm(old) !== n) a.alts.unshift(old);
+          a.alg = n;
+          a.a = c.a;
+          a.def = a.spotted = false;
+          spotLib = null;
+          algsOpen = false;
+          drawAlgs();
+          backupOut();
+          smartAct("restart");
+        }
+        $("smart").addEventListener("submit", (e) => {
+          e.preventDefault();
+          if ($("smOwn") && $("smOwn").value.trim()) useTrainAlg($("smOwn").value);
+        });
+        // ---------- gone off to do your own thing ----------
+        // enough wrong turns in a row and you're clearly not trying to do the case any more. so the timer stops, nothing gets saved,
+        // and it's back to normal spamming until you want the case again. turning the top 4 times presses the button too
+        const NUTS_AT = 8; // wrong turns
+        let nuts = false;
+        function goNuts() {
+          if (nuts || !smartOn() || !smartAtt) return;
+          nuts = true;
+          phase = "idle";
+          log = [];
+          trk = null;
+          gbuf = [];
+          setTimer(0, "");
+          leaveVirtual(); // your real cube goes back on screen
+          resetSticky();
+          spotBuf = [];
+          spotSeg = [];
+          spotEv = [];
+          spotSegStart = spotN;
+          spotSegLL = false;
+          $("cancelBtn").hidden = true;
+          showScr("");
+          setStatus("");
+          drawSmart();
+          live();
+        }
         function drawSmart() {
           const el = $("smart");
           if (!smartOn()) {
@@ -10855,7 +10995,7 @@
               best = at.length
                 ? Math.min(...at.map((x) => (x.rec || 0) + x.exe))
                 : null;
-            left = `<div class="sm-case"><div class="sm-head"><span class="sm-tag" style="background:${TAGC[att.mode]}">${TAGN[att.mode]}</span><b>${hide ? "Recall check" : esc(caseTitle(att.ck, a))}</b></div>
+            left = `<div class="sm-case"><div class="sm-head"><span class="sm-tag" style="background:${TAGC[att.mode]}">${TAGN[att.mode]}</span><b>${hide ? "Recall check" : esc(caseTitle(att.ck, a))}</b>${hide || nuts ? "" : `<button class="btn sm sm-change" data-sm="algs" aria-expanded="${algsOpen}">${algsOpen ? "Close" : "Change alg"}</button>`}</div>
       ${hide ? '<div class="sub">Which case is it? Have a look at the cube.</div>' : algPic(a)}
       <div class="sm-stats">${ring(p.memo)}<span>Memorisation<br><span class="sub">Best ${best ? fmt(best) : "–"}</span></span></div>${caseSpark(att.ck)}</div>`;
             const showAlg = !att.memory || att.peek;
@@ -10863,11 +11003,23 @@
       <p class="sub" style="margin:4px 0 0">${att.mode === "show" ? "New case, follow the moves to learn it. Already know it? Tap Ready (or do R×4) to try from memory." : att.mode === "learn" && !att.memory ? "Once you think you've got it, hit Ready and try it from memory." : ""}</p>
       <p class="sub sm-rep">${set("hold") === "on" ? "Staying on this one until you tap Next case." : `<b class="sm-count">${Math.min((drillCur ? drillCur.done : 0) + 1, reps())}/${reps()}</b>`}</p>
       <div class="sm-btns"><button class="btn sm" data-sm="skip">Next case<span class="k">L×4</span></button><button class="btn sm" data-sm="hold" aria-pressed="${set("hold") === "on"}">${set("hold") === "on" ? "Staying on this case" : "Stay on this case"}</button>${!att.memory ? '<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>' : att.peek ? "" : '<button class="btn sm" data-sm="peek">Show the alg</button>'}${virt ? '<button class="btn sm" data-sm="restart">Restart case<span class="k">D×4</span></button>' : '<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button>'}</div></div>`;
+            if (algsOpen && !hide) mid = algMenu(att.ak, att.ck);
+            if (nuts) {
+              const nm = hide ? "your case" : a.stage === "f2l" ? "your F2L case" : caseName(att.ck) || a.name;
+              mid = `<div class="sm-nuts"><p>Doing your own thing? Go nuts, ${esc(nm)} will be here when you're ready.</p><button class="btn pri" data-sm="back">Back to ${esc(nm)} (turn top face 4 times)</button></div>`;
+            }
           }
           el.innerHTML = `<div class="sm-grid">${left || "<div></div>"}${mid}<details class="sm-next"${att ? "" : " open"}><summary class="sub">Up next (${q.length})</summary><ol class="sm-q">${q.map((x) => `<li${att && x.k === att.ck ? ' class="cur"' : ""} data-peek="${esc(x.k)}" tabindex="0" role="button" aria-expanded="${peekK === x.k}"><span class="dotc" style="background:${TAGC[x.tag]}"></span><span class="n">${esc(caseTitle(x.k, data.algs[algKeyFor(x.k)]))}</span><span class="t" style="color:${TAGC[x.tag]}">${TAGN[x.tag]}</span></li>${peekK === x.k ? '<li class="peek" id="peekBox"></li>' : ""}`).join("")}</ol></details></div>`;
         }
         function smartAct(a) {
           if (!smartOn()) return;
+          if (a === "algs") {
+            algsOpen = !algsOpen;
+            algsErr = "";
+            drawSmart();
+            return;
+          }
+          if (a === "back") a = "restart";
           if (a === "reset" && virt) a = "restart";
           if (a === "ready") {
             memStay = true;
@@ -10921,6 +11073,11 @@
           }
         }
         $("smart").addEventListener("click", (e) => {
+          const use = e.target.closest("[data-smuse]");
+          if (use) {
+            useTrainAlg(use.dataset.smuse);
+            return;
+          }
           const b = e.target.closest("[data-sm]");
           if (b) {
             smartAct(b.dataset.sm);
@@ -12490,8 +12647,8 @@
             if (scrNote) h += `<span class="msg">${esc(scrNote)}</span>`;
           } else if (calSexy()) {
             if (scrNote) h += `<span class="msg">${esc(scrNote)}</span>`; // calibrating, not going wrong
-          } else if (scrStale)
-            h += `<span class="msg">You'll get a fresh scramble once you stop turning.</span>`;
+          } else if (scrStale || (offStack.length && spamOn()))
+            h += `<span class="msg">${spamLine()}</span>`;
           else if (offStack.length)
             h += `<span class="msg">${offStack.length >= 5 ? "Scrambling your own way? Just tap \"I've scrambled\" when you're done. " : ""}Off track. To undo: <span class="undo">${esc(
               offStack
@@ -12506,6 +12663,41 @@
         }
         function showScr(h) {
           $("scr").innerHTML = h;
+        }
+        // what it says in the scramble box while you're off doing your own thing. starts by telling you what's going on,
+        // then it's a new funny line every 15 seconds for as long as you keep spamming
+        let spamSay = null; // {name, line, next}
+        function spamLine() {
+          const s = spamOn(),
+            now = performance.now(),
+            plain = "You'll get a fresh scramble once you stop turning.";
+          if (!s) return plain;
+          if (!spamSay || spamSay.name !== s.name || now - spamSay.seen > 12000)
+            spamSay = { name: s.name, line: plain, next: nuts ? 0 : now + 6000 }; // no scramble coming in Train, so straight to the good stuff
+          spamSay.seen = now;
+          if (now >= spamSay.next) {
+            spamSay.line = window.facetLines.spam();
+            spamSay.next = now + 15000;
+            if (spamSay.line === window.facetLines.NOTHING) nothingPop();
+          }
+          return esc(spamSay.line);
+        }
+        // looks exactly like a level up. isn't
+        function nothingPop() {
+          document.getElementById("lvPop")?.remove();
+          const d = document.createElement("div");
+          d.id = "lvPop";
+          d.className = "lvpop";
+          d.setAttribute("role", "dialog");
+          d.setAttribute("aria-label", "You have unlocked absolutely nothing");
+          d.innerHTML = `<div class="lvcard"><div class="lvbig">Level ${levelOf(xpData().total)}!</div><div class="sub">You have unlocked</div><div class="lvname">absolutely nothing</div><button class="btn pri">Nice!</button></div>`;
+          document.body.append(d);
+          d.onclick = (e) => {
+            if (e.target === d || e.target.closest("button")) d.remove();
+          };
+          try {
+            celebrate(d.querySelector(".lvcard"));
+          } catch (e) {}
         }
         function scrambleMove(rawFace, prime) {
           const m = toFrame(rawFace, prime);
@@ -12813,6 +13005,34 @@
             }
           }
         }
+        // the line under the timer that goes with the solve you just did. all the words and what wins are in lines.js
+        // it stays there until you ask for a new scramble yourself or start the next solve
+        function solveLine(solve, beat, extra) {
+          if (String(solve.mode).startsWith("drill-")) return;
+          let line = null;
+          try {
+            line = window.facetLines.after({
+              solve,
+              solves: data.solves.filter((s) => s.mode === solve.mode),
+              was: beat,
+              eff,
+              aoN,
+            });
+          } catch (e) {
+            console.warn("line", e);
+          }
+          if (!line && !extra) return;
+          const late = solve.pen && solve.pen !== "DNF" ? `Went over 15s of inspection, so that's a ${solve.pen}. ` : "";
+          setStatus(late + (extra ? extra + " " : "") + (line || (late ? "" : "Done!")));
+          $("status").innerHTML = window.facetLines.strike($("status").innerHTML);
+          const pop = document.querySelector("#pbPop .pbt");
+          if (line && beat != null && pop) {
+            const p = document.createElement("p");
+            p.className = "pbline";
+            p.innerHTML = window.facetLines.strike(esc(line));
+            pop.after(p);
+          }
+        }
         function finish(t) {
           pd = null;
           phase = "done";
@@ -12867,7 +13087,9 @@
               if (cx) {
                 solve.cx = cx;
                 cxMsg =
-                  cx.x === 2
+                  cx.pairs > 1
+                    ? "★★ Double XCross!"
+                    : cx.x === 2
                     ? "★ Perfect XCross!"
                     : cx.x === 1
                       ? "☆ XCross!"
@@ -12888,11 +13110,6 @@
             } catch (e) {
               console.warn("cross check", e);
             }
-          if (cxMsg)
-            setTimeout(() => {
-              if (phase === "done" || phase === "scrambling")
-                setStatus($("status").textContent + " " + cxMsg);
-            }, 10);
           if (pracNext) {
             const q = pracNext;
             pracNext = null;
@@ -12925,11 +13142,13 @@
           } catch (e) {
             console.warn("xp", e);
           }
+          let beat = null; // your old PB, if you've just beaten it
           try {
-            window.pbCheck && window.pbCheck(solve);
+            beat = window.pbCheck && window.pbCheck(solve);
           } catch (e) {
             console.warn("pb", e);
           }
+          solveLine(solve, beat, cxMsg);
           if (modeKey().startsWith("drill-")) {
             const k = (rec.rows.find((r) => r.key) || {}).key;
             if (k) {
@@ -13319,6 +13538,7 @@
           if (pd.length) {
             cx.x = 1;
             cx.slot = pd[0];
+            cx.pairs = pd.length; // 2 or more = a double xcross
             try {
               if (cm <= 10 && !xcWithin(start, pd[0], cm - 1)) cx.x = 2;
             } catch (e) {}
@@ -14284,7 +14504,7 @@
             phase === "idle" ||
             phase === "scrambling" ||
             phase === "hand"; // not timing: the readout just follows the cube
-          if (loose && spamOn()) return spamDraw(); // spamming an alg: the card stays on it, no case swapping
+          if (loose && spamCard()) return spamDraw(); // spamming an alg: the card stays on it, no case swapping
           if (loose && sticky.state && sticky.dip > 0) {
             bState = sticky.state;
             lv = sticky.lv;
@@ -14694,7 +14914,8 @@
             o = R(6),
             pl = R(7);
           if (s.cx) {
-            if (s.cx.x === 2) out.push("★ Perfect XCross");
+            if (s.cx.pairs > 1) out.push("★★ Double XCross");
+            else if (s.cx.x === 2) out.push("★ Perfect XCross");
             else if (s.cx.x === 1) out.push("☆ XCross");
             else if (s.cx.p) out.push("Perfect cross");
           } else if (
@@ -14893,6 +15114,7 @@
           $("recon").classList.toggle("nosplit", !!sv.hand);
           if (start) {
             Object.assign(rp, rpBuild(sv, start));
+            rp.trigs = null; // worked out again for this one
             rView.build(rp.states[0], set("look") === "toon");
             const pc = (x) =>
               (rp.total ? Math.min(100, (x / rp.total) * 100) : 0).toFixed(2) +
@@ -14962,6 +15184,22 @@
           } // glide between gyro readings instead of jumping
           return R;
         }
+        function rpTrigDraw() {
+          const el = $("rtrig"),
+            on = rpTrigOn();
+          $("rtrigBtn").setAttribute("aria-pressed", String(on));
+          el.hidden = !on;
+          if (!on) return;
+          rp.trigs ||= rpTrigs(rp.sv, rp.moves);
+          const g = rpTrigAt(rp.trigs, rp.T);
+          el.classList.toggle("none", !g);
+          if (!g) return;
+          const done = g.ms.filter((m) => m.t <= rp.T).length,
+            now = g.name + done + g.from;
+          if (el.dataset.now === now) return;
+          el.dataset.now = now;
+          el.innerHTML = `<b>${esc(g.name)}</b><span>${g.ms.map((m, i) => `<i class="${i < done ? "on" : ""}">${esc(m.text)}</i>`).join("")}</span>`;
+        }
         function rpShow(i) {
           const prev = rp.i;
           rp.i = i;
@@ -14990,6 +15228,7 @@
           $("rbar").value = String(rp.T);
           $("rtime").textContent =
             `${fmt(rp.T)} / ${fmt(rp.total)} · move ${i}/${rp.moves.length}`;
+          rpTrigDraw();
           const idx = Math.max(0, i - 1);
           let k = -1;
           (rp.sv.rows || []).forEach((r, j) => {
@@ -15070,6 +15309,13 @@
           if (!b || !rp.states) return;
           const a = b.dataset.p;
           if (a === "play") return rpPlay();
+          if (a === "trig") {
+            data.settings = data.settings || {};
+            data.settings.rtrig = rpTrigOn() ? "off" : "on";
+            backupOut();
+            rpTrigDraw();
+            return;
+          }
           rpStop();
           if (a === "start") rpSeek(0);
           else if (a === "end") rpSeek(rp.moves.length);
@@ -15244,7 +15490,7 @@
           const el = $("lastAlg");
           if (!el) return;
           const c = lastCard;
-          if (!c || (c.two && mode === "drill") || spamOn()) {
+          if (!c || (c.two && mode === "drill")) {
             el.hidden = true;
             el.innerHTML = "";
             return;
@@ -15359,9 +15605,20 @@
           (n) => `Cheating on your usual ${n} alg? Make it official?`,
           (n) => `You used a different algs for ${n}. Set it as your default?`,
         ];
-        function lastSet(name) {
-          const a = pracFind(name);
-          lastCard = { name, alg: a ? a.alg : null, pn: a ? a.name : name };
+        // the last few algs you did, so the card can go back to the one before if it turns out you're spamming.
+        // start = which turn it began on. a longer alg swallows the bits inside it, so those get thrown out
+        let lastHist = [];
+        function lastSet(name, start, kind) {
+          if (kind === "trig" && spamOn() && spamOn().name !== name) return; // just a bit of the alg you're spamming
+          lastHist = lastHist.filter((x) => x.start < start).slice(-12);
+          const on = spamOn(),
+            a = pracFind(name);
+          if (on && on.name === name) {
+            // spamming it: show the last one you did that wasn't this. nothing before it? then leave it as it is
+            const old = lastHist.filter((x) => x.card.name !== name).pop();
+            if (old) lastCard = old.card;
+          } else lastCard = { name, alg: a ? a.alg : null, pn: a ? a.name : name };
+          if (!(on && on.name === name)) lastHist.push({ start, card: lastCard });
           lastDraw();
         }
         function lastTwo(rows) {
@@ -15375,6 +15632,7 @@
             }
           if (two.length) {
             lastCard = { two };
+            lastHist = [{ start: spotN - 1, card: lastCard }]; // stays up while you fiddle about after the solve
             lastDraw();
           }
         }
@@ -15764,11 +16022,29 @@
             if (p && p.face === face && p.q === m.q && Math.abs(m.q) === 1 && t - p.t < 260) {
               p.q = 2;
               p.t = t;
+              p.b = j;
               p.text = face + "2";
-            } else out.push({ face, q: m.q, t, text: lab(face, m.q) });
+            } else out.push({ face, q: m.q, t, a: j, b: j, text: lab(face, m.q) });
           });
           return out;
         }
+        // ---------- triggers in the replay (sexy, sledge, inserts…) ----------
+        // the button under the replay turns them on and off, and the exported video goes by the same button
+        const rpTrigOn = () => (data.settings || {}).rtrig !== "off";
+        function rpTrigs(sv, moves) {
+          const list = exMoves(sv, moves);
+          let found = [];
+          try {
+            found = Analysis.findTriggers(list.map((m) => ({ label: m.text })));
+          } catch (e) {}
+          return found.map((f) => {
+            const ms = list.slice(f.start, f.start + f.len),
+              before = f.start ? list[f.start - 1].t : 0;
+            return { name: f.name, ms, from: Math.max(before, ms[0].t - 220), to: ms[ms.length - 1].t };
+          });
+        }
+        // the one to show at time T. it hangs about for a moment after you've done it, unless the next one's started
+        const rpTrigAt = (list, T) => list.filter((g) => T >= g.from && T <= g.to + 700).pop() || null;
         // the app's colors, for whatever size the video is
         function exColors(S) {
           const css = getComputedStyle(document.documentElement),
@@ -15794,6 +16070,7 @@
             ...B,
             sv,
             list: exMoves(sv, B.moves),
+            trigs: rpTrigOn() ? rpTrigs(sv, B.moves) : [],
             V: exView(),
             time: fmt(eff(sv)) + (sv.pen === "+2" ? "+" : ""),
           };
@@ -15865,6 +16142,20 @@
             g.fillStyle = k === seen.length - 1 && t < (X.to ?? X.total) ? X.acc : X.soft;
             g.fillText(m.text, x0 + k * gap, h * 0.87);
           });
+          // the trigger you're doing, in a pink pill. leaves room for the splits in the highlights video
+          const tg = !X.splits && rpTrigAt(X.trigs, t);
+          if (tg) {
+            g.font = `600 ${Math.round(w * 0.038)}px system-ui, sans-serif`;
+            const tw = g.measureText(tg.name).width + w * 0.06,
+              th = w * 0.068,
+              ty = h * 0.8;
+            g.fillStyle = "#f3a3c7";
+            g.beginPath();
+            g.roundRect(w / 2 - tw / 2, ty - th * 0.72, tw, th, th / 2);
+            g.fill();
+            g.fillStyle = "#3a1226";
+            g.fillText(tg.name, w / 2, ty);
+          }
           // how far through
           g.fillStyle = X.soft;
           g.globalAlpha = 0.25;
@@ -18168,6 +18459,16 @@
           }
           setTimeout(() => ($("bCopy").textContent = "Copy"), 2500);
         };
+        // the menus that aren't in SETIDS. loading a backup used to change the setting but leave the menu saying the old thing
+        function syncMenus() {
+          const st = data.settings || {};
+          for (const [id, k, normal] of [
+            ["sView", "view", "flat"],
+            ["sVauf", "vauf", "never"],
+            ["sAutocal", "autocal", "off"],
+          ])
+            if ($(id)) $(id).value = st[k] || normal;
+        }
         function loadData(obj) {
           if (
             !obj ||
@@ -18292,6 +18593,7 @@
           return r;
         } // ao line follows the mode you're in
         function setModeX(m) {
+          nuts = algsOpen = false;
           spamEnd(true);
           if (m !== mode || m !== "drill") leaveVirtual();
           mode = m;
@@ -18752,18 +19054,25 @@
             hand: true, // timed without a smart cube
               cube: "",
             };
+          if (hand.smart) {
+            sv.cube = SDK.two.getDevice().deviceName || "";
+            sv.two = window.twoTimes();
+            hand.smart = false;
+          }
           data.solves.push(sv);
           hand.last = sv;
           setStatus(
             hand.pen
               ? `Done! Went over 15s of inspection, so that's a ${hand.pen}.`
-              : "Done!",
+              : sv.two
+                ? `Done! One side ${fmt(sv.two[0])} · Top ${fmt(sv.two[1])} · Both layers ${fmt(sv.two[2])}`
+                : "Done!",
           );
           try {
             if (sv.pen !== "DNF") addXP(solveXP(t));
           } catch (e) {}
           try {
-            window.pbCheck && window.pbCheck(sv);
+            solveLine(sv, window.pbCheck && window.pbCheck(sv), "");
           } catch (e) {}
           stats();
           backupOut();
@@ -18776,6 +19085,7 @@
           clearTimeout(hand.T);
           cancelAnimationFrame(hand.raf);
           if (hand.st !== "idle") setTimer(0, "");
+          hand.smart = false;
           hand.st = "idle";
           hand.from = "idle";
           document.body.classList.remove("handrun");
@@ -19023,6 +19333,7 @@
           drawTimerSeg();
           drawSetupSeg();
           for (const [k, id] of Object.entries(SETIDS)) $(id).value = set(k);
+          syncMenus();
           drawSoundSet();
           document.body.classList.toggle("nopics", set("pics") === "off");
           document.body.classList.toggle("nocube", set("cube") === "off");
@@ -19077,10 +19388,56 @@
           $("setBtn").setAttribute("aria-expanded", String(!p.hidden));
         };
 
+        // ========== the guides ==========
+        // they're their own page (the guide folder) inside the Guides tab. guide/live.js does the following along, this just passes it the turns.
+        // only while you're looking at it, the rest of the time your cube belongs to FaceT
+        const guideWin = () => document.getElementById("guideFrame")?.contentWindow || null,
+          guideLive = () => (document.body.dataset.view === "guides" && guideWin()?.facetLive) || null;
+        function guideChanged(n) {
+          const g = guideWin()?.facetLive;
+          if (!g) return;
+          const up = n === 2 ? SDK.two.getDevice().connected : SDK.getDevice().connected;
+          if (up) setTimeout(() => g.connected(n), 900); // give it a second to say how it's scrambled
+          else if (g.on() === n) g.state(); // it's gone, so stop following it
+        }
+        window.facetGuide = {
+          three: {
+            connected: () => !!(SDK && SDK.getDevice && SDK.getDevice().connected),
+            facelets: () => SDK.getFacelets(),
+            grip: () => (gyroM ? snap(gyroM, null) : null),
+          },
+          two: {
+            connected: () => !!(SDK && SDK.two && SDK.two.getDevice().connected),
+            facelets: () => SDK.two.getFacelets(),
+          },
+          connect: (n) => window.connectCube(n),
+          // finished a step: a wee celebration over the picture
+          party: (el) => {
+            const f = document.getElementById("guideFrame").getBoundingClientRect(),
+              r = el.getBoundingClientRect(),
+              d = document.createElement("div");
+            d.style.cssText = `position:fixed;left:${f.left + r.left}px;top:${f.top + r.top}px;width:${r.width}px;height:${Math.min(r.height, 320)}px;pointer-events:none;z-index:49`;
+            document.body.append(d);
+            celebrate(d);
+            setTimeout(() => d.remove(), 2500);
+          },
+          following: (yes) => {
+            if (yes) {
+              if (phase === "solving" || phase === "ready") cancelSolve();
+              return;
+            }
+            // stopped: your cube's probably not where FaceT left it, so catch up
+            if (handOn() || !SDK.getDevice().connected) return;
+            readCube();
+            live();
+            if (phase === "scrambling") startScramble(true);
+          },
+        };
+
         // ========== events ==========
         // the cube celebrates every time it lands on solved, timed solve or not (drills already do their own, so not there)
         function onMove(face, prime) {
-          if (window.howMove && window.howMove(face, prime)) return; // How to solve is open, the turn's for that
+          if (guideLive()?.move(face, prime)) return; // the guide's following your cube, the turn's for that
           if (handOn()) {
             turnedAt = performance.now();
             return;
@@ -19101,9 +19458,19 @@
             window.fastMove(face, prime)
           )
             return;
-          if (phase !== "ready" && phase !== "solving") calTurn(face, prime);
+          // doing your own thing in Train: the top 4 times takes you back to the case, so it doesn't calibrate as well
+          if (nuts) calBuf = [];
+          else if (phase !== "ready" && phase !== "solving") calTurn(face, prime);
           else calBuf = [];
-          if (smartOn() && phase !== "ready" && phase !== "solving") {
+          if (nuts && smartOn()) {
+            const m = toFrame(face, prime);
+            if (gestureOf(m.face, m.q) === "U") {
+              Engine.apply(cube, m);
+              setTimeout(() => smartAct("back"), 0);
+              return;
+            }
+          }
+          if (smartOn() && !nuts && phase !== "ready" && phase !== "solving") {
             const dm = virt
                 ? vmap(
                     toFrame(face, prime),
@@ -19163,6 +19530,7 @@
             spotMove(m);
           } catch (e) {}
           if (trk && smartOn()) trackMove(m);
+          if (nuts) showScr(spamOn() ? `<span class="msg">${spamLine()}</span>` : "");
         }
         let resyncT = null;
         let lastMoveAt = 0;
@@ -19242,7 +19610,7 @@
           return false;
         }
         function onState(f) {
-          if (window.howState && window.howState()) return;
+          if (guideLive()?.on() === 3 && guideLive().state()) return;
           if (virt || handOn()) return;
           if (phase === "solving") solvedByCube(f);
           // just connected: listen to the cube even if you're already turning it, until what's on screen matches.
@@ -19487,18 +19855,24 @@
           b.setAttribute("aria-label", `Cube battery ${v}%`);
           b.innerHTML = `<svg viewBox="0 0 28 14" width="28" height="14" aria-hidden="true"><rect x="1" y="1" width="23" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="25" y="4.5" width="2" height="5" rx="1" fill="currentColor"/><rect x="3" y="3" width="${((19 * v) / 100).toFixed(1)}" height="8" rx="1.5" fill="${col}"/></svg><span>${v}%</span>`;
         }
+        window.connectCube = () => connectNow();
         $("connBtn").onclick = async () => {
           if (SDK.getDevice().connected) {
             SDK.disconnect();
             return;
           }
+          connectNow();
+        };
+        // opens Chrome's picker. a 2x2 can connect as well as your 3x3, they don't get in each other's way
+        async function connectNow() {
           connecting = true;
           $("connBtn").disabled = true;
           $("dev").textContent = "Connecting…";
           try {
-            await SDK.connect();
+            const got = await SDK.connect();
             connecting = false;
             $("dev").textContent = devText(SDK.getDevice());
+            if (got === "two") window.gotTwo();
           } catch (e) {
             const m = String((e && e.message) || e);
             $("dev").textContent =
@@ -19630,7 +20004,7 @@
             $("solvedBtn").hidden = !d.connected;
             drawCubeBtn(d);
             drawHand();
-            window.howTo?.refresh();
+            guideChanged(3);
             if (!d.connected && phase === "solving") {
               setStatus(
                 'Cube disconnected. Reconnect it, then hit Reset cube or "I\'ve scrambled" to carry on.',
@@ -19681,7 +20055,7 @@
               recGyro();
               gyroTarget();
               gripChanged();
-              if (window.howGrip) window.howGrip();
+              guideLive()?.grip();
               if (handOn()) return; // the picture's showing your scramble, leave it be
               if (phase === "fast" && window.fastGrip) window.fastGrip();
               if (!gyroSeen) {
@@ -19707,6 +20081,8 @@
               '<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3.5h4M17.5 7.5l1.2-1.2"/></svg>',
             train:
               '<svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1"/><path d="M17.8 3.6v3.6h-3.6M6.2 20.4v-3.6h3.6"/></svg>',
+            guides:
+              '<svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.600 3.500 4.600v13.200c3.500 0 6.500.4 8.500 1.900 2-1.500 5-1.900 8.500-1.900V4.600C17 4.600 14 5 12 6.500zM12 6.500v13.200"/></svg>',
             stats:
               '<svg viewBox="0 0 24 24"><path d="M4 19.5h16"/><path d="M5 16l4.5-5 3.5 3 6-7"/></svg>',
             algs: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>',
@@ -19717,11 +20093,12 @@
           const bar = document.querySelector(".bar"),
             h1 = bar.querySelector("h1");
           h1.innerHTML =
-            '<img class="logo" src="icon-192.png?v=2" alt="">' +
-            "<span>FaceT</span>" +
+            // an F and a T on the sides of a cube. it's drawn in the app color, so it changes with whatever theme you've picked
+            '<svg class="logo" viewBox="0 0 40 42" aria-hidden="true"><path fill="var(--acc)" d="m2 10 18-10 18 10-18 10zM2 13l16 9v7l-10-6v13l-6-3z"/><path fill="var(--logo2)" d="m22 22 16-9v7l-5 3v13l-6 3V26l-5 3z"/></svg>' +
+            "<span class='brand'>FaceT<small>The Twisty Puzzle Academy</small></span>" +
             (TESTCOPY
               ? '<span class="testb" title="FaceTest: the test copy, with its own data. Nothing here touches your real app">TEST</span>'
-              : ""); // the app icon (T perm face) as the logo
+              : "");
           // little level gauge next to the logo. shrinks down if the bar gets crowded
           const lvg = mk("div", {
             class: "lvg",
@@ -19753,7 +20130,39 @@
             backupCard = $("bOut").closest(".card"),
             setPanel = $("setPanel");
           $("macBox").after(vTimer);
-          vTimer.after(vStats, vAlgs, vSet);
+          const vGuides = mk("section", { id: "vGuides", class: "view", hidden: "" });
+          vTimer.after(vStats, vAlgs, vSet, vGuides);
+          // it only loads the first time you open it
+          const guideTheme = () => {
+            const g = guideWin()?.facetLive;
+            if (g)
+              g.theme(
+                document.documentElement.dataset.theme === "light",
+                getComputedStyle(document.body).getPropertyValue("--acc").trim(),
+              );
+          };
+          // sits in the gap between the top bar and the tabs
+          function guideFit() {
+            const f = $("guideFrame");
+            if (!f || vGuides.hidden) return;
+            const top = Math.max(0, bar.getBoundingClientRect().bottom),
+              n = nav.getBoundingClientRect(),
+              phone = n.top > innerHeight / 2;
+            f.style.top = top + "px";
+            f.style.height = (phone ? n.top : innerHeight) - top + "px";
+          }
+          addEventListener("resize", guideFit);
+          // k = which page, like 3:0:0. go = start following your cube straight away
+          window.openGuide = (k, go) => {
+            const old = $("guideFrame");
+            showView("guides");
+            if (!old) {
+              $("guideFrame").addEventListener("load", () => guideWin().facetLive.open(k, go), { once: true });
+              return;
+            }
+            const g = guideWin().facetLive;
+            if (g) g.open(k, go);
+          };
           const acts = modes.querySelector('span[style*="margin-left"]');
           acts.removeAttribute("style");
           acts.className = "acts";
@@ -19873,6 +20282,7 @@
           const TABS = [
             ["solve", "Solve"],
             ["train", "Train"],
+            ["guides", "Guides"],
             ["stats", "Stats"],
             ["algs", "Algs"],
           ];
@@ -19954,12 +20364,26 @@
             vStats.hidden = v !== "stats";
             vAlgs.hidden = v !== "algs";
             vSet.hidden = v !== "settings";
+            const wasGuide = !vGuides.hidden && v !== "guides";
+            vGuides.hidden = v !== "guides";
             if (v !== "solve") {
               handCancel();
               drawHand();
             }
             if (v !== "stats") placeRecon(false);
             document.body.dataset.view = v;
+            if (v === "guides") {
+              if (phase === "solving" || phase === "ready") cancelSolve();
+              if (!$("guideFrame")) {
+                const f = mk("iframe", { id: "guideFrame", title: "Guides", src: "guide/index.html" });
+                f.addEventListener("load", guideTheme);
+                vGuides.append(f);
+              }
+              guideTheme();
+              setTimeout(guideFit, 0);
+              const g = guideLive();
+              if (g && g.on()) g.state(); // you might have turned it while you were away
+            } else if (wasGuide && guideWin()?.facetLive?.on()) window.facetGuide.following(false);
             window.onDeskView?.(v);
             sndDraw();
             for (const b of nav.children)
@@ -20014,6 +20438,7 @@
               "aria-label",
               t === "dark" ? "Switch to light" : "Switch to dark",
             );
+            guideTheme();
             const m = document.querySelector("meta[name=theme-color]");
             if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
           }
@@ -20768,28 +21193,6 @@
             return true;
           };
 
-          // ========== How to solve: the beginner method, following your own cube. it all lives in howto.js ==========
-          window.howTo = window.mountHowTo({
-            $,
-            mk,
-            look: (el) => {
-              el.classList.toggle("toon", set("look") === "toon");
-              lookClass(el);
-            },
-            colors: COL,
-            connected: () => !!(SDK && SDK.getDevice && SDK.getDevice().connected),
-            facelets: () => SDK.getFacelets(),
-            grip: () => (gyroM ? snap(gyroM, null) : null),
-            celebrate,
-            goTo: showView,
-            // your cube's probably not where FaceT left it, so catch up
-            onClose: () => {
-              if (handOn()) return;
-              readCube();
-              live();
-              if (phase === "scrambling") startScramble(true);
-            },
-          });
           window.facetMoreAct = (a) => {
             if (a === "prac") {
               // show the search box just for now, and tuck it away again once you click off it
@@ -20799,8 +21202,8 @@
             }
             if (a === "fast") fastStart();
             else if (a === "howto") {
-              if (phase === "solving" || phase === "ready") cancelSolve();
-              window.howTo.open();
+              // the 3x3 Beginner guide, and if your cube's connected it starts following it
+              window.openGuide("3:0:0", window.facetGuide.three.connected());
             }
           };
 
@@ -20845,7 +21248,7 @@
               data.pbs[m] = ts.length ? Math.min(...ts) : null;
             }
             const was = data.pbs[m];
-            if (was != null && t >= was) return;
+            if (was != null && t >= was) return null;
             data.pbs[m] = t;
             if (was == null || prev.length < 5) return;
             try {
@@ -20889,6 +21292,7 @@
               );
             };
             backupOut();
+            return was; // so the funny line knows you beat it
           };
 
           // ========== patch notes pop up: whenever the version in the patch notes changes, show what's new once ==========
@@ -21131,6 +21535,12 @@
           );
           eventSel.value = "333";
           modes.prepend(eventSel);
+          // the guide for whatever puzzle you've got picked
+          const GUIDE_FOR = { 222: 2, 333: 3, 444: 4, 555: 5, 666: 6, 777: 7, pyram: "pyraminx", skewb: "skewb", minx: "megaminx", sq1: "sq" },
+            learn = mk("button", { id: "learnBtn", class: "tool", type: "button" }, `${IC.guides}<span>Learn it</span>`);
+          eventSel.after(learn);
+          learn.onclick = () => window.openGuide(GUIDE_FOR[eventSel.value] + ":0:0");
+          window.drawLearn = () => (learn.hidden = mode === "drill" || !GUIDE_FOR[eventSel.value]);
 
           // ---------- the wee tools on the right: metronome, inspection, smart cube or normal timer, options ----------
           const controls = mk(
@@ -21162,6 +21572,8 @@
               .querySelector(handOn() ? "[data-t=on]" : "[data-t=hand]")
               .click();
           window.drawSwap = () => {
+            window.drawLearn();
+            window.drawTwo && window.drawTwo();
             const d = SDK && SDK.getDevice && SDK.getDevice(),
               b = $("swapTimer"),
               label = handOn() ? "Use smart cube" : "Use normal timer";
@@ -21351,6 +21763,11 @@
                 "beforeend",
                 `<p>${["Cross", "F2L", "OLL", "PLL"].map((name, i) => name + " " + fmt(s.manualCFOP[i])).join(" · ")}</p>`,
               );
+            if (s.two)
+              modal.insertAdjacentHTML(
+                "beforeend",
+                `<p>${["One side", "Top", "Both layers"].map((n, i) => n + " " + fmt(s.two[i])).join(" · ")}</p>`,
+              );
             const shareButton = mk("button", { class: "btn pri", style: "margin-top:16px" }, "Share solve");
             shareButton.onclick = () => window.studio.share(s, MODENAME[s.mode] || "3x3");
             modal.append(shareButton);
@@ -21410,7 +21827,7 @@
             { "data-v": "cards" },
             icon("M7 6h14v15H7zM3 16V2h13M10 10h8m-8 4h5") + "<span>Cards</span>",
           );
-          nav.insertBefore(study, nav.children[2]);
+          nav.insertBefore(study, nav.children[3]);
           const cards = mk("section", { id: "cards", class: "view", hidden: "" });
           vAlgs.after(cards);
           let deck = "OLL",
@@ -21520,6 +21937,7 @@
                 setTimer(0, "");
                 setStatus(quip());
               }
+              twoScramble();
               const puzzle = Number(id)
                 ? [id[0], id[0], id[0]].join("x")
                 : { pyram: "pyraminx", minx: "megaminx", skewb: "skewb", sq1: "square1", clock: "clock" }[id];
@@ -21540,6 +21958,163 @@
               }
             }
           };
+          // ---------- smart 2x2: follows the scramble, starts on your first turn and stops when it's solved ----------
+          // it drives the normal timer, so everything that works for the other puzzles works for this too (space bar included).
+          // two.js knows what a 2x2 is, app-shim.js does the connecting
+          window.twoTimes = () => [twoSplits[0], twoSplits[1] - twoSplits[0], twoSplits[2] - twoSplits[1]];
+          const twoOn = () => otherEvent === "222" && SDK.two && SDK.two.getDevice().connected;
+          let twoNow = null, // your 2x2 right now
+            twoWay = [], // what it should look like after each move of the scramble
+            twoAt = -1, // how far through the scramble you are. -1 = not on it
+            twoSet = false, // scrambled and ready to go
+            twoSplits = [],
+            twoMoved = 0;
+          const twoRead = () => {
+            const st = window.two.fromFacelets(SDK.two.getFacelets());
+            if (st) twoNow = st;
+          };
+          function twoScramble() {
+            twoWay = [];
+            twoAt = -1;
+            twoSet = false;
+            if (!twoOn()) return;
+            twoRead();
+            // the scramble's written with white on top and green in front, the same way the cube reports its turns
+            let st = window.two.HOME;
+            twoWay.push(st);
+            for (const m of curScr.split(/\s+/)) {
+              if (!/^[URFDLB]['2]?$/.test(m)) return;
+              st = window.two.turn(st, window.two.OTHER[m[0]] + m.slice(1));
+              twoWay.push(st);
+            }
+            twoCheck();
+          }
+          const twoSame = (a, b) => a && b && a.every((h, i) => window.two.FL[h] === window.two.FL[b[i]]);
+          function twoCheck() {
+            if (!twoOn() || !twoNow || !twoWay.length || hand.st === "run") return;
+            let at = -1;
+            for (let i = twoWay.length - 1; i >= 0 && at < 0; i--) if (twoSame(twoNow, twoWay[i])) at = i;
+            twoAt = at;
+            const bs = [...$("scr").querySelectorAll("b")];
+            bs.forEach((b, i) => {
+              b.classList.toggle("done", at > i);
+              b.classList.toggle("next", at === i);
+            });
+            let say = "";
+            if (at < 0) say = "Off the scramble. Undo that last turn, or solve your 2x2 and start again.";
+            else if (at === 0) say = "Hold it white on top, green in front.";
+            else if (at === bs.length) say = "Scrambled. The timer starts on your first turn.";
+            $("twoSay")?.remove();
+            $("scr").insertAdjacentHTML("beforeend", `<span class="msg" id="twoSay">${say}</span>`);
+            if (at === bs.length && !twoSet) {
+              twoSet = true;
+              hand.pen = "";
+              if (set("insp") !== "off" && hand.st === "idle") {
+                hand.st = hand.from = "insp";
+                hand.insp0 = performance.now();
+                drawHand();
+                handTick();
+              }
+              setStatus(set("insp") !== "off" ? "Inspection" : "Ready: start turning");
+            } else if (at !== bs.length && twoSet) twoSet = false;
+          }
+          function twoTurn(face, prime) {
+            twoMoved = performance.now();
+            if (!twoNow) twoRead();
+            else twoNow = window.two.turn(twoNow, window.two.OTHER[face] + (prime ? "'" : ""));
+            if (!twoOn() || !handLive()) return;
+            if (twoSet && hand.st !== "run") {
+              if (hand.st === "insp") {
+                const s = (performance.now() - hand.insp0) / 1000;
+                hand.pen = s > 17 ? "DNF" : s > 15 ? "+2" : "";
+              }
+              hand.st = "run";
+              hand.from = "idle";
+              hand.t0 = performance.now();
+              hand.last = null;
+              hand.smart = true;
+              twoSet = false;
+              twoSplits = [];
+              drawHand();
+              handTick();
+              return;
+            }
+            if (hand.st === "run") {
+              const W = window.two,
+                ms = Math.round(performance.now() - hand.t0);
+              // the splits: one side, then the top as well, then all of it
+              if (!twoSplits[0] && W.whiteAnySide(twoNow)) twoSplits[0] = ms;
+              if (twoSplits[0] && !twoSplits[1] && W.bothSides(twoNow)) twoSplits[1] = ms;
+              if (W.solved(twoNow)) {
+                twoSplits = [twoSplits[0] || ms, twoSplits[1] || ms, ms];
+                handStop();
+              }
+              return;
+            }
+            twoCheck();
+          }
+          SDK?.two?.onMove((e) => {
+            const g = guideLive();
+            if (g && g.move2(e.face, !!e.prime)) {
+              twoNow = null; // the guide had it, so read it again next time
+              return;
+            }
+            twoTurn(e.face, !!e.prime);
+          });
+          SDK?.two?.onState(() => {
+            const g = guideLive();
+            if (g && g.on() === 2) {
+              g.state();
+              return;
+            }
+            // only trusted once you've stopped turning, it can be a turn behind
+            if (hand.st === "run" || performance.now() - twoMoved < 320) return;
+            twoRead();
+            twoCheck();
+          });
+          SDK?.two?.onDevice((d) => {
+            window.drawTwo();
+            guideChanged(2);
+            if (d.connected) {
+              if (otherEvent === "222") twoScramble();
+            } else {
+              $("twoSay")?.remove();
+              twoSet = false;
+            }
+          });
+          // connected a 2x2: go to the 2x2 timer, unless you're in the guides
+          window.gotTwo = () => {
+            if (document.body.dataset.view === "guides") return;
+            showView("solve");
+            if (otherEvent !== "222") pickPuzzle("222");
+          };
+          const twoBtn = mk("button", { id: "twoBtn", class: "tool", hidden: "" });
+          controls.prepend(twoBtn);
+          window.drawTwo = () => {
+            twoBtn.hidden = otherEvent !== "222" || !navigator.bluetooth;
+            const up = SDK.two && SDK.two.getDevice().connected;
+            twoBtn.textContent = up ? "2x2 connected" : "Connect smart 2x2";
+            twoBtn.classList.toggle("on", !!up);
+          };
+          twoBtn.onclick = () => {
+            const d = SDK.two.getDevice();
+            if (!d.connected) return window.connectCube();
+            popup(
+              d.deviceName || "Smart 2x2",
+              `<p>${d.battery != null ? `Battery ${d.battery}%. ` : ""}If the scramble says you're off it and you're not, solve it and hit Reset.</p><div class="row"><button class="btn" id="twoReset">Reset</button><button class="btn" id="twoOff">Disconnect</button></div>`,
+            );
+            $("twoReset").onclick = () => {
+              SDK.two.markSolved().catch(() => {});
+              twoNow = window.two.HOME;
+              modal.close();
+              startScramble(false);
+            };
+            $("twoOff").onclick = () => {
+              modal.close();
+              SDK.two.disconnect();
+            };
+          };
+
           // back to 3x3, and back to your smart cube if that's what you were using
           function resetEvent() {
             if (!otherEvent) return;

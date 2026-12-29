@@ -1,7 +1,7 @@
 {
   "name": "FaceT",
   "short_name": "FaceT",
-  "description": "Smart cube trainer: live case recognition, alg drills with spaced recall checks, trainers and stats.",
+  "description": "The Twisty Puzzle Academy. Guides for 12 twisty puzzles, plus a smart cube timer, alg drills and stats.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
@@ -11,19 +11,19 @@
   "theme_color": "#141219",
   "icons": [
     {
-      "src": "icon-192.png?v=2",
+      "src": "icon-192.png?v=3",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png?v=2",
+      "src": "icon-512.png?v=3",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "maskable-512.png?v=2",
+      "src": "maskable-512.png?v=3",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

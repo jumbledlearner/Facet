@@ -1,0 +1,58 @@
+/* FaceT in light mode. made from style.css by flipping every color, so change the look in there */
+body.light{color-scheme:light}
+body.light .primary,body.light .primary:hover,body.light .current .num,body.light .letterGrid button.on{color:#fff}
+body.light{--base:#f3f5f6;--panel:#e9ebee;--edge:#d3d8dd;--fg:#171e23;--dim:#59636b;--was:#16a279;--soft:#dae6e5;--block:#dde1e5}
+body.light p{color:#3a4147}
+body.light .rail button{color:#414950}
+body.light .rail .chosen{border-color:#99bab4;background:#dce8e6}
+body.light .divider{background:#bec4c9}
+body.light .outline{border:1px solid #c2c8ce;color:#323b40}
+body.light .meter{background:#c4cacf}
+body.light .step{color:#474f58}
+body.light .step.current{background:#d9e5e4}
+body.light .num{background:#dfe3e6;color:#505961;border:1px solid #bac1c7}
+body.light .current .num,body.light .primary,body.light .checked,body.light .primary:hover{color:#ecf6f3}
+body.light .checked{background:#d8e5e3;border-color:#b3cdc8}
+body.light .step:not(:last-child) .num:after{background:#c0c9cc}
+body.light .glass{background:#f0f5f8bc;color:#232f32;border:1px solid #12121226}
+body.light .move{color:#141d26;background:#d6dae0;box-shadow:inset 0 1px 0 #12121210,0 3px 0 #f6f7f9}
+body.light .move.done{color:#53897a;background:#dce7e6}
+body.light .move.active,body.light .move:hover{color:#e8f3f1;box-shadow:inset 0 1px 0 #114539,0 3px #164a3b,0 3px 15px #16a27922}
+body.light #seek::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--mint) var(--pct),#bdc5cb var(--pct))}
+body.light #seek::-moz-range-track{background:#bdc4c9}
+body.light .primary:hover{background:#00dd92}
+body.light #transport .primary{color:#e9f2f1}
+body.light #controlsL button:not(.ico){background:#d7dce0;color:#1f242b}
+body.light .actions .flat svg{color:#ba800c}
+body.light #tip{border-left:2px solid #ae6e14;color:#2f383e}
+body.light dialog{background:#e6e9ed;border:1px solid #bec6cc;box-shadow:0 30px 100px #ffffff99}
+body.light .dhead{background:#e6e9ed}
+body.light input:not([type=range]),body.light select{background:#eef1f4;border:1px solid #bec5cb}
+body.light .seq{background:#eff2f4}
+body.light .cases button{background:#eceff2}
+body.light .cases button:hover{background:#d9e1df}
+body.light .timeLevel{color:#2b977c}
+body.light #toast{background:#0e372a;color:#e0eceb}
+body.light #controlsR .on,body.light #controlsL .on{background:#d3e0de}
+body.light .squares>*{background:#b7c0c8;color:#dce1e7}
+body.light .last .squares button{background:#147756}
+body.light .squares button[aria-pressed=true]{background:#242113}
+body.light .squares button:hover{outline:2px solid #00a8c5}
+body.light .yellowChoice p{color:#384047}
+body.light .yoptions button{color:#343b43}
+body.light .yoptions button:hover{border-color:#7b8590}
+body.light .yoptions button[aria-pressed=true]{background:#dde8e7}
+body.light .ygrid i{background:#99a1ac}
+body.light .ygrid i.skip{border:1px dashed #a9b1ba}
+body.light .ygrid i.lit{background:#b29000;box-shadow:inset 0 1px #e0c100,0 0 6px #b58b0018}
+body.light #moves .roundStart:before{background:#778b84}
+body.light .algLine span{color:#384047}
+body.light #instruct .stuck p{color:#384047}
+body.light .letterSay p{color:#333b41}
+body.light .letterGrid button{background:#d6dae0}
+body.light .letterGrid button.on{color:#edf6f4}
+body.light #liveBar>button:first-child:last-child,body.light #liveBar.on{color:#303e3a}
+body.light .view{color:#fff}
+body.light #liveBar>button:first-child:last-child,body.light #liveBar.on{color:#2b3b40}
+body.light p,body.light .letterSay p{color:#3a474f}
+body.light .current .num,body.light .primary,body.light .primary:hover,body.light .letterGrid button.on,body.light .move.active{background:var(--mint);border-color:var(--mint);color:#fff}
