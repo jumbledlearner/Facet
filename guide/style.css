@@ -105,3 +105,27 @@ body[data-place=lochranza]:not(.light){--base:#120e18;--panel:#1d1724;--block:#2
 #liveBar.on{flex-wrap:wrap}.liveBtns .dots{display:inline-flex;gap:4px;align-items:center;min-width:40px;min-height:36px;justify-content:center}#liveBar .dots i{width:5px;height:5px;border-radius:50%;background:var(--dim);box-shadow:none}#liveBar .dots[aria-expanded=true] i{background:var(--mint)}
 .liveOpts{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--mint) 22%,transparent)}#liveBar.on .liveOpts button{text-decoration:none;background:var(--block);color:var(--fg);font-size:14px;padding:9px 13px}#liveBar .liveOpts b{display:inline;font-size:14px}
 @media(max-width:580px){.liveBtns{flex-direction:row;align-items:center;gap:4px}#liveBar .liveBtns button{padding:6px 4px}}
+
+/* one bit at a time (parts.js) */
+.pbar{display:flex;gap:4px;margin:8px 0 13px;scroll-margin-top:10px}.pbar i{flex:1;height:4px;border-radius:3px;background:var(--block);transition:background .3s}.pbar .on{background:var(--mint)}
+.pcard small{color:var(--dim);font-size:13.5px}.pcard h2{font:650 23px/1.25 Space,Inter,sans-serif;letter-spacing:-.4px;margin:2px 0 7px}#instruct .pcard p{margin:0 0 9px}#instruct .pcard .pnote{color:var(--mint);font-size:15px}
+.plist{list-style:none;padding:0;margin:15px 0 4px}.plist button{width:100%;display:flex;align-items:center;justify-content:flex-start;gap:11px;padding:5px 8px;min-height:34px;font-size:14px;color:var(--dim);border-radius:9px;text-align:left}.plist b{width:22px;height:22px;border-radius:50%;border:1px solid var(--edge);display:grid;place-items:center;font-size:12px;flex:none}.plist .on{background:var(--soft);color:var(--mint);font-weight:650}.plist .was b{background:var(--soft);color:var(--mint);border-color:transparent}
+.oneBit{font-size:14px;color:var(--dim);padding:9px 0;min-height:40px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;gap:7px;align-items:center}
+.parts .deck{min-height:0}.parts #seek,.parts .move[hidden],.parts #moves[hidden]{display:none!important}.parts #moves:not([hidden]){margin-bottom:12px}
+.parts .player:not(.letters) #caption{align-items:center;min-height:62px;font-size:15px;line-height:1.4;color:var(--fg);text-align:center;padding:10px 4px 0}.parts #caption>svg{flex:none;color:var(--mint)}
+.dots{display:flex;gap:5px;justify-content:center;margin-top:7px}.dots u{width:6px;height:6px;border-radius:50%;background:var(--edge)}.dots .on{background:var(--mint)}
+@media(max-width:800px){
+.parts #stage{display:flex;flex-direction:column}.parts #instruct{display:contents}.parts #instruct>*{order:6}.parts #liveBar{order:7}.parts #liveHelp{order:7}
+.parts #instruct>.line{order:0}.parts #coachBar{order:1}.parts #instruct>.partBox{order:2}.parts #player{order:3}.parts #instruct>.actions{order:4;margin-top:12px}.parts #instruct>#tip{order:5}
+.parts .plist{display:none}.parts .yellowChoice{padding-block:6px}.parts .yoptions canvas{width:50px;height:50px}.parts .yoptions button{padding:5px 3px}.parts .caseNote,.parts .yellowChoice p{display:none}
+.parts #instruct>.partBox{display:contents}.parts .pbar,.parts .pcard{order:2}.parts .partBox .oneBit{order:5;align-self:flex-start}
+.parts .player:not(.full) .view{height:min(34vh,290px);min-height:215px}.parts #instruct .pcard p{font-size:15.5px;line-height:1.5}.parts .deck{padding-top:11px}.parts .player:not(.letters) #caption{min-height:56px;padding-top:7px}
+}
+.parts #instruct>p,.parts #instruct>.algLine{display:none}
+
+.parts:not(.picking) #coachBar{display:none}.pcard .six b{font:650 20px/1.3 Space,Inter,sans-serif;letter-spacing:.5px;color:var(--mint)}
+.pno{border-top:1px solid var(--edge);margin-top:14px;padding-top:12px}.pno h3{font-size:16px;margin:0 0 6px}#instruct .pno p{font-size:15px;color:var(--dim)}#instruct .pno p b{color:var(--fg)}
+.parts [data-q=mine]{display:none}
+@media(max-width:800px){.parts #coachBar{order:3}}
+.picking .yellowChoice>strong,.picking .yellowChoice>p{display:none!important}
+@media(max-width:800px){.parts .pcard{margin-bottom:12px}}

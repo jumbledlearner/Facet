@@ -1,0 +1,219 @@
+// One bit at a time: shows a lesson as small parts instead of one long page (the words are in steps3.js).
+// a part can have things to look at first (show), then moves, and it always stops at the end so you can catch up.
+// "Read it all at once" goes back to the full page, and it remembers which one you like (data.whole)
+let partNo=0,scene=0,sceneFrame=null,sceneT=0,camId=0,partList=null,partSpan=[0,0],keepPart=false,pageReady=false,sceneOn=false
+// every page goes: where we're heading, what you've got now, the moves, did it work. the words are in stages.js, and 3x3 Beginner has its own middle bit in steps3.js
+let homeView=[-.6,.49]
+const introPage=k=>{const l=all[k];return !!l?.cases&&/^(Meet|Before you start)/.test(l.key)}
+const introList=k=>k==='3:0:0'?steps3[0]():meetParts(all[k])
+const paras=(...a)=>a.filter(Boolean).join('</p><p>')
+const ifNot=(S,L,title)=>{const t=S[6]?'<p>'+S[6]+'</p>':(L.stuck||[]).map(([q,a])=>'<p><b>'+q+'</b> '+a+'</p>').join('');return t&&'<div class="pno"><h3>'+title+'</h3>'+t+'</div>'}
+const camFrom={under:[-.5,-.75],back:[2.55,.49],left:[.6,.49]}
+const finished=(S,cap)=>{
+ const [c,lit='home',more=[]]=[].concat(S[2]||'')
+ return [[cap||c],...more].map(([t,from])=>({t,at:-1,cam:from?camFrom[from]:homeView,...(lit==='keep'?{keep:true}:lit==='none'?{plain:true}:{lit2:lit})}))
+}
+function goalPart(S,scenes){
+ return {tag2:'Where we’re heading',n:lesson.name,t:paras(S[0],S[1]),show:scenes||finished(S)}
+}
+const checkPart=(S,scenes)=>({tag2:'Check it',n:'Did it work?',t:S[5],more:ifNot(S,lesson,'What if it didn’t?'),show:scenes||finished(S,lesson.done||'This is what you’re looking for.')})
+// "Meet the" pages: one part for each kind of piece
+function meetParts(L){
+ const S=stages.big[L.key]||Object.values(stages).map(x=>x[L.key]).find(Boolean),cs=L.cases,moves=c=>c.parts.map(p=>p[0]).join(' '),slice=cs.find(c=>c.id==='slice'),turny=slice||cs.at(-1)
+ return [
+  {case:cs[0].id,tag2:'Where we’re heading',n:L.name,t:paras(S[0],S[1]),show:[{t:S[2],plain:true}]},
+  ...cs.filter(c=>c!==slice).map(c=>({case:c.id,n:c.name,t:c.note||'',m:moves(c),keep:true,ok:'Did you see where they went?',show:[{t:'It’s the lit up ones.',keep:true}]})),
+  {case:turny.id,n:'How it turns',t:paras(S[3],slice?.note),m:moves(turny),keep:true,note:'Press Play and watch. You don’t have to remember any of it, the moves are always under the puzzle.',ok:'That’s all there is to it.'},
+  {case:cs[0].id,tag2:'Check it',n:'Ready?',t:S[5],more:ifNot(S,L,'What if you’re not?'),show:[{t:'Take your time. It’s not going anywhere.',plain:true}]}]
+}
+// turns the lesson's own moves into parts, for everything that isn't 3x3 Beginner
+function stageParts(S){
+ const L=lesson,all=split(L.alg),cut=S[7]?S[7].map(a=>split(a).length):L.phases?.length?L.phases.map((p,i)=>(L.phases[i+1]?.[0]??all.length)-p[0]):[all.length]
+ const how=[].concat(S[4]||L.phases?.map(p=>p[1])||L.tip),c=L.cases?.find(c=>c.id===L.shape),ask=L.cases?.length>1
+ let a=0
+ const steps=cut.map((n,i)=>{const m=all.slice(a,a+n).join(' ');a+=n;return {n:!i?'Here’s how':i===cut.length-1?'Last bit':'Next',t:how[i]||how.at(-1),m,keep:true,ok:i<cut.length-1?'That’s this bit done.':L.done||'That’s it done.'}})
+ return [goalPart(S),{tag2:'What you’ve got now',n:ask?'Which one’s yours?':'What does yours look like?',t:S[3],pick:true,note:c?.note||'',show:[{t:ask?'We’ll do this one: <b>'+c.name+'</b>.':'We’re starting with this.',keep:true}]},...steps,checkPart(S)]
+}
+function partsNow(){
+ if(!method)return null
+ const k=[pid,routeNo,step].join(':')
+ if(introPage(k))return introList(k)
+ const S=stageFor();if(!S)return null
+ if(lesson.yellowGuide)return yellowParts(S)
+ if(pid!==3||+routeNo)return stageParts(S)
+ const f=steps3[step],mid=typeof f==='function'?f():f[lesson.shape](),c=lesson.cases.find(c=>c.id===lesson.shape)
+ return [goalPart(S,goals3[step]),{tag2:'What you’ve got now',n:'Which one’s yours?',t:S[3],pick:true,show:[{t:'We’ll do this one: <b>'+c.name+'</b>.',keep:true,cam:pickCam[step+c.id]}]},...mid,checkPart(S,checks3[step])]
+}
+const parting=()=>!!partList&&!data.whole&&!liveOn()
+const part=()=>partList[partNo]
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
+// "Before you start" has a different example for each part, the rest have a set of parts for each example
+function partCase(k,shape){
+ if(!keepPart)partNo=0
+ if(data.whole||!introPage(k))return shape
+ const list=introList(k)
+ // tapped one of the pictures? go to its part
+ if(!keepPart&&shape!=='line')partNo=Math.max(0,list.findIndex(q=>q.case===shape&&q.m))
+ return list[Math.min(partNo,list.length-1)].case
+}
+function loadParts(){
+ partList=partsNow()
+ if(partList){partNo=Math.min(partNo,partList.length-1);for(const q of partList)if(!q.show?.length)delete q.show}
+}
+// which stickers does this mean? the ways to write it are at the top of steps3.js
+function pick(s,sel){
+ if(!sel)return []
+ const pieces=new Map(),R=x=>x>.4?1:x<-.4?-1:0
+ s.forEach((b,i)=>{const k=b.p.map(R).join();pieces.has(k)?pieces.get(k).push(i):pieces.set(k,[i])})
+ const out=new Set(),dir={U:[0,1,0],D:[0,-1,0],F:[0,0,1],B:[0,0,-1],R:[1,0,0],L:[-1,0,0]}
+ for(const one of sel.split('|')){
+  const [what,only]=one.split('/')
+  for(const [k,ix] of pieces){
+   const at=k.split(',').map(Number),cs=ix.map(i=>s[i].c)
+   let ok
+   if(what[0]==='=')ok=cs.length===what.length-1&&cs.every(c=>what.includes(c))
+   else if(what[0]==='@'){const to=[...what.slice(1)].reduce((a,c)=>a.map((v,i)=>v+dir[c][i]),[0,0,0]);ok=at.every((v,i)=>v===to[i])}
+   else{
+    const [kind,...mods]=what.split(' ')
+    ok=cs.length==={center:1,edge:2,corner:3}[kind]&&mods.every(m=>m==='top'?at[1]>0:m==='bot'?at[1]<0:m==='mid'?!at[1]:m[0]==='!'?!cs.includes(m[1]):cs.includes(m[1]))
+   }
+   if(!ok)continue
+   for(const i of ix){
+    const b=s[i]
+    if(!only||(only==='front'?b.n[2]>.9:only==='up'?b.n[1]>.9:only==='up:U'?b.n[1]>.9&&b.c==='U':only==='!up:U'?b.n[1]<.9&&b.c==='U':b.c===only))out.add(i)
+   }
+  }
+ }
+ return [...out]
+}
+// the same idea for any puzzle, for the finished pictures. 'home' = it's solved, 'edge +U' = edges with that color, 'up:U' = that color facing up
+function pickAny(f,sel){
+ const cube=Number.isInteger(pid),groups=new Map(),ax=geos[pid]?.a||axes,out=new Set()
+ f.forEach((b,i)=>{if(b.c==='_')return;const k=cube?b.p.map(x=>Math.round(Math.max(1-pid,Math.min(pid-1,x*pid)))).join():b.t+':'+b.k;groups.has(k)?groups.get(k).push(i):groups.set(k,[i])})
+ for(const one of sel.split('|')){
+  if(one==='up:U'){f.forEach((b,i)=>{if(b.c==='U'&&b.n[1]>.9)out.add(i)});continue}
+  const w=one.split(' '),kind=w.find(x=>['center','edge','corner'].includes(x)),need=w.filter(x=>x[0]==='+').map(x=>x.slice(1)),home=w.includes('home')
+  for(const ix of groups.values()){
+   if(one==='tip'){if(/^CORNERS/.test(f[ix[0]].t))ix.forEach(i=>out.add(i));continue}
+   if(kind&&kind!==['','center','edge'][ix.length]&&!(kind==='corner'&&ix.length>2))continue
+   if(!need.every(c=>ix.some(i=>f[i].c===c)))continue
+   if(home&&!ix.every(i=>ax[f[i].c]&&dot(f[i].n,ax[f[i].c])>.99))continue
+   ix.forEach(i=>out.add(i))
+  }
+ }
+ return out
+}
+function lightGoal(f,sel){
+ const on=pickAny(f,sel),all=!on.size||f.every((b,i)=>b.c==='_'||on.has(i))
+ return f.map((b,i)=>({...b,match:all?'plain':on.has(i)?'glow':'muted',label:undefined}))
+}
+// light those up in every frame from a to b. it goes by where things are at the start of the part
+function lightPart(list,from,o){
+ const glow=new Set(pick(from,o.lit)),soft=new Set(pick(from,o.soft)),tags={}
+ for(const [sel,words] of o.tag||[]){const i=pick(from,sel);if(i.length)tags[i.reduce((a,x)=>facing(from[x].n,o.cam||[yaw,pitch])>facing(from[a].n,o.cam||[yaw,pitch])+.01?x:a)]=words}
+ const any=glow.size||soft.size
+ return list.map(f=>f.map((b,i)=>({...b,match:!any?'plain':glow.has(i)?'glow':soft.has(i)?'anchor':'muted',label:tags[i]})))
+}
+const viewNow=()=>homeView
+function camTo(to,quick){
+ const id=++camId
+ if(quick||calm()){[yaw,pitch]=to;paint();return}
+ const from=[yaw,pitch],t0=performance.now(),far=Math.hypot(to[0]-from[0],to[1]-from[1]);if(far<.01)return paint()
+ const ms=Math.min(1100,420+far*330)
+ requestAnimationFrame(function go(t){
+  if(id!==camId||pointer)return
+  const q=Math.min(1,(t-t0)/ms),f=q*q*(3-2*q);yaw=from[0]+(to[0]-from[0])*f;pitch=from[1]+(to[1]-from[1])*f;paint()
+  if(q<1)requestAnimationFrame(go)
+ })
+}
+function stopScenes(){clearTimeout(sceneT);sceneOn=false}
+function drawScene(quick){
+ const P=part(),S=P.show?.[scene];if(!S){sceneFrame=null;return}
+ // no camera of its own? it stays where the last one was
+ const cam=P.show.slice(0,scene+1).filter(x=>x.cam).at(-1)?.cam||P.cam||viewNow(),st=S.state!==undefined?start(3,'',S.state):S.at?frames.at(S.at):frames[partSpan[0]]
+ sceneFrame=S.keep?st:S.plain?st.map(b=>({...b,match:'plain',label:undefined})):S.lit2?lightGoal(st,S.lit2):lightPart([st],st,{...S,cam})[0];camTo(cam,quick);partWords()
+}
+// looks at each thing in turn, and gives you time to read it
+function playScenes(from=0){
+ scene=from;sceneOn=true;drawScene();transport()
+ const say=part().show[scene].t
+ if(data.voice&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(say.replace(/<[^>]*>/g,''));u.lang='en-GB';speechSynthesis.speak(u)}
+ clearTimeout(sceneT);sceneT=setTimeout(()=>{if(!sceneOn)return;if(scene<part().show.length-1)playScenes(scene+1);else{sceneOn=false;transport();partWords()}},(1500+say.length*48)/Math.max(.5,Math.min(1.5,data.speed)))
+}
+// called every time a page opens, and when the words get drawn again
+function partPage(keep){
+ loadParts()
+ const on=parting(),el=$('instruct');stopScenes()
+ document.body.classList.toggle('parts',on);document.body.classList.toggle('picking',on&&!!part().pick);document.body.classList.toggle('part1',on&&!partNo)
+ el.querySelectorAll('.partBox,.oneBit').forEach(e=>e.remove())
+ if(!on){
+  sceneFrame=null
+  if(partList&&!liveOn())el.querySelector('.line').insertAdjacentHTML('afterend','<button class="oneBit" data-act="onebit">'+ic('ListOrdered',16)+'Show me one bit at a time</button>')
+  return
+ }
+ const P=part(),len=q=>split(q.m||'').length,same=introPage(keyNow)?[]:partList.slice(0,partNo)
+ const a=same.reduce((n,q)=>n+len(q),0),b=a+len(P);partSpan=[a,b]
+ lesson.stops=P.round?Array.from({length:(b-a)/4},(_,i)=>a+4*i).filter(i=>i>a):[];lesson.phases=null
+ $('moves').querySelectorAll('.roundStart').forEach(e=>e.classList.remove('roundStart'))
+ const trig=P.m&&triggersIn(P.m)
+ el.querySelector('.line').insertAdjacentHTML('afterend','<div class="partBox"><div class="pbar" aria-hidden="true">'+partList.map((_,k)=>'<i class="'+(k<=partNo?'on':'')+'"></i>').join('')+'</div><div class="pcard" aria-live="polite"><small>Part '+(partNo+1)+' of '+partList.length+(P.tag2?' · '+P.tag2:'')+'</small><h2>'+P.n+'</h2><p>'+P.t+'</p>'+(P.note?'<p class="pnote">'+P.note+'</p>':'')+(trig||'')+(P.more||'')+'</div><ol class="plist">'+partList.map((q,k)=>'<li><button data-act="part:'+k+'" class="'+(k===partNo?'on':k<partNo?'was':'')+'"'+(k===partNo?' aria-current="step"':'')+'><b>'+(k<partNo?ic('Check',13):k+1)+'</b>'+q.n+'</button></li>').join('')+'</ol><button class="oneBit" data-act="onebit">Read it all at once</button></div>')
+ const go=el.querySelector('.actions .primary'),prev=el.querySelector('.actions .goBack,.actions [data-act=prev]'),row=el.querySelector('.actions')
+ if(partNo<partList.length-1){go.dataset.act='part:'+(partNo+1);go.innerHTML='Next part '+ic('ChevronRight',16);go.title='Next part';go.setAttribute('aria-label','Next part')}
+ if(partNo){if(prev){prev.dataset.act='part:'+(partNo-1);prev.classList.add('goBack')}else row.insertAdjacentHTML('afterbegin',btn('part:'+(partNo-1),'ChevronLeft','','flat goBack','Previous part'))}
+ if(lettersOn){sceneFrame=null;return}
+ if(P.m&&!P.keep)lightPart(frames.slice(a,b+1),frames[a],P).forEach((f,i)=>frames[a+i]=f)
+ mask=data.light!==false
+ if(keep){partWords();paint();return}
+ index=a;scene=0;sceneFrame=null
+ const home=P.cam||viewNow()
+ if(P.show){drawScene(true);if(!calm())playScenes(0)}else camTo(home,!partNo)
+ update();paint()
+}
+function goPart(k){
+ const P=partList[k];pause();partNo=k;scene=0;sceneFrame=null
+ if(P.case&&P.case!==lesson.shape){keepPart=true;choose(keyNow,false,P.case);keepPart=false}else info()
+ partPage()
+ // on a phone the words are above the cube, so make sure you can see the start of them
+ const top=$('instruct').querySelector('.partBox').getBoundingClientRect().top
+ if(innerWidth<=800&&(top<0||top>innerHeight*.5))$('instruct').querySelector('.pbar').scrollIntoView({block:'start',behavior:calm()?'instant':'smooth'})
+}
+// the words under the cube, and only the moves you need for this part
+function partWords(){
+ if(!parting()||lettersOn)return
+ const P=part(),[a,b]=partSpan,S=P.show,looking=S&&index===a&&!playing&&!busy,n=b-a,at=index-a
+ // the same four moves over and over: only show the go you're on
+ let g=P.round?Math.floor(at/4):0;if(P.round&&at&&at%4===0&&!playing&&!busy)g--
+ const from=P.round?a+4*g:a,to=P.round?from+4:b
+ ;[...$('moves').children].forEach((e,i)=>{e.hidden=i<from||i>=to;e.classList.remove('roundStart')});$('moves').className='';$('moves').hidden=!n
+ $('counter').textContent=P.round&&n>4?'Go '+(g+1)+' of '+n/4:'Part '+(partNo+1)+' / '+partList.length
+ $('phase').textContent=''
+ const cap=$('caption')
+ if(looking)cap.innerHTML='<span>'+S[scene].t+(S.length>1?'<i class="dots">'+S.map((_,i)=>'<u class="'+(i===scene?'on':'')+'"></u>').join('')+'</i>':'')+'</span>'
+ else if(n&&index===b&&!playing&&!busy)cap.innerHTML=ic('Check',16)+'<span>'+(P.ok||"That's this bit done.")+'</span>'
+ else if(P.round&&at&&at%4===0&&!playing&&!busy)cap.innerHTML=ic('Play',14)+'<span>'+P.again+'</span>'
+}
+// Play: look first, then the moves. returns true if it's dealt with it
+function partPlay(){
+ const [a,b]=partSpan,S=part().show
+ if(sceneOn){stopScenes();transport();partWords();return true}
+ if(a===b){if(S)playScenes(scene<S.length-1?scene+1:0);return true}
+ if(index===a&&S&&scene<S.length-1){playScenes(scene+1);return true}
+ if(index>=b||index<a){index=a;scene=S?S.length-1:0}
+ partCam();return false
+}
+function partCam(){sceneFrame=null;const P=part();camTo(P.cam||P.show?.filter(x=>x.cam).at(-1)?.cam||viewNow())}
+// the step buttons either side of Play
+function partStep(back){
+ const [a,b]=partSpan,S=part().show
+ stopScenes()
+ if(back){
+  if(index>a){if(index===a+1&&S)scene=S.length-1;return false}
+  if(S&&scene>0){scene--;drawScene();transport()}
+  return true
+ }
+ if(S&&index===a&&scene<S.length-1){scene++;drawScene();transport();return true}
+ if(index>=b){note(partNo<partList.length-1?'That’s this part. Tap Next part when you’re ready.':'That’s the end of this step.');return true}
+ if(index===a)partCam()
+ return false
+}
+function partReset(){stopScenes();index=partSpan[0];scene=0;update();if(part().show)drawScene();else{sceneFrame=null;paint()}transport()}

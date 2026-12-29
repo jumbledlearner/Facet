@@ -23,16 +23,16 @@ function lettersPage(){
  $('player').classList.toggle('letters',lettersOn)
  $('letters')?.remove()
  if(!lettersOn)return
- frames=[bright(start(pid,'',''))];index=0;moves=[];$('counter').textContent=''
+ frames=[bright(start(pid,'',lesson.end))];index=0;moves=[];$('counter').textContent=''
  const box=document.createElement('div');box.id='letters'
- box.innerHTML='<div class="letterSay" aria-live="polite"><p>Tap one to see it turn.</p></div><div class="letterGrid">'+Object.keys(letterSides).flatMap(k=>[k,k+"'",k+'2']).map(m=>'<button data-letter="'+m+'" aria-label="'+letterWords(m).title+'">'+pretty(m)+'</button>').join('')+'</div><button class="letterBack" data-letter="solved">Put it back to solved</button>'
+ box.innerHTML='<div class="letterSay" aria-live="polite"><p>Tap one to see it turn.</p></div><div class="letterGrid">'+Object.keys(letterSides).flatMap(k=>[k,k+"'",k+'2']).map(m=>'<button data-letter="'+m+'" aria-label="'+letterWords(m).title+'">'+pretty(m)+'</button>').join('')+'</div><button class="letterBack" data-letter="solved">Put it back how it was</button>'
  $('moves').before(box);paint()
 }
 async function tapLetter(m){
  pause()
  const id=epoch
  for(const b of document.querySelectorAll('[data-letter]'))b.classList.toggle('on',b.dataset.letter===m)
- if(m==='solved'){frames=[bright(start(pid,'',''))];$('letters').querySelector('.letterSay').innerHTML='<p>Tap one to see it turn.</p>';paint();return}
+ if(m==='solved'){frames=[bright(start(pid,'',lesson.end))];$('letters').querySelector('.letterSay').innerHTML='<p>Tap one to see it turn.</p>';paint();return}
  const w=letterWords(m);$('letters').querySelector('.letterSay').innerHTML='<h3><b>'+pretty(m)+'</b> '+w.title+'</h3><p>'+w.turn+' '+w.goes+'</p>'
  // everything on that side glows and the rest goes dim, then it turns
  const from=frames[0],after=move(pid,from,m),going=after.map((b,i)=>b.p.some((v,k)=>Math.abs(v-from[i].p[k])>.001)||(b.t==='center'&&b.c===from[i].c&&Math.max(...b.v.flat().map((v,k)=>Math.abs(v-from[i].v.flat()[k])))>.001))

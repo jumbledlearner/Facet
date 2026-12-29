@@ -1223,6 +1223,22 @@
         align-items: center;
       }
 
+      .know {
+        grid-column: 1/-1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 10px;
+        font-size: 13px;
+        color: var(--dim);
+      }
+      .know select {
+        min-height: 36px;
+        font-size: 14px;
+        max-width: 100%;
+      }
+
       .pbar {
         display: inline-block;
         width: 60px;
@@ -8372,11 +8388,94 @@
         function caseState(ck) {
           const c = data.cs && data.cs[ck];
           if (!c) return "new";
+          // set it yourself? that counts from then on, until what you actually do says otherwise
+          const mine = c.set || { t: 0 },
+            since = (c.h || []).filter((x) => x[0] > mine.t);
+          if (["know", "solid"].includes(mine.lv) && !since.some((x) => x[1] < 0.4)) return "known"; // under 0.4 = went blank, a fumble doesn't count
           const days = new Set(
-            (c.h || []).filter((x) => x[1] >= SRS.minQ).map((x) => new Date(x[0]).toDateString()),
+            since.filter((x) => x[1] >= SRS.minQ).map((x) => new Date(x[0]).toDateString()),
           );
           if (days.size >= KNOWN_DAYS) return "known";
-          return (c.a || []).length >= 3 ? "learning" : "new";
+          return mine.lv || (c.a || []).length >= 3 ? "learning" : "new";
+        }
+        // ===== how well you know it, set by you =====
+        // it's only a starting point. Train, your solves and doing algs on their own all carry on changing it from there
+        // days = how long you'd remember it for (the stability in the memory model further down). 10 days shows as 78%, 30 as 100%
+        const KNOW = [
+          ["learn", "Learn it again"],
+          ["near", "Nearly there"],
+          ["know", "I know it", 10],
+          ["solid", "Could do it in my sleep", 30],
+        ];
+        function setKnow(ck, lv) {
+          const k = KNOW.find((x) => x[0] === lv);
+          if (!k) return;
+          data.cs ||= {};
+          const c = (data.cs[ck] ||= { a: [] }),
+            now = Date.now(),
+            days = k[2] || 0;
+          c.name ||= caseName(ck) || (data.algs[algKeyFor(ck)] || {}).name;
+          c.stage = days ? "check" : lv === "near" ? "drill" : "learn";
+          c.e = 2.5;
+          c.att ||= 0;
+          c.suc ||= 0;
+          c.s = days;
+          c.lr = c.lp = days ? now : null;
+          c.due = days ? now + days * DAY : now;
+          c.good = c.sv = c.shown = 0;
+          delete c.lb;
+          c.set = { lv, t: now };
+          backupOut();
+        }
+        // where it is now, in the same words
+        function knowNow(ck) {
+          const c = data.cs && data.cs[ck],
+            st = caseStage(c);
+          return st === "check" ? ((c.s || 0) >= 20 ? "solid" : "know") : st === "drill" ? "near" : st === "learn" ? "learn" : "";
+        }
+        const knowHTML = (ck) => {
+          const n = knowNow(ck);
+          return `<label class="know"><span>How well do you know it?</span><select data-know="${esc(ck)}">${n ? "" : '<option value="" selected>Not sure yet</option>'}${KNOW.map(([v, t]) => `<option value="${v}"${v === n ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
+        };
+        // got it right enough times without being shown the moves? then it's memorised, wherever you did it
+        const learnt = (c, src) => {
+          c.stage = "check";
+          c.good = reps();
+          c.sv = 0;
+          srsInit(c);
+          srsUpdate(c, 0.8, "ok", src);
+        };
+        // an OLL or PLL done on its own, not in a solve and not in a drill. FaceT isn't showing you the moves, so it counts
+        // it waits a few seconds first: half a Y perm looks like an OLL until you've done the other half
+        function countAlone(ev, ck, moves, times = 1) {
+          const at = moves.map((m) => m.at).filter(Boolean);
+          setTimeout(() => {
+            if (ev.gone || !ck || at.length < 2) return;
+            ck = caseOfKey(ck);
+            const c = ((data.cs ||= {})[ck] ||= { a: [] }),
+              exe = (at[at.length - 1] - at[0]) / times;
+            let gap = 0,
+              idle = 0;
+            for (let i = 1; i < at.length; i++) {
+              const g = at[i] - at[i - 1];
+              gap = Math.max(gap, g);
+              if (g > 300) idle += g - 300;
+            }
+            const ok = gap <= 2500,
+              now = Date.now();
+            c.name ||= ev.name;
+            c.t = now;
+            c.stage = caseStage(c);
+            c.a.push({ rec: null, exe: Math.max(1, Math.round(exe)), n: Math.round(ev.len / times) || ev.len, gap: Math.round(gap), flow: +Math.max(0, 1 - idle / Math.max(1, exe * times)).toFixed(3), help: false, clean: true });
+            if (c.a.length > 20) c.a.shift();
+            if (!ok) c.sv = 0;
+            else if (c.stage !== "check") {
+              c.sv = (c.sv || 0) + times;
+              if (c.sv >= reps()) learnt(c, "alone");
+            } else if (now - (c.lp || 0) > 3600e3) srsUpdate(c, 0.8, "ok", "alone"); // once an hour at most. 20 in a row is one memory, not 20
+            backupOut();
+            if (document.body.dataset.view === "algs" && !editKey && !$("algList").contains(document.activeElement)) drawAlgs();
+          }, 3500);
         }
         const algKeyFor = (ck) =>
           data.algs[ck]
@@ -8539,7 +8638,8 @@
                 ? 20 + Math.round(40 * Math.min(1, (c.good || 0) / reps()))
                 : stg === "learn"
                   ? 10
-                  : 0;
+                  : 0,
+            alone = stg === "check" ? 0 : Math.round(60 * Math.min(1, (c && c.sv || 0) / reps())); // got it right in a solve or on its own a few times
           const r = a.slice(-5),
             avg = (f, ok = () => true) => {
               const v = r.filter(ok);
@@ -8573,7 +8673,7 @@
                   : "fluency";
           return {
             n: a.length,
-            memo,
+            memo: Math.max(memo, alone),
             mas,
             rcl,
             due: c && c.due,
@@ -8600,14 +8700,14 @@
             `<span class="pbar" aria-hidden="true"><i style="width:${v}%;background:${c}"></i></span>`;
           const st = `${p.n} attempt${p.n === 1 ? "" : "s"}${p.rec != null ? ` · recognition ${(p.rec / 1000).toFixed(2)}s` : ""}${p.tps != null ? ` · ${p.tps.toFixed(1)} TPS` : ""}`;
           if (p.level === "learn")
-            return `<div class="prog"><b>${{ new: "Not started", show: "Show", learn: "Learning", drill: "Drilling", check: "Checking" }[p.stage] || "Learning"} · memorised ${p.memo}%</b>${bar(p.memo, "var(--amb)")}<span class="sub">${st}</span></div>`;
+            return `<div class="prog"><b>${{ new: p.n ? "Learning" : "Not started", show: "Show", learn: "Learning", drill: "Drilling", check: "Checking" }[p.stage] || "Learning"} · memorised ${p.memo}%</b>${bar(p.memo, "var(--amb)")}<span class="sub">${st}</span></div>`;
           const nx =
             p.due == null
               ? ""
               : p.due <= Date.now()
                 ? " · check due now"
                 : ` · next check in ${fmtDur(p.due - Date.now())}`;
-          return `<div class="prog"><b>${p.level === "master" ? "Mastered ✓" : "Memorised ✓"}</b><span>Mastery ${p.mas}%</span>${bar(p.mas, "#a78bfa")}<span>Recall ${p.rcl}%${nx}</span>${bar(p.rcl, "var(--amb)")}<span>Fluency ${p.flu}%</span>${bar(p.flu, "#60a5fa")}<span>Speed ${p.speed}%</span>${bar(p.speed, "var(--grn)")}<span class="sub">${st}</span></div>`;
+          return `<div class="prog"><b>${p.level === "master" ? "Mastered ✓" : "Memorised ✓"}</b><span>Mastery ${p.mas}%</span>${bar(p.mas, "#a78bfa")}<span>Recall ${p.rcl}%${nx}</span>${bar(p.rcl, "var(--amb)")}${p.flu == null ? "" : `<span>Fluency ${p.flu}%</span>${bar(p.flu, "#60a5fa")}`}${p.speed == null ? "" : `<span>Speed ${p.speed}%</span>${bar(p.speed, "var(--grn)")}`}<span class="sub">${st}</span></div>`;
         }
         // after a solve, save how each case went: recognition time, execution time, longest pause, how smooth it was, clean or not
         function recordCases(rows, firstRec) {
@@ -8649,7 +8749,15 @@
             if (c.a.length > 20) c.a.shift();
             // spotting it yourself in a real solve is proper recall (no app telling you the case), so it gets a small bonus.
             // a messy one in a solve doesn't count against you though, could just be lookahead or a lockup
-            if (c.stage === "check" && !modeKey().startsWith("drill-")) {
+            // doing it in real solves counts before it's memorised too, as long as you didn't need the moves
+            if (c.stage !== "check" && !modeKey().startsWith("drill-")) {
+              const at = c.a[c.a.length - 1];
+              if (at.clean && !at.help && at.gap <= 2500 && al != null) {
+                c.stage = caseStage(c);
+                c.sv = (c.sv || 0) + 1;
+                if (c.sv >= reps()) learnt(c, "solve");
+              }
+            } else if (c.stage === "check" && !modeKey().startsWith("drill-")) {
               const at = c.a[c.a.length - 1],
                 Q = srsQuality(c, at, false);
               if (Q.q >= SRS.minQ)
@@ -8716,7 +8824,7 @@
             // brand new cases always show their moves. otherwise it's from memory if you know it, or if you've hit Ready
             memory:
               forceMem ||
-              (m !== "show" && (memStay || m !== "learn")),
+              (m !== "show" && (memStay || m !== "learn" || (c.shown || 0) >= 3)), // three clean ones with the moves up? hide them and see
             peek: false,
           };
           forceMem = false;
@@ -9294,6 +9402,7 @@
                   if (c.n <= 0) delete counts[ev.name];
                 }
                 if (ev.el) ev.el.remove();
+                ev.gone = true;
                 return false;
               }
               return ev.start > spotN - 60;
@@ -9321,6 +9430,7 @@
             });
             drawSpots();
             backupOut();
+            if (e.kind !== "trig") countAlone(spotEv[spotEv.length - 1], e.ck, spotBuf.slice(j));
             if (e.kind !== "trig") {
               spotBuf = [];
               spotSegLL = true;
@@ -9401,6 +9511,7 @@
                 if (k.n <= 0) delete counts[ev.name];
               }
               if (ev.el) ev.el.remove();
+              ev.gone = true;
               return false;
             }
             return true;
@@ -9437,6 +9548,7 @@
             kind: c.stage,
             el: spotFloat(name, c.stage),
           });
+          countAlone(spotEv[spotEv.length - 1], c.key, seg, times);
           drawSpots();
           backupOut();
           if (spamOn()) spamDraw();
@@ -9954,6 +10066,7 @@
             } else {
               c.stage = "learn";
               c.good = 0;
+              c.shown = clean && !mem && !smartAtt.peek ? (c.shown || 0) + 1 : 0;
               smartMsg = mem
                 ? "Not quite. Have another go with the moves shown, then hit Ready again."
                 : "When you can do it without reading the moves, hit Ready (or do R four times) before you start.";
@@ -10009,6 +10122,23 @@
           const f = FACEOF(Engine.app(Engine.ROTS[i], Engine.FACEDIR[m.face]));
           return Object.assign({}, m, { face: f, label: lab(f, m.q) });
         }
+        // everything you can go through on the way to the next move: halfway through an R2, or anywhere in the middle of a slice,
+        // because a slice comes through as two sides turning a bit at a time (M2 = R L' R L')
+        function halfways(from, m, next) {
+          const two = next && next.face === ACROSS[m.face],
+            bits = (q) => (Math.abs(q) === 2 ? [0, 1, -1, 2] : [0, q]),
+            out = [];
+          for (const a of bits(m.q))
+            for (const b of two ? bits(next.q) : [0]) {
+              if (!a && !b) continue;
+              const c = Engine.clone(from);
+              if (a) Engine.apply(c, { face: m.face, q: a });
+              if (b) Engine.apply(c, { face: next.face, q: b });
+              out.push(c);
+            }
+          return out;
+        }
+        const isHalf = (h) => !!h && h.some((x) => Engine.sameState(cube, x));
         function trkProg(st) {
           let b = -1;
           for (const t of trk.tracks)
@@ -10017,6 +10147,8 @@
                 b = j;
                 break;
               }
+          // in the middle of a slice right at the start, which is still on track
+          if (b < 0 && vfix && vfix.raw.length > 1 && trk.tracks.some((t) => t.half[0].some((x) => Engine.sameState(st, x)))) return 0.5;
           return b;
         }
         function vfixMove(m) {
@@ -10024,6 +10156,7 @@
           if (vfix.lock) return { m: vmap(m, vfix.best), changed: false };
           let best = vfix.best,
             bp = -1,
+            fits = 0, // how many ways of holding it match this well
             sts = [];
           for (let i = 0; i < 24; i++) {
             const st = Engine.clone(vfix.S0);
@@ -10033,14 +10166,18 @@
             if (p > bp) {
               bp = p;
               best = i;
-            } else if (p === bp && i === vfix.best) best = i;
+              fits = 1;
+            } else if (p === bp) {
+              fits++;
+              if (i === vfix.best) best = i;
+            }
           }
-          if (bp < 1) best = vfix.best;
+          if (bp < 0.5) best = vfix.best;
           // the gyro already said how you're holding it, so one or two lucky matches aren't enough to change our mind
           if (vfix.gyro && best !== vfix.best && bp < 3) best = vfix.best;
           const changed = best !== vfix.best;
           vfix.best = best;
-          if (bp >= 3) vfix.lock = true; // three moves matching one way of holding it = that's how you're holding it, stop guessing. 3 seemed enough, might need more
+          if (bp >= 3 && fits === 1) vfix.lock = true; // M2 U' looks the same from the front and the back, so don't settle on one until only one fits. three moves matching one way of holding it = that's how you're holding it, stop guessing. 3 seemed enough, might need more
           if (bp >= 2) {
             data.settings = data.settings || {};
             data.settings.vrot = best;
@@ -10081,14 +10218,9 @@
               const st = [Engine.clone(S0)],
                 half = [],
                 c = Engine.clone(S0);
-              for (const m of seq) {
-                if (m.q === 2) {
-                  const a = Engine.clone(c);
-                  Engine.apply(a, { face: m.face, q: 1 });
-                  const b = Engine.clone(c);
-                  Engine.apply(b, { face: m.face, q: -1 });
-                  half.push([a, b]);
-                } else half.push(null);
+              for (let i = 0; i < seq.length; i++) {
+                const m = seq[i];
+                half.push(halfways(c, m, seq[i + 1]));
                 Engine.apply(c, m);
                 st.push(Engine.clone(c));
               }
@@ -10166,12 +10298,11 @@
           } else {
             const t = trk.best,
               h = t.half[trk.k];
-            if (
-              !trk.off.length &&
-              h &&
-              (Engine.sameState(cube, h[0]) || Engine.sameState(cube, h[1]))
-            )
+            // the first turn of a slice can look wrong until the other side follows, so being back on track wipes it
+            if (isHalf(h) || (!trk.k && trk.tracks.some((x) => isHalf(x.half[0])))) {
               trk.half = true;
+              trk.off = [];
+            }
             else {
               const top = trk.off[trk.off.length - 1];
               if (top && top.face === m.face && top.q === -m.q) trk.off.pop();
@@ -10283,14 +10414,9 @@
               const st = [Engine.clone(S0)],
                 half = [],
                 c = Engine.clone(S0);
-              for (const m of seq) {
-                if (m.q === 2) {
-                  const a = Engine.clone(c);
-                  Engine.apply(a, { face: m.face, q: 1 });
-                  const b = Engine.clone(c);
-                  Engine.apply(b, { face: m.face, q: -1 });
-                  half.push([a, b]);
-                } else half.push(null);
+              for (let i = 0; i < seq.length; i++) {
+                const m = seq[i];
+                half.push(halfways(c, m, seq[i + 1]));
                 Engine.apply(c, m);
                 st.push(Engine.clone(c));
               }
@@ -10446,13 +10572,13 @@
             T.plan = null;
           } else {
             const h = T.best.half[T.k];
-            if (
-              !T.off &&
-              h &&
-              (Engine.sameState(cube, h[0]) || Engine.sameState(cube, h[1]))
-            )
+            if (isHalf(h) || (!T.k && T.tracks.some((x) => isHalf(x.half[0])))) {
               T.half = true;
-            else {
+              T.off = 0;
+              T.offm = [];
+              T.offraw = [];
+              T.plan = null;
+            } else {
               // wrong turns go on a stack. turning the same face merges (U then U = U2), doing the opposite takes it back off.
               // plan = the fix shown on screen. it only gets rewritten when you go MORE wrong, so moves you've fixed can stay green
               const st = T.offm || (T.offm = []),
@@ -11004,7 +11130,7 @@
       <div class="sm-stats">${ring(p.memo)}<span>Memorisation<br><span class="sub">Best ${best ? fmt(best) : "–"}</span></span></div>${caseSpark(att.ck)}</div>`;
             const showAlg = !att.memory || att.peek;
             mid = `<div><div class="sm-alg" id="smAlg">${showAlg ? (trk && trk.alg === a.alg ? trackHTML() : algTokens(a.alg, 0)) : `<span class="r" style="font-size:18px">${att.mode === "check" ? "Recall check. Execute the alg from memory." : "From memory this time, no moves shown."}</span>`}</div><div class="sm-undo" id="smUndo" aria-live="polite"></div>
-      <p class="sub" style="margin:4px 0 0">${att.mode === "show" ? "New case, follow the moves to learn it. Already know it? Tap Ready (or do R×4) to try from memory." : att.mode === "learn" && !att.memory ? "Once you think you've got it, hit Ready and try it from memory." : ""}</p>
+      <p class="sub" style="margin:4px 0 0">${att.mode === "show" ? "New case, follow the moves to learn it. Already know it? Tap Ready (or do R×4) to try from memory." : att.mode === "learn" && !att.memory ? "Once you think you've got it, hit Ready and try it from memory." : att.mode === "learn" && !att.peek ? "You've got this a few times in a row now, so have a go without the moves. Stuck? Tap Show the alg." : ""}</p>
       <p class="sub sm-rep">${set("hold") === "on" ? "Staying on this one until you tap Next case." : `<b class="sm-count">${Math.min((drillCur ? drillCur.done : 0) + 1, reps())}/${reps()}</b>`}</p>
       <div class="sm-btns"><button class="btn sm" data-sm="skip">Next case<span class="k">L×4</span></button><button class="btn sm" data-sm="hold" aria-pressed="${set("hold") === "on"}">${set("hold") === "on" ? "Staying on this case" : "Stay on this case"}</button>${!att.memory ? '<button class="btn sm pri" data-sm="ready">Ready<span class="k">R×4</span></button>' : att.peek ? "" : '<button class="btn sm" data-sm="peek">Show the alg</button>'}${virt ? '<button class="btn sm" data-sm="restart">Restart case<span class="k">D×4</span></button>' : '<button class="btn sm" data-sm="reset">My cube is solved<span class="k">D×4</span></button>'}</div></div>`;
             if (algsOpen && !hide) mid = algMenu(att.ak, att.ck);
@@ -12549,6 +12675,7 @@
           offStack = [];
           halfAt = -1;
           scrStale = false;
+          spamDown();
           // you've just done the cross, an xcross or F2L and the next one's waiting. you might carry on and solve the cube though, see scrambleMove
           carry = !!auto && ["cross", "xcross", "f2l"].includes(mode);
           scrNote = g.note || "";
@@ -12651,8 +12778,10 @@
             if (scrNote) h += `<span class="msg">${esc(scrNote)}</span>`;
           } else if (calSexy()) {
             if (scrNote) h += `<span class="msg">${esc(scrNote)}</span>`; // calibrating, not going wrong
-          } else if (scrStale || (offStack.length && spamOn()))
+          } else if (scrStale || (offStack.length && (spamOn() || (!scrIdx && spamLately(12000)))) || (!scrIdx && spamSay && spamSay.up && spamCard())) {
             h += `<span class="msg">${spamLine()}</span>`;
+            if (spamSay) spamSay.up = true;
+          }
           else if (offStack.length)
             h += `<span class="msg">${offStack.length >= 5 ? "Scrambling your own way? Just tap \"I've scrambled\" when you're done. " : ""}Off track. To undo: <span class="undo">${esc(
               offStack
@@ -12670,16 +12799,26 @@
         }
         // what it says in the scramble box while you're off doing your own thing. starts by telling you what's going on,
         // then it's a new funny line every 15 seconds for as long as you keep spamming
-        let spamSay = null; // {name, line, next}
+        // a line stays put for its whole turn. if a fresh scramble takes it away, you get a different one next time, not the same one again
+        let spamSay = null; // {line, next, seen, up, gone}
+        const spamLately = (ms) => !!spamSay && performance.now() - spamSay.seen < ms;
+        function spamDown() {
+          if (spamSay && spamSay.up) {
+            spamSay.up = false;
+            spamSay.gone = true;
+          }
+        }
         function spamLine() {
-          const s = spamOn(),
+          const on = spamCard(),
             now = performance.now(),
             plain = "You'll get a fresh scramble once you stop turning.";
-          if (!s) return plain;
-          if (!spamSay || spamSay.name !== s.name || now - spamSay.seen > 12000)
-            spamSay = { name: s.name, line: plain, next: nuts ? 0 : now + 6000 }; // no scramble coming in Train, so straight to the good stuff
-          spamSay.seen = now;
-          if (now >= spamSay.next) {
+          if (!spamLately(12000)) {
+            if (!on) return plain;
+            spamSay = { line: plain, next: nuts ? 0 : now + 6000, seen: now }; // no scramble coming in Train, so straight to the good stuff
+          }
+          if (on) spamSay.seen = now;
+          if (now >= spamSay.next || spamSay.gone) {
+            spamSay.gone = false;
             spamSay.line = window.facetLines.spam();
             spamSay.next = now + 15000;
             if (spamSay.line === window.facetLines.NOTHING) nothingPop();
@@ -12788,6 +12927,12 @@
               },
               carry ? 4000 : spamOn() ? 2500 : 700,
             );
+          else if (!offStack.length && spamSay && spamSay.up)
+            // two goes of some algs puts the cube right back where it was. leave the line up until you've actually stopped
+            scrT = setTimeout(() => {
+              spamDown();
+              if (phase === "scrambling" && !prac && !pd) drawScr();
+            }, 2500);
           drawScr();
         }
         let carry = false, // the next scramble's waiting, but you might still be solving the rest of the cube
@@ -14738,18 +14883,23 @@
         }
         const flat = (es) => es.flatMap((e) => e.view || [e.m]);
         const isRotM = (m) => "xyz".includes(m.face);
+        const ACROSS = { U: "D", D: "U", R: "L", L: "R", F: "B", B: "F" };
+        // R L' R L' is one M2, so it's R2 L2 and not four turns. without looking back past the L it counted slice algs way too long,
+        // and Ua, Ub, H and Z done with M never counted as clean
         function merge(ms) {
           const out = [];
           for (const m of ms) {
-            const p = out[out.length - 1];
+            let j = out.length - 1;
+            if (j > 0 && out[j].face === ACROSS[m.face] && out[j - 1].face === m.face) j--;
+            const p = out[j];
             if (p && p.face === m.face) {
               let q = (((p.q + m.q) % 4) + 4) % 4;
               if (q === 0) {
-                out.pop();
+                out.splice(j, 1);
                 continue;
               }
               if (q === 3) q = -1;
-              out[out.length - 1] = { face: p.face, q, label: lab(p.face, q) };
+              out[j] = { face: p.face, q, label: lab(p.face, q) };
             } else out.push({ face: m.face, q: m.q, label: lab(m.face, m.q) });
           }
           return out;
@@ -18348,7 +18498,7 @@
           const a = data.algs[c.key],
             ed = editKey === c.key;
           return `<div class="cc">${pic(c)}<p><b>${esc(c.name)}</b>${a ? `<code>${esc(a.alg)}</code>${a.def ? ' <span class="sub">(standard alg)</span>' : a.spotted ? ' <span class="sub">(spotted in your solves)</span>' : ""}` : '<span class="none">No alg yet</span>'}${a && a.alts && a.alts.length ? `<span class="alts">${a.alts.map((x, i) => `<span class="alt"><code>${esc(x)}</code><button class="btn sm" data-alt="${esc(c.key)}" data-i="${i}">Use this</button></span>`).join("")}</span>` : ""}</p>${ed ? "" : `<span class="btns"><button class="btn sm" data-edit="${esc(c.key)}">${a ? "Edit" : "Add"}</button>${a ? `<button class="btn sm" data-setup="${esc(c.key)}" title="Drill this case">Drill</button>` : ""}${algTab !== "f2l" ? `<button class="btn sm" data-more="${esc(c.key)}" aria-expanded="${moreKey === c.key}">${moreKey === c.key ? "Hide algs" : "More algs"}</button>` : ""}</span>`}${moreKey === c.key && algTab !== "f2l" ? moreHTML(c) : ""}
-  <div class="cc-recog">${recogHTML(c.key, a && a.alg)}</div>${a ? progHTML(c.key) : ""}
+  <div class="cc-recog">${recogHTML(c.key, a && a.alg)}</div>${a ? progHTML(c.key) + knowHTML(c.key) : ""}
   ${ed ? `<div class="ed"><input id="edIn" value="${esc(a ? a.alg : "")}" placeholder="Your alg for this case" spellcheck="false" aria-label="Alg for ${esc(c.name)}"><button class="btn sm pri" data-save="${esc(c.key)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button>${a ? `<button class="btn sm" data-clear="${esc(c.key)}">Remove</button>` : ""}</div>${editErr ? `<div class="err">${esc(editErr)}</div>` : ""}` : ""}</div>`;
         }
         function drawAlgs() {
@@ -18371,7 +18521,7 @@
                     .map(([k, a]) => {
                       const ed = editKey === k;
                       return `<div class="cc">${algPic(a)}<p><b>${esc(SLOTNAME[a.slot] || "")} · ${esc(a.name)}</b><code>${esc(a.alg)}</code>${a.def ? ' <span class="sub">(standard alg)</span>' : ""}</p>${ed ? "" : `<span class="btns"><button class="btn sm" data-edit="${esc(k)}">Edit</button><button class="btn sm" data-setup="${esc(k)}" title="Drill this case">Drill</button></span>`}
-      ${tipLine(tipFor(a.alg, a.slot))}${progHTML(caseOfKey(k))}
+      ${tipLine(tipFor(a.alg, a.slot))}${progHTML(caseOfKey(k))}${knowHTML(caseOfKey(k))}
       ${ed ? `<div class="ed"><input id="edIn" value="${esc(a.alg)}" spellcheck="false" aria-label="Alg"><button class="btn sm pri" data-save="${esc(k)}">Save</button><button class="btn sm" data-cancel="1">Cancel</button><button class="btn sm" data-clear="${esc(k)}">Remove</button></div>${editErr ? `<div class="err">${esc(editErr)}</div>` : ""}` : ""}</div>`;
                     })
                     .join("") +
@@ -18465,6 +18615,13 @@
           drawAlgs();
           backupOut();
         }
+        $("algList").addEventListener("change", (e) => {
+          const ck = e.target.dataset.know;
+          if (!ck || !e.target.value) return;
+          setKnow(ck, e.target.value);
+          drawAlgs();
+          $("algList").querySelector(`[data-know="${CSS.escape(ck)}"]`)?.focus();
+        });
         $("algList").addEventListener("click", (e) => {
           const t = e.target.closest("button");
           if (!t) return;
@@ -19692,7 +19849,7 @@
             spotMove(m);
           } catch (e) {}
           if (trk && smartOn()) trackMove(m);
-          if (nuts) showScr(spamOn() ? `<span class="msg">${spamLine()}</span>` : "");
+          if (nuts) showScr(spamCard() || spamLately(4000) ? `<span class="msg">${spamLine()}</span>` : "");
         }
         let resyncT = null;
         let lastMoveAt = 0;
@@ -21674,6 +21831,25 @@
               }
               // if the browser blocked the window, win is null, so the link just opens as a normal tab instead
             });
+
+            // ---------- Notes mode (FaceTest only): the code for it is only in the test copy, see test/notes.js ----------
+            const notesCard = mk(
+              "section",
+              { class: "card" },
+              `<h3>Notes (FaceTest only)</h3>
+  <label class="sets"><span>Notes mode</span>
+    <select id="notesOn"><option value="off">Off</option><option value="on">On</option></select>
+  </label>
+  <p class="note">Right click anything, or press and hold it, to change its wording or leave a note about it. They stay on this device until you copy them from the Notes button.</p>`,
+            );
+            if (vSetEl) vSetEl.append(notesCard);
+            const notesSel = notesCard.querySelector("#notesOn"),
+              notesJs = mk("script", { src: "notes.js" });
+            const notesShow = () => (notesSel.value = window.facetNotes && window.facetNotes.isOn() ? "on" : "off");
+            notesJs.onload = notesShow;
+            document.addEventListener("facetnotes", notesShow);
+            notesSel.addEventListener("change", () => window.facetNotes && window.facetNotes.set(notesSel.value === "on"));
+            document.head.append(notesJs);
 
             const tb = document.querySelector(".testb");
             (tb || $("dev")).after(b);

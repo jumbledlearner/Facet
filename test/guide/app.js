@@ -22,17 +22,18 @@ function note(t){let el=$('toast');el.textContent=t;el.className='show';clearTim
 function modal(t,html){pause();clearInterval(timer);t0=0;let el=$('modal');el.innerHTML='<div class="dhead"><h2>'+t+'</h2>'+btn('close','X','','','Close')+'</div><div class="content">'+html+'</div>';if(!el.open)el.showModal();el.scrollTop=0}
 const viewDefault=viewFor
 const colorsOf=l=>l.colors?{...palette,...l.colors}:l.white?pale:l.green?greenFront:l.side?{...palette,L:palette.D,R:palette.U,U:palette.L,D:palette.R}:palette,col=()=>colorsOf(lesson)
-function paint(){render($('puzzle'),pid,activeTurn||frames[index],yaw,pitch,col(),false,mask)}
+function paint(){render($('puzzle'),pid,activeTurn||(sceneFrame&&index===partSpan[0]&&sceneFrame)||frames[index],yaw,pitch,col(),false,mask)}
 function sizeCanvas(){
  let c=$('puzzle'),r=c.getBoundingClientRect(),ratio=Math.min(window.devicePixelRatio||1,2.8)
  if(!r.width||!frames)return;c.width=Math.round(r.width*ratio);c.height=Math.round(r.height*ratio);paint()
 }
 function choose(k,reset=true,shape='line',angle=0){
- if(!all[k])k='3:0:0';pause();$('modal').close()
- keyNow=k;try{history.replaceState(null,'','#'+k)}catch{};[pid,routeNo,step]=k.split(':');pid=catalog[pid].id;step=+step;puzzle=catalog[pid];method=puzzle.routes[routeNo];lesson=all[k];if(lesson.yellowGuide)lesson=yellowCase(lesson,shape,angle);else if(lesson.cases)lesson=caseOf(lesson,shape);tab=method?'guide':'cases'
+ if(!all[k])k='3:0:0';pageReady=false;partList=null;sceneFrame=null;camId++;pause();$('modal').close();shape=partCase(k,shape)
+ keyNow=k;try{history.replaceState(null,'','#'+k)}catch{};[pid,routeNo,step]=k.split(':');pid=catalog[pid].id;step=+step;puzzle=catalog[pid];method=puzzle.routes[routeNo];lesson=all[k];if(lesson.yellowGuide)lesson=yellowCase(lesson,shape,reset&&shape==='line'?1:angle);else if(lesson.cases)lesson=caseOf(lesson,shape);tab=method?'guide':'cases'
  if(method){data.last=[pid,+routeNo,step];save()}
  index=0;mask=data.light!==false;hidden=false;[yaw,pitch]=viewDefault(pid)
  if(lesson.yellowGuide){pitch=.98;yaw=-.18}if(lesson.under){pitch=-.45;yaw=-.5}if(lesson.view)[yaw,pitch]=lesson.view;if(lesson.onlyWhite||lesson.finish)pitch=.72; if(lesson.track)yaw=-.24,pitch=.31; if(lesson.linked&&step===0)yaw=.56
+ homeView=[yaw,pitch]
  moves=split(lesson.alg);frames=[start(pid,lesson.alg,lesson.end)];moves.forEach(m=>frames.push(move(pid,frames.at(-1),m)));guideFocus(pid,lesson,frames)
  $('rail').innerHTML=order.map(x=>'<button data-act="p:'+x+'" class="'+(x===pid?'chosen':'')+'"><canvas width="104" height="104" id="icon'+x+'"></canvas>'+catalog[x].name+'</button>').join('')
  for(let x of order)render($('icon'+x),x,model(x),...viewDefault(x),{...pale,U:'#ffda57',F:'#42d7ab',R:'#f57858'},true)
@@ -42,7 +43,7 @@ function choose(k,reset=true,shape='line',angle=0){
  $('title').innerHTML='<button class="method" data-act="methods">'+puzzle.name+' · '+lesson.tag+ic('ChevronDown',19)+'</button><span class="divider"></span><span class="grade">'+ic('Layers',15)+(method?(+routeNo>=3?'Workshop':routeNo==0?'Beginner':lesson.linked?'Worked solve':routeNo==1?'Intermediate':'Advanced'):'Recognition')+'</span>'+btn('steps','ListOrdered','Steps','mobile steps')+'<button class="path push" data-act="path">'+ic('Gauge')+'<span>Speed path</span>'+chev+'</button>'+btn('notation','BookText','Notation','outline desk')
  sidebar();info();workBar()
  $('moves').className=moves.length>12?'long':'';$('moves').innerHTML=moves.map((m,i)=>btn('at:'+i,'',pretty(m),'move','Play move '+(i+1)+' · '+pretty(m))).join('')
- $('seek').max=moves.length;controls();update();lettersPage();livePage();sizeCanvas()
+ $('seek').max=moves.length;controls();update();lettersPage();livePage();pageReady=true;partPage();sizeCanvas()
  if(reset)window.scrollTo({top:$('rail').offsetTop-$('banner').offsetTop>40?$('rail').offsetTop:0,behavior:'instant'}) // past the banner, you only need to see that when you open Guides
 }
 function stepList(){
@@ -59,6 +60,7 @@ const bodyText=b=>[].concat(b).map(p=>p.alg?'<div class="algLine">'+(p.for?'<spa
 function info(){
  let isSaved=data.saved.includes(keyNow),done=data.done[keyNow],len=method?method.lessons.length:sets[routeNo].length
  $('instruct').innerHTML='<div class="line"><div><div class="eyebrow">'+(method?'Step ':'Case ')+String(step+1).padStart(2,'0')+' / '+String(len).padStart(2,'0')+'</div><h1>'+lesson.name+'</h1></div><div class="end">'+btn('star','Bookmark','',isSaved?'on':'',isSaved?'Unsave':'Save')+btn('setup','Copy','','','Setup and solution')+'</div></div>'+bodyText(lesson.body)+'<div class="actions">'+(step>0?btn('prev','ChevronLeft','','flat','Previous step'):'')+btn('tip','Lightbulb','Hint','flat')+btn('setup','Rotate3d','Setup')+btn('notation','BookText','Moves','mobile')+'<div class="end">'+btn('mark',done?'CheckCircle2':'Check',done?'Done':'Mark done',(done?'on ':'')+'desk')+btn('next','',step+1===len?'Finish '+ic('Check',15):(lesson.shape==='letters'?letterStart[Math.floor(Math.random()*letterStart.length)]:'Next')+' '+ic('ChevronRight',16),'primary',step+1===len?'Finish':'Next')+'</div></div><div id="tip" hidden>'+lesson.tip+(lesson.jump?btn('p:3','ChevronRight','3×3 guide','on'):'')+'</div>'+questions()
+ if(pageReady)partPage(true)
 }
 function controls(){
  $('viewTools').innerHTML=btn('mask','Focus','',mask?'on':'',mask?'Show all colors':'Highlight key pieces')+btn('resetView','Rotate3d','','','Reset viewing angle')+btn('full',$('player').classList.contains('full')?'Minimize':'Maximize','','','Expand or restore')
@@ -68,7 +70,7 @@ function controls(){
  transport()
 }
 function transport(){
- $('transport').innerHTML=btn('back','StepBack','','','Previous move')+btn('play',playing?'Pause':'Play','','primary',playing?'Pause':'Play',22)+btn('forward','StepForward','','','Next move')
+ const going=playing||sceneOn;$('transport').innerHTML=btn('back','StepBack','','','Previous move')+btn('play',going?'Pause':'Play','','primary',going?'Pause':'Play',22)+btn('forward','StepForward','','','Next move')
 }
 const axisNames={U:'top',D:'bottom',F:'front',B:'back',R:'right',L:'left',BR:'back right',BL:'back left',FR:'lower front right',FL:'lower front left',Rs:'middle slice like R',M:'middle slice like L',x:'whole puzzle like R',y:'whole puzzle like U',z:'whole puzzle like F'}
 function words(m,brief=false){
@@ -90,23 +92,24 @@ function words(m,brief=false){
 function update(){
  let cur=Math.min(index,moves.length-1),el=$('moves'),b=el.children[cur]
  for(let i=0;i<el.children.length;i++)el.children[i].className='move '+(lesson.stops?.includes(i)?'roundStart ':'')+(i<index?'done':i===cur?'active':'')
- if(b.offsetTop-el.firstChild.offsetTop+40>el.scrollTop+el.clientHeight||b.offsetTop-el.firstChild.offsetTop<el.scrollTop)el.scrollTop=Math.max(0,b.offsetTop-el.firstChild.offsetTop-10)
+ if(b&&b.offsetTop-el.firstChild.offsetTop+40>el.scrollTop+el.clientHeight||b.offsetTop-el.firstChild.offsetTop<el.scrollTop)el.scrollTop=Math.max(0,b.offsetTop-el.firstChild.offsetTop-10)
  $('counter').textContent=index===moves.length?'Complete':'Move '+(cur+1)+' / '+moves.length
  $('caption').innerHTML=index===moves.length?ic('Check',15)+' Sequence complete':'<b>'+pretty(moves[cur])+'</b> · '+words(moves[cur])
  $("phase").textContent=index<moves.length?(lesson.phases?.filter(p=>p[0]<=index).at(-1)?.[1]||''):''
  if(lesson.yellowGuide){
-  let done=index===moves.length,stop=lesson.stops.includes(index)&&!playing&&!busy
+  let done=index===moves.length,stop=lesson.stops?.includes(index)&&!playing&&!busy
   if(done)$('phase').textContent=lesson.done||'Cross complete. The corners can stay as they are.'
  if(stop)$('caption').innerHTML=ic('Play',14)+' Press Play to continue'
  }
  if(lesson.done&&!lesson.yellowGuide){
   if(index===moves.length)$('phase').textContent=lesson.done
-  else if(index&&lesson.stops.includes(index)&&!playing&&!busy)$('caption').innerHTML=ic('Play',14)+' Press Play to continue'
+  else if(index&&lesson.stops?.includes(index)&&!playing&&!busy)$('caption').innerHTML=ic('Play',14)+' Press Play to continue'
  }
  $('seek').value=index;$('seek').style.setProperty('--pct',100*index/moves.length+'%')
+ if(pageReady)partWords()
 }
 function pause(){
- ++epoch;playing=false;busy=false;activeTurn=null;window.speechSynthesis?.cancel();if(frames){paint();transport()}
+ ++epoch;playing=false;busy=false;activeTurn=null;stopScenes();window.speechSynthesis?.cancel();if(frames){paint();transport()}
 }
 function say(m){
  return new Promise(resolve=>{if(!data.voice||!window.speechSynthesis)return resolve()
@@ -115,6 +118,7 @@ function say(m){
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 async function turn(back=false){
  if(busy||lettersOn||liveOn())return
+ if(!playing&&parting()&&partStep(back))return
  let id=epoch
  if(back&&index===0)return
  if(index===moves.length&&!back)index=0
@@ -134,14 +138,16 @@ async function turn(back=false){
  if(playing)await wait(170/data.speed)
  if(id!==epoch)return
  busy=false;update()
- if(index===moves.length&&playing){
- if(!loop){playing=false;transport();return}
+ const end=parting()?partSpan[1]:moves.length
+ if(index===end&&playing){
+ if(!loop){playing=false;transport();update();return}
  await wait(700);if(epoch!==id)return
+ if(parting())index=partSpan[0]
  }
  if(playing&&!loop&&lesson.stops?.includes(index)){playing=false;transport();update();return}
  if(playing)turn()
 }
-function play(){if(lettersOn||liveOn())return;if(playing)return pause();pause();playing=true;transport();turn()}
+function play(){if(lettersOn||liveOn())return;if(playing)return pause();if(parting()&&partPlay())return;pause();playing=true;transport();turn()}
 function seek(n){if(lettersOn||liveOn())return;pause();index=+n;update();paint()}
 $('seek').oninput=e=>seek(e.target.value)
 let canvas=$('puzzle')
@@ -206,12 +212,12 @@ function next(){mark(true);let k=[pid,routeNo,step+1].join(':');if(all[k])return
 document.addEventListener('click',async e=>{
  let b=e.target.closest('[data-act]');if(!b)return;let [a,...rest]=b.dataset.act.split(':'),v=rest.join(':')
  // phones: the banner gets out of the way once you start, and comes back when you're looking through puzzles or methods
- if(['next','prev','case','play','forward','at','go','yellow','tip'].includes(a))document.body.classList.add('busy')
+ if(['next','prev','part','case','play','forward','at','go','yellow','tip'].includes(a))document.body.classList.add('busy')
  if(['p','methods','cases','home','path'].includes(a))document.body.classList.remove('busy')
  switch(a){
- case 'yellow':if(v==='cross')yellowDone();else choose(keyNow,false,v);break
- case 'yrotate':choose(keyNow,false,lesson.shape,(lesson.angle+1)%(lesson.shape==='el'?4:2));break
- case 'case':choose(keyNow,false,v);break
+ case 'yellow':if(v==='cross'){if(parting())goPart(partList.length-1);else yellowDone()}else{keepPart=parting();choose(keyNow,false,v,v==='dot'?0:1);keepPart=false};break
+ case 'yrotate':keepPart=parting();choose(keyNow,false,lesson.shape,(lesson.angle+1)%(lesson.shape==='el'?4:2));keepPart=false;break
+ case 'case':keepPart=parting()&&!introPage(keyNow);choose(keyNow,false,v);keepPart=false;break
  case 'clinic':clinic();break
  case 'match':editor(v==='last');break
  case 'tile':case 'blank':case 'generate':case 'sample':editTile(a,v);break
@@ -231,7 +237,8 @@ document.addEventListener('click',async e=>{
  case 'path':path();break
  case 'notation':notation();break
  case 'mask':data.light=mask=!mask;save();paint();controls();break
- case 'resetView':[yaw,pitch]=lesson.view?[...lesson.view]:lesson.yellowGuide?[-.18,.98]:lesson.under?[-.5,-.45]:lesson.track?[-.24,.31]:lesson.onlyWhite||lesson.finish?[-.6,.72]:viewDefault(pid);paint();break
+ case 'resetView':if(parting()&&!lettersOn){camTo(part().cam||viewNow());break}
+ [yaw,pitch]=lesson.view?[...lesson.view]:lesson.yellowGuide?[-.18,.98]:lesson.under?[-.5,-.45]:lesson.track?[-.24,.31]:lesson.onlyWhite||lesson.finish?[-.6,.72]:viewDefault(pid);paint();break
  case 'full':fullscreen();break
  case 'at':seek(v);turn();break
  case 'speed':modal('Playback speed',[.25,.5,.75,1,1.25,1.5,2,3].map(n=>opt('rate:'+n,n+'×',n===1?'Normal':n<1?'Break down a trigger':'Flow practice',n===data.speed)).join(''));break
@@ -241,7 +248,9 @@ document.addEventListener('click',async e=>{
  case 'play':play();break
  case 'voice':if(!window.speechSynthesis){modal('Voice unavailable','This browser does not provide speech. The move captions still work.');break}
  data.voice=!data.voice;if(!data.voice)speechSynthesis.cancel();else if(!playing)say(moves[index]||moves[0]);save();controls();if($('modal').open)options();break
- case 'reset':seek(0);break
+ case 'reset':if(parting()&&!lettersOn){pause();partReset()}else seek(0);break
+ case 'part':goPart(+v);break
+ case 'onebit':data.whole=!data.whole;save();choose(keyNow,false,lesson.shape||'line',lesson.angle||0);break
  case 'back':pause();turn(true);break
  case 'forward':pause();turn();break
  case 'tip':$('tip').hidden=!$('tip').hidden;if(!$('tip').hidden)$('tip').scrollIntoView({block:'nearest'});break

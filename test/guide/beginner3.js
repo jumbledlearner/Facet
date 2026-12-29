@@ -40,7 +40,7 @@ const beginner3=[
      "Don't worry about memorizing everything. That's what we're here for.",
      "Have a wee play with the buttons under the cube to see how they work."
     ],
-    "setup": "",
+    "setup": "D2 F' L2 B U2 R D' F2 L' B2 U R2 F D L'",
     "parts": [
      [
       "R L U D F B R' U2",
@@ -51,7 +51,7 @@ const beginner3=[
    {
     "id": "centers",
     "name": "Centers",
-    "setup": "",
+    "setup": "D2 F' L2 B U2 R D' F2 L' B2 U R2 F D L'",
     "parts": [
      [
       "R U F R' D L2",
@@ -68,7 +68,7 @@ const beginner3=[
    {
     "id": "edges",
     "name": "Edges",
-    "setup": "",
+    "setup": "D2 F' L2 B U2 R D' F2 L' B2 U R2 F D L'",
     "parts": [
      [
       "R U R' U' F2",
@@ -85,7 +85,7 @@ const beginner3=[
    {
     "id": "corners",
     "name": "Corners",
-    "setup": "",
+    "setup": "D2 F' L2 B U2 R D' F2 L' B2 U R2 F D L'",
     "parts": [
      [
       "R U R' U' F2",
@@ -557,8 +557,12 @@ const beginner3=[
       "Hold the wrong one at the front right and do the right algorithm to swap it for a yellow edge."
      ],
      [
-      "U2",
-      "Now it's on top. Line it up like any other."
+      "y'",
+      "Now it's on top. Turn the whole cube back so green's facing you again."
+     ],
+     [
+      "U",
+      "Line it up like any other."
      ],
      [
       "U R U R' U' y L' U' L U",

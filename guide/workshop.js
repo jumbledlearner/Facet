@@ -84,21 +84,21 @@ function yellowDiagram(pattern){
 }
 function yellowCase(base,shape='line',angle=0){
  const ell=shape==='el',dotCase=shape==='dot'
- const prep=ell?['','U','U2',"U'"][angle]:shape==='line'&&angle?'U':''
+ const prep=ell?['','y','y2',"y'"][angle]:shape==='line'&&angle?'y':''
  const pattern=ell?['BL','FL','FR','BR'][angle]:dotCase?'':angle?'BF':'LR'
  let seq=[],stops=[],phases=[]
  function chunk(a,text){
   if(seq.length)stops.push(seq.length)
   phases.push([seq.length,text]);seq.push(...split(a))
  }
- if(prep)chunk(prep,prep==='U2'?'Turn just the top halfway round':('Turn just the top '+(prep==='U'?'clockwise':'counter clockwise')+' as seen from above'))
+ if(prep)chunk(prep,ell?'Turn the whole cube until the two yellow edges are at 9 and 12':'Turn the whole cube until the line runs from left to right')
  if(dotCase){
   chunk(line,'Dot → L · Start with any side facing you')
-  chunk('U2','L at the front and right · Turn the top halfway round')
+  chunk('y2','Turn the whole cube until the two yellow edges are at 9 and 12')
  }
  if(ell||dotCase)chunk(line,'L with the yellow edges at 9 and 12 o’clock → line')
  chunk(line,'Line held horizontally → yellow cross')
- let body=dotCase?'Only the center is yellow once you ignore the corners. Start on any side. After the first six moves you’ll see an L. Turn the top halfway round to put it at the back and left.':ell?'Two yellow squares sit next to the center on adjacent sides. '+(prep?'Follow the first top turn to put them':'Hold them')+' at the back and left. One round makes a line. Repeat the same six moves to make the cross.':(prep?'Your line runs towards you. Turn just the top a quarter turn so it runs left to right.':'Two yellow edges are opposite each other. Hold the cube so they run left to right.')+' Do the six moves once to make the cross.'
+ let body=dotCase?'Only the center is yellow once you ignore the corners. Start on any side. After the first six moves you’ll see an L. Turn the whole cube round until it’s at the back and left.':ell?'Two yellow squares sit next to the center on adjacent sides. '+(prep?'Turn the whole cube to put them':'Hold them')+' at the back and left. One round makes a line. Repeat the same six moves to make the cross.':(prep?'Your line runs towards you. Turn the whole cube a quarter turn so it runs left to right.':'Two yellow edges are opposite each other. Hold the cube so they run left to right.')+' Do the six moves once to make the cross.'
  return {...base,shape,angle,pattern,stops,phases,body:base.stuck?base.body:body,alg:seq.join(' '),end:sune}
 }
 function yellowPanel(l){
