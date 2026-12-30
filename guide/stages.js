@@ -1,4 +1,4 @@
-// Every page in every guide goes in the same order (Robbie's rule):
+// Every page in every guide goes in the same order:
 //  what are we doing · why · what should it look like when we're finished · what does yours look like now · how do we get there · did it work · what if it didn't
 // This file has the words for that. parts.js turns them into parts, and the moves come from the lesson itself.
 // each one: [what, why, the finished picture, what you've got now, how, did it work, what if it didn't]

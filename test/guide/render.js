@@ -28,6 +28,7 @@ function render(el,id,s,yaw=-.60,pitch=.49,col=palette,mini=false,mark=false){
  function proj(p){let [x,y,z]=tr(p);return [w/2+x*size,h/2+(tilt-y)*size,z]}
  c.clearRect(0,0,w,h)
  let polys=s.filter(b=>tr(b.n)[2]>.00005).map(b=>({v:b.v.map(proj),p:proj(b.p),n:tr(b.n),b})).sort((a,b)=>a.p[2]-b.p[2])
+ if(!mini)el.drawn={polys,s}
  if(!mini){
  let pts=polys.flatMap(z=>z.v).sort(([a],[b])=>a-b)
  let side=ps=>{let a=[];for(let p of ps){while(a.length>1){let t=a.at(-1),u=a.at(-2);if((t[0]-u[0])*(p[1]-u[1])>(t[1]-u[1])*(p[0]-u[0]))break;a.pop()}a.push(p)}return a}
@@ -174,4 +175,13 @@ function guideFocus(id,lesson,frames){
  // matching the cross is all about the sides, so the yellow on top stays dim
  if(lesson.sidesOnly)for(let b of s)if(b.c==='U')b.match='muted'
  carry()
+}
+
+// which sticker is under this point of the screen? gives its number, or -1
+function pickAt(el,x,y){
+ if(!el.drawn)return -1
+ const r=el.getBoundingClientRect(),px=(x-r.left)*el.width/r.width,py=(y-r.top)*el.height/r.height
+ const inside=v=>{let on=false;for(let i=0,j=v.length-1;i<v.length;j=i++)if((v[i][1]>py)!==(v[j][1]>py)&&px<(v[j][0]-v[i][0])*(py-v[i][1])/(v[j][1]-v[i][1])+v[i][0])on=!on;return on}
+ const hit=el.drawn.polys.findLast(z=>inside(z.v))
+ return hit?el.drawn.s.indexOf(hit.b):-1
 }

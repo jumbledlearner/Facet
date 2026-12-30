@@ -531,6 +531,26 @@ const ftoDemos={
   parts:[
    ["R U L",{glow:[11,14,16,20,23,25,38,41,43,65,68,70]}],
   ]},
+ 'meet-follow1':{hold:'yellow',view:[-0.23,0.5],
+  setup:"R U' L BR F' BL D R' U B' L' F BR' D'",
+  parts:[
+   ["U'",{glow:[14]}],
+  ]},
+ 'meet-follow2':{hold:'yellow',view:[-0.23,0.5],
+  setup:"R U' L BR F' BL D R' U B' L' F BR' D' U'",
+  parts:[
+   ["F",{glow:[14]}],
+  ]},
+ 'meet-geom':{hold:'yellow',view:[-0.23,0.5],
+  setup:"",
+  parts:[
+   ["U",{glow:[23,25,38,43,68,70]}],
+  ]},
+ 'meet-quiz':{hold:'yellow',view:[-0.23,0.5],
+  setup:"L' U BR D' F R' BL U' B L D F' BR' U",
+  parts:[
+   ["U",{glow:[]}],
+  ]},
  'meet-center':{hold:'left',view:[1.7,0.08],
   setup:"BR' R' U F' R' U' R' U F' R U' L U BL BL' U' L'",
   parts:[

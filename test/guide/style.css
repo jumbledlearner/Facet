@@ -155,3 +155,13 @@ body[data-place=lochranza]:not(.light){--base:#120e18;--panel:#1d1724;--block:#2
 @media(max-width:800px){.parts.hasBits #coachBar{order:1}.parts.hasBits.picking #coachBar{order:3}.parts.hasBits.picking .bitTabs{display:none}}
 /* there's a lot of empty space round the FTO in its wee pictures, so crop it and show it bigger */
 .hasBits .yoptions canvas,.parts.hasBits .yoptions canvas{width:124px;height:124px;margin:-25px}.hasBits .yoptions button{overflow:hidden;padding:4px 3px 8px}.hasBits .yoptions span{position:relative}
+/* your turn, and the puzzle you can play with in the notation sheet */
+.quizRow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}.quizRow button{min-height:44px}
+.playTop{position:sticky;top:0;z-index:2;background:var(--playBg,#151c24);margin:-4px -4px 8px;padding:4px}
+#playCv{display:block;width:100%;max-width:420px;height:auto;aspect-ratio:9/7;margin:0 auto;touch-action:none;cursor:grab}
+#playSay{min-height:2.9em;margin:2px 0 6px;text-align:center;font-size:15px}#playSay b{color:var(--mint)}
+#playHist{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;min-height:26px;margin-bottom:8px;justify-content:center}#playHist span{flex:none;font-size:13px;padding:2px 7px;border-radius:7px;background:var(--block);font-weight:600}#playHist .was{color:var(--dim);font-weight:400}
+.playBar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.playBar button{min-height:42px;min-width:42px}.playBar button:disabled{opacity:.35}.playBar .on{color:var(--mint)}
+.playGroup .padRow{max-width:none;grid-template-columns:repeat(4,1fr)}
+@media(max-width:800px){#playCv{max-width:290px}.playBar{gap:2px}.playBar button{font-size:0;gap:0;min-width:38px;padding-inline:8px}.playBar [data-act="play:speed"]{font-size:14px}#playSay{min-height:2.7em;font-size:14px}}
+body.light dialog{--playBg:#e6e9ed}

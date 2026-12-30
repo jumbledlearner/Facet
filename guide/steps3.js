@@ -152,7 +152,7 @@ steps3[4]={
 }
 
 // ---------- 6: the yellow cross. it depends on which way round you're holding it, so it's worked out from the lesson ----------
-// these are Robbie's words. both yellow cross pages (Beginner and CFOP) use them
+// these words were written by hand. both yellow cross pages (Beginner and CFOP) use them
 yellowParts=S=>{
  const s=lesson.shape,all=split(lesson.alg),six='</p><p class="six"><b>'+FRUF.replaceAll("'","′")+'</b>',edges={lit:'edge top/up:U|=U',cam:down},moves={m:FRUF,lit:'edge top',soft:'=U',cam:[-.45,.8]}
  const turnL=m=>({n:'Hold the L like this',t:"Keeping yellow on top, turn the <b>entire cube</b> until the two yellow edges are at the 9 o'clock and 12 o'clock positions.",m,...edges,ok:"9 o'clock and 12 o'clock. Lovely."})

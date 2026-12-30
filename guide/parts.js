@@ -201,8 +201,8 @@ function stopScenes(){clearTimeout(sceneT);sceneOn=false}
 function drawScene(quick){
  const P=part(),S=P.show?.[scene];if(!S){sceneFrame=null;return}
  // no camera of its own? it stays where the last one was
- const cam=P.show.slice(0,scene+1).filter(x=>x.cam).at(-1)?.cam||P.cam||viewNow(),st=S.from?demoFrame(S.from,S.at,S.lit):S.state!==undefined?start(3,'',S.state):S.at?frames.at(S.at):frames[partSpan[0]]
- sceneFrame=S.on?st.map((b,i)=>({...b,match:S.on.glow.includes(i)?'glow':'muted',label:undefined})):S.keep||S.from?st:S.plain?st.map(b=>({...b,match:'plain',label:undefined})):S.lit2?lightGoal(st,S.lit2):lightPart([st],st,{...S,cam})[0];camTo(cam,quick);partWords()
+ const cam=P.show.slice(0,scene+1).filter(x=>x.cam).at(-1)?.cam||P.cam||viewNow(),st=S.solved?model(pid):S.from?demoFrame(S.from,S.at,S.lit):S.state!==undefined?start(3,'',S.state):S.at?frames.at(S.at):frames[partSpan[0]]
+ sceneFrame=P.quiz?quizFrame(st):S.on?st.map((b,i)=>({...b,match:S.on.glow?.includes(i)||S.on.lit?.includes(sideOf(b))?'glow':S.on.faces?.includes(sideOf(b))?'anchor':'muted',label:undefined})):S.keep||S.from?st:S.plain?st.map(b=>({...b,match:'plain',label:undefined})):S.lit2?lightGoal(st,S.lit2):lightPart([st],st,{...S,cam})[0];camTo(cam,quick);partWords()
 }
 // looks at each thing in turn, and gives you time to read it
 function playScenes(from=0){
@@ -244,7 +244,7 @@ function partPage(keep){
  update();paint()
 }
 function goPart(k){
- const P=partList[k];pause();partNo=k;scene=0;sceneFrame=null
+ const P=partList[k];if(P.quiz)quizStart();pause();partNo=k;scene=0;sceneFrame=null
  if(P.case&&P.case!==lesson.shape){keepPart=true;choose(keyNow,false,P.case);keepPart=false}else info()
  partPage()
  // on a phone the words are above the cube, so make sure you can see the start of them
@@ -291,3 +291,48 @@ function partStep(back){
  return false
 }
 function partReset(){stopScenes();index=partSpan[0];scene=0;update();if(part().show)drawScene();else{sceneFrame=null;paint()}transport()}
+
+// ---------------------------------------------------------------- your turn: tap the puzzle to answer (FTO, two groups)
+// which side of the puzzle a sticker is on right now
+const sideOf=b=>Object.keys(geos[pid].a).find(f=>f.length<3&&dot(b.n,geos[pid].a[f])>.99)
+const quizGroup={U:1,F:1,BL:1,BR:1,L:2,R:2,D:2,BB:2},quizAcross={U:'D',D:'U',F:'BB',BB:'F',L:'BR',BR:'L',R:'BL',BL:'R'}
+let quiz=null
+function quizStart(){quiz={step:0,first:-1,side:'',found:[],note:'',hint:false}}
+const quizWhite=b=>b.c==='D'&&b.t==='CENTERS'
+function quizSay(){
+ if(!quiz)quizStart()
+ const ask=['Find a white center triangle and <b>tap it</b>.','Now tap <b>another side</b> where a white center triangle could be hiding.','Now find all three white center triangles. <b>'+quiz.found.length+' of 3</b>.','That’s all three, and you only had four sides to search.'][quiz.step]
+ return (quiz.note?quiz.note+' ':'')+ask
+}
+function quizFrame(st){
+ if(!quiz)quizStart()
+ const mine=quizGroup[quiz.side]
+ return st.map((b,i)=>({...b,label:undefined,match:quiz.found.includes(i)||i===quiz.first?'glow':quiz.hint&&quizGroup[sideOf(b)]!==(mine||2)?'muted':quiz.step===1&&sideOf(b)===quiz.side?'anchor':quiz.step===1?'muted':'plain'}))
+}
+function quizDraw(){sceneFrame=quizFrame(frames[partSpan[0]]);paint();partWords()}
+function quizTap(i){
+ if(!parting()||!part().quiz||i<0||index!==partSpan[0]||playing||busy)return
+ stopScenes()
+ const b=frames[partSpan[0]][i],side=sideOf(b)
+ if(quiz.step===0){
+  if(quizWhite(b)){quiz.first=i;quiz.side=side;quiz.step=1;quiz.hint=false;quiz.note='That’s one. The side it’s on is in the group.'}
+  else quiz.note=b.c!=='D'?'That one isn’t white. Have another look.':b.t==='EDGES'?'That’s white, but it’s an edge. It has a second color round the fold. We want a white piece with only one color.':'That’s white, but it’s a corner. We want a wee triangle with only one color.'
+ }else if(quiz.step===1){
+  if(side===quiz.side)quiz.note='That’s the same side. Pick a different one.'
+  else if(quizGroup[side]===quizGroup[quiz.side]){quiz.step=2;quiz.found=[quiz.first];quiz.hint=false;quiz.note='Exactly. Those two sides belong to the same group.'}
+  else quiz.note=side===quizAcross[quiz.side]?'That one’s straight across from it, so they don’t touch at all. We’re looking for one that touches it at a corner.':'Have another look. Those two sides share an edge. We’re looking for one that only touches it at a corner.'
+ }else if(quiz.step===2){
+  if(quizWhite(b)){if(!quiz.found.includes(i))quiz.found.push(i);quiz.note=quiz.found.length===3?'':'Got it.';if(quiz.found.length===3){quiz.step=3;quiz.hint=true}}
+  else quiz.note=b.c==='D'?'That’s white, but it has more than one color. We want the triangles.':'Not that one.'
+ }
+ quizDraw()
+}
+function quizHelp(what){
+ if(!part()?.quiz)return
+ stopScenes()
+ const st=frames[partSpan[0]]
+ if(what==='again')quizStart()
+ if(what==='hint'){quiz.hint=true;quiz.note=['It’s on one of the four sides that are still lit.','Look at the three corners of the lit side. Straight across each corner there’s another side.','They can only be on the four sides that are still lit. Drag to look round the back.',''][quiz.step]}
+ if(what==='show'){const all=st.map((b,i)=>quizWhite(b)?i:-1).filter(i=>i>=0);quiz.first=all[0];quiz.side=sideOf(st[all[0]]);quiz.found=all;quiz.step=3;quiz.hint=true;quiz.note='Here they are.'}
+ quizDraw()
+}

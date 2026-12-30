@@ -153,9 +153,11 @@ function play(){if(lettersOn||liveOn())return;if(playing)return pause();if(parti
 function seek(n){if(lettersOn||liveOn())return;pause();index=+n;update();paint()}
 $('seek').oninput=e=>seek(e.target.value)
 let canvas=$('puzzle')
-canvas.onpointerdown=e=>{pointer=[e.clientX,e.clientY,yaw,pitch];canvas.setPointerCapture(e.pointerId)}
+canvas.onpointerdown=e=>{tapAt=[e.clientX,e.clientY];pointer=[e.clientX,e.clientY,yaw,pitch];canvas.setPointerCapture(e.pointerId)}
 canvas.onpointermove=e=>{if(!pointer)return;yaw=pointer[2]+(e.clientX-pointer[0])*.013;pitch=Math.min(1.56,Math.max(-1.56,pointer[3]+(e.clientY-pointer[1])*.013));paint()}
-canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>pointer=null
+canvas.onpointerup=e=>{pointer=null;if(tapAt&&Math.hypot(e.clientX-tapAt[0],e.clientY-tapAt[1])<7)quizTap(pickAt(canvas,e.clientX,e.clientY));tapAt=null}
+canvas.onpointercancel=canvas.onlostpointercapture=()=>pointer=null
+let tapAt=null
 function methods(){modal(puzzle.name+' methods',puzzle.routes.map((r,i)=>opt('go:'+pid+':'+i+':0',r.name,r.desc+' · '+total(r)+' of '+r.lessons.length+' done',i==routeNo)).join('')+opt('path','Speed path','Find a method for your current average',false,ic('Gauge')))}
 const clock=t=>t>=60?Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):t+'s'
 function path(){
@@ -166,6 +168,7 @@ function path(){
  $('avg').onsubmit=e=>{e.preventDefault();let s=e.target.querySelector('input').value.trim().replace(',','.'),parts=s.split(':').map(Number),t=parts.length===2?60*parts[0]+parts[1]:parts[0];if(!/^(?:\d+:[0-5])?\d+(?:\.\d+)?$/.test(s)||!isFinite(t)||t<=0||parts.length===2&&parts[1]>=60){$('avgError').textContent='Use seconds or minutes and two digits for seconds.';return}data.times[pid]=t;save();path();$('modal').querySelector('.option.on')?.scrollIntoView({block:'center'})}
 }
 function notation(){
+ if(playSets[pid])return playOpen()
  let map=({pmx:{R:'The right part, a quarter turn',L:'The left part, a quarter turn',B:'The back part, a quarter turn',R2:'A half turn. It always stays a pyramid'},sq:{'(a,b)':'Top then bottom, measured in 30° clicks. Count positive clockwise as you look directly at each surface. A minus means counter clockwise.','/':'Turn the right half 180°. Never force a blocked slice.'},skewb:{R:'Lower back right corner',B:'Lower back left corner',L:'Lower front left corner',D:'Lower front right corner',Turn:'Pivot the whole half 120° around the indicated corner.'},pyraminx:{'U R L B':'Top, right, left and rear points. Turn the two layers together by 120°.','u r l b':'Move the small tip alone.'},fto:{'U D F B':'Top, bottom, front and back triangular faces. Each turn is 120°.','L R':'Left and right faces beside the front triangle.','BL BR':'Back left and back right.','Rw':'R and the slice next to it, both together. The w means wide.','Rs':'Only the slice next to R. It goes the same way R does.','y':'Turn the whole puzzle to the left. No sides move.','z':'Tip the whole puzzle over to the right, round the corner pointing at you.'},megaminx:{'U F R L':'Top, front, right and left pentagons. Each click is 72°.','BL BR':'Back left and back right around U.',FR:'Lower face sharing an edge with F and R.','U2′':'Two clicks counter clockwise. This differs from U2.'}})[pid]||{'U D':'Top and bottom faces','R L':'Right and left faces','F B':'Front and back faces','R2':'Half turn. Either direction works.','Rw':'Right two layers together. The w means wide.','3Rw':'Three layers starting on the right.','2R':'Second slice from the right on its own.','M':'Middle slice in the direction of L.',x:'Rotate the whole cube like R. A prime reverses the rotation.'}
  modal('Reading the moves','<p>Look straight at the face or point you’re turning. A plain letter goes clockwise. A prime mark (′) reverses it.</p><div class="pairs">'+Object.entries(map).map(([m,t])=>'<b>'+m+'</b><span>'+t+'</span>').join('')+'</div><p>Drag to look around. The letters always refer to the starting grip. Reset the view before following along.</p>'+opt('setup','Set up this example','Create the pictured start from a solved puzzle.')+opt('options','Narration & controls','Spoken directions or short notation.'))
 }
@@ -223,6 +226,8 @@ document.addEventListener('click',async e=>{
  case 'fs':findShape(v);break
  case 'bit':goBit(v);break
  case 'pad':padTurn(v);break
+ case 'play':playDo(v);break
+ case 'quiz':quizHelp(v);break
  case 'clinic':clinic();break
  case 'match':editor(v==='last');break
  case 'tile':case 'blank':case 'generate':case 'sample':editTile(a,v);break
