@@ -5,7 +5,7 @@ let partNo=0,scene=0,sceneFrame=null,sceneT=0,camId=0,partList=null,partSpan=[0,
 // every page goes: where we're heading, what you've got now, the moves, did it work. the words are in stages.js, and 3x3 Beginner has its own middle bit in steps3.js
 let homeView=[-.6,.49]
 const introPage=k=>{const l=all[k];return !!l?.cases&&/^(Meet|Before you start)/.test(l.key)}
-const introList=k=>k==='3:0:0'?steps3[0]():meetParts(all[k])
+const introList=k=>k==='3:0:0'?steps3[0]():all[k].pages||meetParts(all[k])
 const paras=(...a)=>a.filter(Boolean).join('</p><p>')
 const ifNot=(S,L,title)=>{const t=S[6]?'<p>'+S[6]+'</p>':(L.stuck||[]).map(([q,a])=>'<p><b>'+q+'</b> '+a+'</p>').join('');return t&&'<div class="pno"><h3>'+title+'</h3>'+t+'</div>'}
 const camFrom={under:[-.5,-.75],back:[2.55,.49],left:[.6,.49]}
@@ -43,6 +43,59 @@ function pairScenes(){
  out.push({t:'So that’s '+(pairs.length>1?'two pairs':'one pair')+', each split across the front left and front right.',keep:true,cam:[-.25,.4]})
  return out
 }
+// ---------------------------------------------------------------- a page with a few jobs in it (lesson.bits, see fto.js)
+// each job is its own set of parts, and the last part takes you on to the next job
+const bitNow=(L=lesson)=>L.bits?.find(b=>b.id===L.cases.find(c=>c.id===L.shape)?.bit)
+const more=list=>(list||[]).map(([q,a])=>'<details class="more"><summary>'+q+'</summary><p>'+a+'</p></details>').join('')
+// a picture from any demo, after the first few parts of it (all of them if at isn't there), in the colors this page is using
+function demoFrame(id,at,lit){
+ const D=ftoDemos[id],parts=D.parts.slice(0,at||D.parts.length),light=parts.at(-1)[1],from=ftoHolds[D.hold],to=Object.fromEntries(Object.entries(col()).map(([side,hex])=>[hex,side]))
+ const glow=lit||light.glow
+ return apply(pid,model(pid),(D.setup+' '+parts.map(p=>p[0]).join(' ')).trim()).map((b,i)=>({...b,c:to[from[b.c]],label:undefined,match:!glow.length?'plain':glow.includes(i)?'glow':light.anchor?.includes(i)?'anchor':'muted'}))
+}
+function bitParts(L){
+ const B=bitNow(L),mine=L.cases.filter(c=>c.bit===B.id),c=L.cases.find(c=>c.id===L.shape),D=ftoDemos[B.from]
+ const next=L.bits[L.bits.indexOf(B)+1],tour=c.tour||B.tour,under=tour?[...tour.map(([t,cam])=>({t,keep:true,cam})),{t:'Back to where we were.',keep:true,cam:L.view}]:B.under?[{t:'And from underneath, so you can see the other color you need.',keep:true,cam:[L.view[0],-.6]},{t:'Back to where we were.',keep:true,cam:L.view}]:[]
+ const goal=B.scenes||[{t:B.done,from:B.from,at:B.at,lit:B.plain?[]:B.goalLit,cam:B.goalCam||D.view}]
+ const steps=L.parts.map(([m,text,lit],i)=>({n:c.titles[i]||'Next',t:text,m,keep:true,cam:lit.cam||L.parts.slice(0,i).map(p=>p[2].cam).filter(Boolean).at(-1)||L.view,...(i===L.parts.length-1&&c.endCam?{after:c.endCam}:{}),ok:i<L.parts.length-1?'That’s this bit done.':c.ok||B.done}))
+ return [
+  {tag2:'Where we’re heading',n:B.head,t:paras(B.aim,B.why),show:goal},
+  {tag2:'What you’ve got now',n:B.ask,t:B.look,note:'<b>Hold it:</b> '+(c.gripOwn||B.grip),pick:true,show:[{t:mine.length>1?'We’ll do this one: <b>'+c.name+'</b>. '+c.note:c.note||'We’re starting with this.',keep:true,cam:L.view},...under]},
+  ...steps,
+  {tag2:'Check it',n:'Did it work?',t:B.check,nextBit:next,cam:B.endCam||c.endCam,
+   more:(B.again?'<button class="primary againBit" data-act="bit:'+B.again[0]+'">'+B.again[1]+'</button>':'')+(B.no?.length?'<div class="pno"><h3>What if it didn’t?</h3>'+more(B.no)+'</div>':'')+more(B.more),
+   show:[{t:c.ok||B.done,at:-1,...(B.plain?{plain:true}:{keep:true}),cam:B.endCam||c.endCam}]}]
+}
+// the buttons above the puzzle, one for each job
+const bitTabs=()=>lesson.bits?.length>1?'<div class="bitTabs" role="group" aria-label="Where are you up to?">'+lesson.bits.map((b,i)=>'<button data-act="bit:'+b.id+'" class="'+(b===bitNow()?'on':'')+'"'+(b===bitNow()?' aria-current="step"':'')+'><i>'+(i+1)+'</i>'+b.name+'</button>').join('')+'</div>':''
+function goBit(id){const c=lesson.cases.find(c=>c.bit===id);if(!c)return;choose(keyNow,false,c.id);if(innerWidth<=800)$('coachBar').scrollIntoView({block:'start',behavior:calm()?'instant':'smooth'})}
+// remembers which job you were on, so a locked phone or a cup of tea doesn't send you back to the start
+function keepBit(){const B=bitNow();if(!B||!method)return;data.bits={...data.bits,[keyNow]:B.id};save()}
+const savedBit=(k,shape)=>{const L=all[k];if(!L?.bits||L.cases.some(c=>c.id===shape))return shape;return L.cases.find(c=>c.bit===data.bits?.[k])?.id||L.cases[0].id}
+const padButtons=sides=>'<div class="padRow">'+[...sides,...sides.map(s=>s+"'")].map(m=>btn('pad:'+m,'',pretty(m),'move','Try '+pretty(m))).join('')+btn('pad:reset','RotateCcw','','','Put it back')+'</div>'
+// try the moves: turns the puzzle for you and leaves it there
+let padBusy=false
+async function padTurn(m){
+ if(padBusy||!part()?.pad)return
+ stopScenes();transport()
+ if(m==='reset'){sceneFrame=null;scene=0;drawScene();return}
+ padBusy=true
+ const id=epoch,from=(sceneFrame||frames[index]).map(b=>({...b,match:'plain',label:undefined})),ms=575/data.speed,t0=performance.now()
+ const side=m.replace("'",''),was=move(pid,from,m,.01),seen={BL:[1.15,.05],BR:[-1.5,.05],D:[-.23,-.8],B:[2.9,.3]}[side]||[-.23,.5]
+ const lit=from.map((b,i)=>({...b,match:was[i]===from[i]?'muted':'glow'}))
+ camTo(seen);sceneFrame=lit;paint();$('caption').innerHTML='<span><b>'+pretty(m)+'</b> · '+words(m)+'</span>'
+ await wait(calm()?0:Math.hypot(seen[0]-yaw,seen[1]-pitch)>.05?1150:260)
+ if(id!==epoch){padBusy=false;return}
+ const go=performance.now()
+ await new Promise(done=>requestAnimationFrame(function tick(t){
+  if(id!==epoch)return done()
+  const q=calm()?1:Math.min(1,Math.max(0,(t-go)/ms));activeTurn=move(pid,lit,m,q*q*(3-2*q));paint()
+  q<1?requestAnimationFrame(tick):done()
+ }))
+ activeTurn=null;padBusy=false
+ if(id!==epoch)return
+ sceneFrame=move(pid,from,m);paint()
+}
 // turns the lesson's own moves into parts, for everything that isn't 3x3 Beginner
 function stageParts(S){
  const L=lesson,PH=L._ph===undefined?L.phases:L._ph,all=split(L.alg),cut=S[7]?S[7].map(a=>split(a).length):PH?.length?PH.map((p,i)=>(PH[i+1]?.[0]??all.length)-p[0]):[all.length]
@@ -55,6 +108,7 @@ function partsNow(){
  if(!method)return null
  const k=[pid,routeNo,step].join(':')
  if(introPage(k))return introList(k)
+ if(lesson.bits)return bitParts(lesson)
  const S=stageFor();if(!S)return null
  if(lesson.yellowGuide)return yellowParts(S)
  if(pid!==3||+routeNo)return stageParts(S)
@@ -147,8 +201,8 @@ function stopScenes(){clearTimeout(sceneT);sceneOn=false}
 function drawScene(quick){
  const P=part(),S=P.show?.[scene];if(!S){sceneFrame=null;return}
  // no camera of its own? it stays where the last one was
- const cam=P.show.slice(0,scene+1).filter(x=>x.cam).at(-1)?.cam||P.cam||viewNow(),st=S.state!==undefined?start(3,'',S.state):S.at?frames.at(S.at):frames[partSpan[0]]
- sceneFrame=S.keep?st:S.plain?st.map(b=>({...b,match:'plain',label:undefined})):S.lit2?lightGoal(st,S.lit2):lightPart([st],st,{...S,cam})[0];camTo(cam,quick);partWords()
+ const cam=P.show.slice(0,scene+1).filter(x=>x.cam).at(-1)?.cam||P.cam||viewNow(),st=S.from?demoFrame(S.from,S.at,S.lit):S.state!==undefined?start(3,'',S.state):S.at?frames.at(S.at):frames[partSpan[0]]
+ sceneFrame=S.on?st.map((b,i)=>({...b,match:S.on.glow.includes(i)?'glow':'muted',label:undefined})):S.keep||S.from?st:S.plain?st.map(b=>({...b,match:'plain',label:undefined})):S.lit2?lightGoal(st,S.lit2):lightPart([st],st,{...S,cam})[0];camTo(cam,quick);partWords()
 }
 // looks at each thing in turn, and gives you time to read it
 function playScenes(from=0){
@@ -161,7 +215,7 @@ function playScenes(from=0){
 function partPage(keep){
  loadParts()
  const on=parting(),el=$('instruct');stopScenes()
- document.body.classList.toggle('parts',on);document.body.classList.toggle('picking',on&&!!part().pick);document.body.classList.toggle('part1',on&&!partNo)
+ document.body.classList.toggle('hasBits',!!lesson.bits);document.body.classList.toggle('parts',on);document.body.classList.toggle('picking',on&&!!part().pick);document.body.classList.toggle('part1',on&&!partNo)
  el.querySelectorAll('.partBox,.oneBit').forEach(e=>e.remove())
  if(!on){
   if(lesson._ph!==undefined){lesson.phases=lesson._ph;lesson.stops=lesson._st}
@@ -175,9 +229,10 @@ function partPage(keep){
  lesson.stops=P.round?Array.from({length:(b-a)/4},(_,i)=>a+4*i).filter(i=>i>a):[];lesson.phases=null
  $('moves').querySelectorAll('.roundStart').forEach(e=>e.classList.remove('roundStart'))
  const trig=P.m&&triggersIn(P.m)
- el.querySelector('.line').insertAdjacentHTML('afterend','<div class="partBox"><div class="pbar" aria-hidden="true">'+partList.map((_,k)=>'<i class="'+(k<=partNo?'on':'')+'"></i>').join('')+'</div><div class="pcard" aria-live="polite"><small>Part '+(partNo+1)+' of '+partList.length+(P.tag2?' · '+P.tag2:'')+'</small><h2>'+P.n+'</h2><p>'+P.t+'</p>'+(P.note?'<p class="pnote">'+P.note+'</p>':'')+(trig||'')+(P.more||'')+'</div><ol class="plist">'+partList.map((q,k)=>'<li><button data-act="part:'+k+'" class="'+(k===partNo?'on':k<partNo?'was':'')+'"'+(k===partNo?' aria-current="step"':'')+'><b>'+(k<partNo?ic('Check',13):k+1)+'</b>'+q.n+'</button></li>').join('')+'</ol><button class="oneBit" data-act="onebit">Read it all at once</button></div>')
+ el.querySelector('.line').insertAdjacentHTML('afterend','<div class="partBox"><div class="pbar" aria-hidden="true">'+partList.map((_,k)=>'<i class="'+(k<=partNo?'on':'')+'"></i>').join('')+'</div><div class="pcard" aria-live="polite"><small>Part '+(partNo+1)+' of '+partList.length+(P.tag2?' · '+P.tag2:'')+'</small><h2>'+P.n+'</h2><p>'+P.t+'</p>'+(P.note?'<p class="pnote">'+P.note+'</p>':'')+(trig||'')+(P.pad?padButtons(P.pad):'')+(P.more||'')+'</div><ol class="plist">'+partList.map((q,k)=>'<li><button data-act="part:'+k+'" class="'+(k===partNo?'on':k<partNo?'was':'')+'"'+(k===partNo?' aria-current="step"':'')+'><b>'+(k<partNo?ic('Check',13):k+1)+'</b>'+q.n+'</button></li>').join('')+'</ol><button class="oneBit" data-act="onebit">Read it all at once</button></div>')
  const go=el.querySelector('.actions .primary'),prev=el.querySelector('.actions .goBack,.actions [data-act=prev]'),row=el.querySelector('.actions')
  if(partNo<partList.length-1){go.dataset.act='part:'+(partNo+1);go.innerHTML='Next part '+ic('ChevronRight',16);go.title='Next part';go.setAttribute('aria-label','Next part')}
+ else if(P.nextBit){go.dataset.act='bit:'+P.nextBit.id;go.innerHTML='Next: '+P.nextBit.name+' '+ic('ChevronRight',16);go.title='Next: '+P.nextBit.name;go.setAttribute('aria-label','Next: '+P.nextBit.name)}
  if(partNo){if(prev){prev.dataset.act='part:'+(partNo-1);prev.classList.add('goBack')}else row.insertAdjacentHTML('afterbegin',btn('part:'+(partNo-1),'ChevronLeft','','flat goBack','Previous part'))}
  if(lettersOn){sceneFrame=null;return}
  if(P.m&&!P.keep)lightPart(frames.slice(a,b+1),frames[a],P).forEach((f,i)=>frames[a+i]=f)
@@ -208,7 +263,7 @@ function partWords(){
  $('phase').textContent=''
  const cap=$('caption')
  if(looking)cap.innerHTML='<span>'+S[scene].t+(S.length>1?'<i class="dots">'+S.map((_,i)=>'<u class="'+(i===scene?'on':'')+'"></u>').join('')+'</i>':'')+'</span>'
- else if(n&&index===b&&!playing&&!busy)cap.innerHTML=ic('Check',16)+'<span>'+(P.ok||"That's this bit done.")+'</span>'
+ else if(n&&index===b&&!playing&&!busy){if(P.after)camTo(P.after);cap.innerHTML=ic('Check',16)+'<span>'+(P.ok||"That's this bit done.")+'</span>'}
  else if(P.round&&at&&at%4===0&&!playing&&!busy)cap.innerHTML=ic('Play',14)+'<span>'+P.again+'</span>'
 }
 // Play: look first, then the moves. returns true if it's dealt with it

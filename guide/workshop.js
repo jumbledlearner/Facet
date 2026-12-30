@@ -69,8 +69,9 @@ function prettyWorkshop(a){return a.replaceAll("'","′")}
 
 // The question above the cube, with a wee picture of each case
 function casePanel(){
- const cs=lesson.cases
- $('coachBar').innerHTML='<section class="yellowChoice"><strong>'+lesson.ask+'</strong><div class="yoptions cube3">'+cs.map(c=>'<button data-act="case:'+c.id+'" aria-pressed="'+(c.id===lesson.shape)+'"><canvas id="case'+c.id+'" width="150" height="150"></canvas><span>'+c.name+'</span></button>').join('')+'</div>'+(lesson.note?'<p class="caseNote">'+lesson.note+'</p>':'')+(pid==='sq'&&lesson.name==='Cube Shape'?'<div class="wrow">'+btn('fs','Search','None of these? Find my shape','on')+'</div>':'')+'</section>'
+ const B=bitNow(),cs=B?lesson.cases.filter(c=>c.bit===B.id):lesson.cases
+ if(B&&cs.length<2){$('coachBar').innerHTML=bitTabs();return}
+ $('coachBar').innerHTML=bitTabs()+'<section class="yellowChoice"><strong>'+(B?B.ask:lesson.ask)+'</strong><div class="yoptions cube3">'+cs.map(c=>'<button data-act="case:'+c.id+'" aria-pressed="'+(c.id===lesson.shape)+'"><canvas id="case'+c.id+'" width="'+(B?330:150)+'" height="'+(B?330:150)+'"></canvas><span>'+c.name+'</span></button>').join('')+'</div>'+(lesson.note?'<p class="caseNote">'+lesson.note+'</p>':'')+(pid==='sq'&&lesson.name==='Cube Shape'?'<div class="wrow">'+btn('fs','Search','None of these? Find my shape','on')+'</div>':'')+'</section>'
  for(const c of cs){
   const x=caseOf(all[keyNow],c.id),f=[start(pid,x.alg,x.end)];f.push(start(pid,'',x.end));guideFocus(pid,x,f)
   const pic=c.lined?apply(pid,f[0],c.parts[0][0]):f[0] // show it lined up if that's what the name is about

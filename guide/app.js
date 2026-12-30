@@ -28,7 +28,7 @@ function sizeCanvas(){
  if(!r.width||!frames)return;c.width=Math.round(r.width*ratio);c.height=Math.round(r.height*ratio);paint()
 }
 function choose(k,reset=true,shape='line',angle=0){
- if(!all[k])k='3:0:0';pageReady=false;partList=null;sceneFrame=null;camId++;pause();$('modal').close();shape=partCase(k,shape)
+ if(!all[k])k='3:0:0';pageReady=false;partList=null;sceneFrame=null;camId++;pause();$('modal').close();shape=partCase(k,savedBit(k,shape))
  keyNow=k;try{history.replaceState(null,'','#'+k)}catch{};[pid,routeNo,step]=k.split(':');pid=catalog[pid].id;step=+step;puzzle=catalog[pid];method=puzzle.routes[routeNo];lesson=all[k];if(lesson.yellowGuide)lesson=yellowCase(lesson,shape,reset&&shape==='line'?1:angle);else if(lesson.cases)lesson=caseOf(lesson,shape);tab=method?'guide':'cases'
  if(method){data.last=[pid,+routeNo,step];save()}
  index=0;mask=data.light!==false;hidden=false;[yaw,pitch]=viewDefault(pid)
@@ -41,7 +41,7 @@ function choose(k,reset=true,shape='line',angle=0){
  $('nav').innerHTML=btn('guide','BookOpen','Lessons',method?'on':'')+btn('cases','LayoutGrid','Cases',method?'':'on')+btn('drill','Timer','Practice')
  $('tools').innerHTML=btn('saved','Bookmark','','','Saved lessons')+btn('options','Settings2','','','Settings')
  $('title').innerHTML='<button class="method" data-act="methods">'+puzzle.name+' · '+lesson.tag+ic('ChevronDown',19)+'</button><span class="divider"></span><span class="grade">'+ic('Layers',15)+(method?(+routeNo>=3?'Workshop':routeNo==0?'Beginner':lesson.linked?'Worked solve':routeNo==1?'Intermediate':'Advanced'):'Recognition')+'</span>'+btn('steps','ListOrdered','Steps','mobile steps')+'<button class="path push" data-act="path">'+ic('Gauge')+'<span>Speed path</span>'+chev+'</button>'+btn('notation','BookText','Notation','outline desk')
- sidebar();info();workBar()
+ sidebar();info();workBar();keepBit()
  $('moves').className=moves.length>12?'long':'';$('moves').innerHTML=moves.map((m,i)=>btn('at:'+i,'',pretty(m),'move','Play move '+(i+1)+' · '+pretty(m))).join('')
  $('seek').max=moves.length;controls();update();lettersPage();livePage();pageReady=true;partPage();sizeCanvas()
  if(reset)window.scrollTo({top:$('rail').offsetTop-$('banner').offsetTop>40?$('rail').offsetTop:0,behavior:'instant'}) // past the banner, you only need to see that when you open Guides
@@ -76,6 +76,8 @@ const axisNames={U:'top',D:'bottom',F:'front',B:'back',R:'right',L:'left',BR:'ba
 function words(m,brief=false){
  m=aliased(m)
  if(pid==='fto'&&m[0]==='y')return 'Turn the whole puzzle to the '+(m==='y'?'left':'right')
+ if(pid==='fto'&&m[0]==='z')return 'Tip the whole puzzle over to the '+(m==='z'?'right':'left')
+ if(pid==='fto'&&/^[A-Z]+s/.test(m))return 'Only the slice next to the '+axisNames[m.replace(/s'?$/,'')]+' side'+(m.endsWith("'")?', counter clockwise':', clockwise')
  if(pid==='fto'&&/^[A-Z]+w/.test(m))return axisNames[m.replace(/w'?$/,'')][0].toUpperCase()+axisNames[m.replace(/w'?$/,'')].slice(1)+' and the slice next to it'+(m.endsWith("'")?' counter clockwise':' clockwise')
  if(m==='/')return 'Slice the right half'
  if((+pid||pid==='pmx')&&/^[yz]/.test(m))return {z2:'Turn the whole cube upside down',y:'Turn the whole cube to the left',"y'":'Turn the whole cube to the right',y2:'Turn the whole cube halfway round'}[m]||'Turn the whole cube'
@@ -164,13 +166,13 @@ function path(){
  $('avg').onsubmit=e=>{e.preventDefault();let s=e.target.querySelector('input').value.trim().replace(',','.'),parts=s.split(':').map(Number),t=parts.length===2?60*parts[0]+parts[1]:parts[0];if(!/^(?:\d+:[0-5])?\d+(?:\.\d+)?$/.test(s)||!isFinite(t)||t<=0||parts.length===2&&parts[1]>=60){$('avgError').textContent='Use seconds or minutes and two digits for seconds.';return}data.times[pid]=t;save();path();$('modal').querySelector('.option.on')?.scrollIntoView({block:'center'})}
 }
 function notation(){
- let map=({pmx:{R:'The right part, a quarter turn',L:'The left part, a quarter turn',B:'The back part, a quarter turn',R2:'A half turn. It always stays a pyramid'},sq:{'(a,b)':'Top then bottom, measured in 30° clicks. Count positive clockwise as you look directly at each surface. A minus means counter clockwise.','/':'Turn the right half 180°. Never force a blocked slice.'},skewb:{R:'Lower back right corner',B:'Lower back left corner',L:'Lower front left corner',D:'Lower front right corner',Turn:'Pivot the whole half 120° around the indicated corner.'},pyraminx:{'U R L B':'Top, right, left and rear points. Turn the two layers together by 120°.','u r l b':'Move the small tip alone.'},fto:{'U D F B':'Top, bottom, front and back triangular faces. Each turn is 120°.','L R':'Left and right faces beside the front triangle.','BL BR':'Back left and back right.','Rs':'Middle slice alone, parallel to R.'},megaminx:{'U F R L':'Top, front, right and left pentagons. Each click is 72°.','BL BR':'Back left and back right around U.',FR:'Lower face sharing an edge with F and R.','U2′':'Two clicks counter clockwise. This differs from U2.'}})[pid]||{'U D':'Top and bottom faces','R L':'Right and left faces','F B':'Front and back faces','R2':'Half turn. Either direction works.','Rw':'Right two layers together. The w means wide.','3Rw':'Three layers starting on the right.','2R':'Second slice from the right on its own.','M':'Middle slice in the direction of L.',x:'Rotate the whole cube like R. A prime reverses the rotation.'}
+ let map=({pmx:{R:'The right part, a quarter turn',L:'The left part, a quarter turn',B:'The back part, a quarter turn',R2:'A half turn. It always stays a pyramid'},sq:{'(a,b)':'Top then bottom, measured in 30° clicks. Count positive clockwise as you look directly at each surface. A minus means counter clockwise.','/':'Turn the right half 180°. Never force a blocked slice.'},skewb:{R:'Lower back right corner',B:'Lower back left corner',L:'Lower front left corner',D:'Lower front right corner',Turn:'Pivot the whole half 120° around the indicated corner.'},pyraminx:{'U R L B':'Top, right, left and rear points. Turn the two layers together by 120°.','u r l b':'Move the small tip alone.'},fto:{'U D F B':'Top, bottom, front and back triangular faces. Each turn is 120°.','L R':'Left and right faces beside the front triangle.','BL BR':'Back left and back right.','Rw':'R and the slice next to it, both together. The w means wide.','Rs':'Only the slice next to R. It goes the same way R does.','y':'Turn the whole puzzle to the left. No sides move.','z':'Tip the whole puzzle over to the right, round the corner pointing at you.'},megaminx:{'U F R L':'Top, front, right and left pentagons. Each click is 72°.','BL BR':'Back left and back right around U.',FR:'Lower face sharing an edge with F and R.','U2′':'Two clicks counter clockwise. This differs from U2.'}})[pid]||{'U D':'Top and bottom faces','R L':'Right and left faces','F B':'Front and back faces','R2':'Half turn. Either direction works.','Rw':'Right two layers together. The w means wide.','3Rw':'Three layers starting on the right.','2R':'Second slice from the right on its own.','M':'Middle slice in the direction of L.',x:'Rotate the whole cube like R. A prime reverses the rotation.'}
  modal('Reading the moves','<p>Look straight at the face or point you’re turning. A plain letter goes clockwise. A prime mark (′) reverses it.</p><div class="pairs">'+Object.entries(map).map(([m,t])=>'<b>'+m+'</b><span>'+t+'</span>').join('')+'</div><p>Drag to look around. The letters always refer to the starting grip. Reset the view before following along.</p>'+opt('setup','Set up this example','Create the pictured start from a solved puzzle.')+opt('options','Narration & controls','Spoken directions or short notation.'))
 }
 function grip(){
  if(lesson.grip)return lesson.grip
  if(pid==='pyraminx')return 'The front is blue and the base is white.'
- if(pid==='fto')return 'Yellow on top, blue facing you, red on the right.'
+ if(pid==='fto')return 'Yellow on top, red at the front, green on the right.'
  if(pid==='megaminx')return 'Start with the yellow pentagon up and blue towards you. Map these to your own two reference colors.'
  return lesson.green?'Yellow up, green in front, orange on the right.':lesson.white?'White up, green in front, red on the right.':lesson.side?'Orange up, blue in front, yellow on the right.':'Yellow up, blue in front, red on the right.'
 }
@@ -212,13 +214,15 @@ function next(){mark(true);let k=[pid,routeNo,step+1].join(':');if(all[k])return
 document.addEventListener('click',async e=>{
  let b=e.target.closest('[data-act]');if(!b)return;let [a,...rest]=b.dataset.act.split(':'),v=rest.join(':')
  // phones: the banner gets out of the way once you start, and comes back when you're looking through puzzles or methods
- if(['next','prev','part','case','play','forward','at','go','yellow','tip'].includes(a))document.body.classList.add('busy')
+ if(['next','prev','part','case','bit','play','forward','at','go','yellow','tip'].includes(a))document.body.classList.add('busy')
  if(['p','methods','cases','home','path'].includes(a))document.body.classList.remove('busy')
  switch(a){
  case 'yellow':if(v==='cross'){if(parting())goPart(partList.length-1);else yellowDone()}else{keepPart=parting();choose(keyNow,false,v,v==='dot'?0:1);keepPart=false};break
  case 'yrotate':keepPart=parting();choose(keyNow,false,lesson.shape,(lesson.angle+1)%(lesson.shape==='el'?4:2));keepPart=false;break
  case 'case':keepPart=parting()&&!introPage(keyNow);choose(keyNow,false,v);keepPart=false;break
  case 'fs':findShape(v);break
+ case 'bit':goBit(v);break
+ case 'pad':padTurn(v);break
  case 'clinic':clinic();break
  case 'match':editor(v==='last');break
  case 'tile':case 'blank':case 'generate':case 'sample':editTile(a,v);break

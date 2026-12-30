@@ -18,6 +18,7 @@ function caseOf(lesson,id){
  for(const [moves,text,lit] of c.parts){if(n)stops.push(n);phases.push([n,text]);if(lit)partLit.push([n,lit]);n+=split(moves).length}
  const alg=c.parts.map(p=>p[0]).join(' '),own={}
  for(const k of ['colors','view','grip','alias','setupText'])if(c[k])own[k]=c[k]
+ if(lesson.bits)own.parts=c.parts
  own.body=c.body||lesson.pageBody||lesson.body
  return {...lesson,...own,shape:c.id,alg,end:(c.setup+' '+alg).trim(),setupAlg:c.setup||'Already solved. Just hold it like the picture.',stops,phases,partLit:partLit.length?partLit:null,note:c.note||'',lit:c.lit||lesson.lit}
 }
