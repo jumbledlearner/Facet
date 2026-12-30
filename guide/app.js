@@ -226,7 +226,7 @@ document.addEventListener('click',async e=>{
  case 'fs':findShape(v);break
  case 'bit':goBit(v);break
  case 'pad':padTurn(v);break
- case 'play':playDo(v);break
+ case 'play':v?playDo(v):play();break // play:something is a button on the notation sheet
  case 'quiz':quizHelp(v);break
  case 'clinic':clinic();break
  case 'match':editor(v==='last');break
@@ -255,7 +255,6 @@ document.addEventListener('click',async e=>{
  case 'rate':data.speed=+v;save();$('modal').close();controls();break
  case 'talk':data.talk=data.talk==='short'?'words':'short';save();options();break
  case 'loop':loop=!loop;controls();break
- case 'play':play();break
  case 'voice':if(!window.speechSynthesis){modal('Voice unavailable','This browser does not provide speech. The move captions still work.');break}
  data.voice=!data.voice;if(!data.voice)speechSynthesis.cancel();else if(!playing)say(moves[index]||moves[0]);save();controls();if($('modal').open)options();break
  case 'reset':if(parting()&&!lettersOn){pause();partReset()}else seek(0);break

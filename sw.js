@@ -2,7 +2,7 @@
 // Bump VERSION whenever the app files change so phones grab the new copy.
 // the same file runs the real app and the test copy (/Facet/test/). each one keeps its own cache and only looks after its own pages
 const TEST = self.location.pathname.includes('/test/');
-const VERSION = (TEST ? 'test-' : 'cs-') + 'v78';
+const VERSION = (TEST ? 'test-' : 'cs-') + 'v79';
 const SHELL = ['./', 'index.html', 'layout.css', 'app-shim.js', 'smartcube.js', 'replay-export.js', 'studio.js', 'ink.js', 'howto.js', 'two.js', 'lines.js', 'coach.js', 'manifest.webmanifest',
   'inter.woff2', 'space-grotesk.woff2',
   'icon-192.png', 'icon-512.png', 'maskable-512.png',
