@@ -1,6 +1,7 @@
 const plain=s=>String(s).replace(/<[^>]*>/g,'').trim() // button labels can't have icons in them
 // some lessons hold the puzzle another way round, so their moves go by different letters
-const aliased=s=>lesson?.alias?s.split(' ').map(m=>{let p=m.endsWith("'")?"'":'',k=p?m.slice(0,-1):m;return (lesson.alias[k]||k)+p}).join(' '):s
+let toyRaw=false // your own puzzle always uses the real letters
+const aliased=s=>lesson?.alias&&!toyRaw?s.split(' ').map(m=>{let p=m.endsWith("'")?"'":'',k=p?m.slice(0,-1):m;return (lesson.alias[k]||k)+p}).join(' '):s
 const $=id=>document.getElementById(id),ic=(n,size=18)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[n]||icons.Box)+'</svg>',btn=(a,ico,txt='',cl='',label=txt,size=18)=>'<button data-act="'+a+'" class="'+cl+(txt?'':' ico')+'" title="'+plain(label)+'" aria-label="'+plain(label)+'">'+(ico?ic(ico,size):'')+txt+'</button>',chev=ic('ChevronRight',16)
 const opt=(a,t,d,on=false,extra='')=>'<button class="option '+(on?'on':'')+'" data-act="'+a+'">'+extra+'<span>'+t+'<small>'+d+'</small></span><i class="push">'+(on?ic('Check'):chev)+'</i></button>'
 let data={last:[3,0,0],done:{},saved:[],times:{},pb:{},speed:1,voice:false,talk:'words'}
@@ -41,7 +42,7 @@ function choose(k,reset=true,shape='line',angle=0){
  $('nav').innerHTML=btn('guide','BookOpen','Lessons',method?'on':'')+btn('cases','LayoutGrid','Cases',method?'':'on')+btn('drill','Timer','Practice')
  $('tools').innerHTML=btn('saved','Bookmark','','','Saved lessons')+btn('options','Settings2','','','Settings')
  $('title').innerHTML='<button class="method" data-act="methods">'+puzzle.name+' · '+lesson.tag+ic('ChevronDown',19)+'</button><span class="divider"></span><span class="grade">'+ic('Layers',15)+(method?(+routeNo>=3?'Workshop':routeNo==0?'Beginner':lesson.linked?'Worked solve':routeNo==1?'Intermediate':'Advanced'):'Recognition')+'</span>'+btn('steps','ListOrdered','Steps','mobile steps')+'<button class="path push" data-act="path">'+ic('Gauge')+'<span>Speed path</span>'+chev+'</button>'+btn('notation','BookText','Notation','outline desk')
- sidebar();info();workBar();keepBit()
+ sidebar();info();workBar();keepBit();playMark()
  $('moves').className=moves.length>12?'long':'';$('moves').innerHTML=moves.map((m,i)=>btn('at:'+i,'',pretty(m),'move','Play move '+(i+1)+' · '+pretty(m))).join('')
  $('seek').max=moves.length;controls();update();lettersPage();livePage();pageReady=true;partPage();sizeCanvas()
  if(reset)window.scrollTo({top:$('rail').offsetTop-$('banner').offsetTop>40?$('rail').offsetTop:0,behavior:'instant'}) // past the banner, you only need to see that when you open Guides
@@ -228,6 +229,9 @@ document.addEventListener('click',async e=>{
  case 'pad':padTurn(v);break
  case 'play':v?playDo(v):play();break // play:something is a button on the notation sheet
  case 'quiz':quizHelp(v);break
+ case 'try':tryOpen();break
+ case 'mine':playOpen();break
+ case 'hands':setHands(v);if($('modal').open)playOpen();break
  case 'clinic':clinic();break
  case 'match':editor(v==='last');break
  case 'tile':case 'blank':case 'generate':case 'sample':editTile(a,v);break
@@ -274,7 +278,7 @@ document.addEventListener('click',async e=>{
  case 'again':{let n=method?method.lessons.length:sets[routeNo].length;choose([pid,routeNo,(step+1+Math.floor(Math.random()*(n-1)))%n].join(':'));drill();break}
  }
 })
-$('modal').onclose=()=>{clearInterval(timer);t0=0}
+$('modal').onclose=()=>{clearInterval(timer);t0=0;if(!$('modal').open)toy=null}
 document.addEventListener('keydown',e=>{if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='INPUT'&&e.target.type!=='range')return
  if($('modal').open){if($('pad')&&e.code==='Space'){e.preventDefault();timeTap()}return}
  if(e.key==='Escape'&&$('player').classList.contains('full'))fullscreen()

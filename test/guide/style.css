@@ -162,6 +162,18 @@ body[data-place=lochranza]:not(.light){--base:#120e18;--panel:#1d1724;--block:#2
 #playSay{min-height:2.9em;margin:2px 0 6px;text-align:center;font-size:15px}#playSay b{color:var(--mint)}
 #playHist{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;min-height:26px;margin-bottom:8px;justify-content:center}#playHist span{flex:none;font-size:13px;padding:2px 7px;border-radius:7px;background:var(--block);font-weight:600}#playHist .was{color:var(--dim);font-weight:400}
 .playBar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.playBar button{min-height:42px;min-width:42px}.playBar button:disabled{opacity:.35}.playBar .on{color:var(--mint)}
-.playGroup .padRow{max-width:none;grid-template-columns:repeat(4,1fr)}
+.playGroup .padRow{max-width:none;grid-template-columns:repeat(var(--n,4),1fr)}.playGroup .padRow .move{padding-inline:2px;min-width:0}
 @media(max-width:800px){#playCv{max-width:290px}.playBar{gap:2px}.playBar button{font-size:0;gap:0;min-width:38px;padding-inline:8px}.playBar [data-act="play:speed"]{font-size:14px}#playSay{min-height:2.7em;font-size:14px}}
 body.light dialog{--playBg:#e6e9ed}
+/* your own puzzle, Try it, and moves you can tap in the words */
+#playCv{touch-action:none;cursor:grab}
+#playHist:empty{display:none}
+#playAsk{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:8px 0 2px;padding:8px;border-radius:12px;background:var(--block)}#playAsk[hidden]{display:none}#playAsk p{margin:0;font-size:14px}#playAsk button{background:var(--panel);color:var(--fg);min-height:40px}
+.playHands{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 8px;font-size:14px;color:var(--dim)}.playHands button{border:1px solid var(--edge);border-radius:18px;min-height:40px;padding:6px 13px}.playHands .on{background:var(--soft);color:var(--mint);border-color:transparent;font-weight:650}
+.playHelp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:2px 0 12px;padding-top:10px;border-top:1px solid var(--edge)}.playHelp span{flex-basis:100%;text-align:center;font-size:13px;color:var(--dim)}.playHelp button{background:var(--block);color:var(--fg);min-height:40px;font-size:13px;padding:7px 11px}.playHelp .on{color:var(--mint)}.playHelp svg{width:15px;color:var(--mint)}
+.link{display:inline;padding:0 2px;font-size:inherit;color:var(--mint);text-decoration:underline;text-underline-offset:3px;white-space:normal}
+.tapMove{display:inline;padding:0 1px;margin:0;font:inherit;color:inherit;border-radius:4px;text-decoration:underline dotted color-mix(in srgb,var(--mint) 75%,transparent);text-underline-offset:4px;text-decoration-thickness:1.5px}.tapMove:hover{color:var(--mint);background:none}
+#tryTabs{position:absolute;top:12px;left:12px;display:flex;gap:8px;z-index:1}#tryTabs>button,.tryPair{background:#0b141bcc;color:#e8f1ef;border:1px solid #ffffff26;border-radius:18px;font-size:13px;min-height:34px;backdrop-filter:blur(6px)}#tryTabs>button{padding:5px 12px;gap:6px}#tryTabs svg{width:15px}.tryPair{display:inline-flex;align-items:center;padding:2px}.tryPair b,.tryPair button{padding:5px 11px;font-size:13px;font-weight:600;border-radius:16px;color:#e8f1ef}.tryPair b{background:var(--mint);color:#0a1820}
+.handsAsk{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 6px;padding:10px 12px;border-radius:12px;background:var(--block);font-size:14px}.handsAsk span{flex:1 1 150px}.handsAsk button{background:var(--panel);color:var(--mint);min-height:40px;border:1px solid var(--edge)}
+@media(max-width:800px){#tryTabs{top:8px;left:8px;gap:5px}.playHelp button{font-size:12.5px;padding:6px 9px}}
+@media(max-width:360px){#tryTabs>button{font-size:0;gap:0}}

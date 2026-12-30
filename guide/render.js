@@ -22,6 +22,7 @@ function mutedColor(hex){
 function render(el,id,s,yaw=-.60,pitch=.49,col=palette,mini=false,mark=false){
  let c=el.getContext('2d'),w=el.width,h=el.height,dim=Math.min(w,h),size=dim*({megaminx:.241,fto:.234,skewb:.247,pyraminx:.246,sq:.24,pmx:.3}[id]||.274)
  if(mini)size*=1.056
+ if(el.zoom)size*=el.zoom // the ones you turn yourself are drawn bigger, so they're easier to drag
  let tilt=id==='pyraminx'?.39:0
  let cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
  function tr([x,y,z]){let l=-sy*x+cy*z;return [x*cy+z*sy,y*cp-l*sp,y*sp+l*cp]}

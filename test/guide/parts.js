@@ -47,11 +47,11 @@ function pairScenes(){
 // each job is its own set of parts, and the last part takes you on to the next job
 const bitNow=(L=lesson)=>L.bits?.find(b=>b.id===L.cases.find(c=>c.id===L.shape)?.bit)
 const more=list=>(list||[]).map(([q,a])=>'<details class="more"><summary>'+q+'</summary><p>'+a+'</p></details>').join('')
-// a picture from any demo, after the first few parts of it (all of them if at isn't there), in the colors this page is using
-function demoFrame(id,at,lit){
- const D=ftoDemos[id],parts=D.parts.slice(0,at||D.parts.length),light=parts.at(-1)[1],from=ftoHolds[D.hold],to=Object.fromEntries(Object.entries(col()).map(([side,hex])=>[hex,side]))
+// a picture from any demo, after the first few parts of it (all of them if at isn't there, 0 is the start), in the colors this page is using. tags = words to put on stickers
+function demoFrame(id,at,lit,tags){
+ const D=ftoDemos[id],parts=D.parts.slice(0,at??D.parts.length),light=(parts.at(-1)||D.parts[0])[1],from=ftoHolds[D.hold],to=Object.fromEntries(Object.entries(col()).map(([side,hex])=>[hex,side]))
  const glow=lit||light.glow
- return apply(pid,model(pid),(D.setup+' '+parts.map(p=>p[0]).join(' ')).trim()).map((b,i)=>({...b,c:to[from[b.c]],label:undefined,match:!glow.length?'plain':glow.includes(i)?'glow':light.anchor?.includes(i)?'anchor':'muted'}))
+ return apply(pid,model(pid),(D.setup+' '+parts.map(p=>p[0]).join(' ')).trim()).map((b,i)=>({...b,c:to[from[b.c]],label:tags?.[i],match:!glow.length?'plain':glow.includes(i)?'glow':light.anchor?.includes(i)?'anchor':'muted'}))
 }
 function bitParts(L){
  const B=bitNow(L),mine=L.cases.filter(c=>c.bit===B.id),c=L.cases.find(c=>c.id===L.shape),D=ftoDemos[B.from]
@@ -201,7 +201,7 @@ function stopScenes(){clearTimeout(sceneT);sceneOn=false}
 function drawScene(quick){
  const P=part(),S=P.show?.[scene];if(!S){sceneFrame=null;return}
  // no camera of its own? it stays where the last one was
- const cam=P.show.slice(0,scene+1).filter(x=>x.cam).at(-1)?.cam||P.cam||viewNow(),st=S.solved?model(pid):S.from?demoFrame(S.from,S.at,S.lit):S.state!==undefined?start(3,'',S.state):S.at?frames.at(S.at):frames[partSpan[0]]
+ const cam=P.show.slice(0,scene+1).filter(x=>x.cam).at(-1)?.cam||P.cam||viewNow(),st=S.solved?model(pid):S.from?demoFrame(S.from,S.at,S.lit,S.tags):S.state!==undefined?start(3,'',S.state):S.at?frames.at(S.at):frames[partSpan[0]]
  sceneFrame=P.quiz?quizFrame(st):S.on?st.map((b,i)=>({...b,match:S.on.glow?.includes(i)||S.on.lit?.includes(sideOf(b))?'glow':S.on.faces?.includes(sideOf(b))?'anchor':'muted',label:undefined})):S.keep||S.from?st:S.plain?st.map(b=>({...b,match:'plain',label:undefined})):S.lit2?lightGoal(st,S.lit2):lightPart([st],st,{...S,cam})[0];camTo(cam,quick);partWords()
 }
 // looks at each thing in turn, and gives you time to read it
@@ -212,7 +212,8 @@ function playScenes(from=0){
  clearTimeout(sceneT);sceneT=setTimeout(()=>{if(!sceneOn)return;if(scene<part().show.length-1)playScenes(scene+1);else{sceneOn=false;transport();partWords()}},(1500+say.length*48)/Math.max(.5,Math.min(1.5,data.speed)))
 }
 // called every time a page opens, and when the words get drawn again
-function partPage(keep){
+function partPage(keep){partDraw(keep);playLinks();tapWords($('instruct'))}
+function partDraw(keep){
  loadParts()
  const on=parting(),el=$('instruct');stopScenes()
  document.body.classList.toggle('hasBits',!!lesson.bits);document.body.classList.toggle('parts',on);document.body.classList.toggle('picking',on&&!!part().pick);document.body.classList.toggle('part1',on&&!partNo)
