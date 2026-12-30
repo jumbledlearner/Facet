@@ -30,6 +30,18 @@ const ftoSets={
  famWhite:[11,14,16,20,23,25,38,41,43,65,68,70],
 }
 const ftoDemos={
+ 'w-trick':{hold:'front',view:[-0.23,0.5],
+  setup:"U' D' L' U' D' BL' L' B D' R' U' L' BL' L'",
+  parts:[
+   ["R'",{glow:[56,33,47]}],
+   ["R",{glow:[56,33,47]}],
+  ]},
+ 'w-trick2':{hold:'front',view:[-0.23,0.5],
+  setup:"U' D' L' U' D' BL' L' B D' R' U' L' BL' L'",
+  parts:[
+   ["U",{glow:[47,57,32]}],
+   ["R'",{glow:[47,57,32]}],
+  ]},
  'w-joined':{hold:'front',view:[-0.23,0.5],
   setup:"R BL L D R' BL' F' U B' BL BR' D U U'",
   parts:[
