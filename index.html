@@ -4786,15 +4786,6 @@
             </select></label
           >
           <label
-            ><span>Best cross and live case readout</span
-            ><select id="sNow">
-              <option value="on">Show</option>
-              <option value="off">
-                Hide (case still shows after the solve)
-              </option>
-            </select></label
-          >
-          <label
             ><span>Perfect cross counts</span
             ><select id="sPerf">
               <option value="mine">Your cross color only</option>
@@ -5060,6 +5051,22 @@
               After 1.5s</button
             ><button data-h="off" aria-pressed="false">Off</button></span
           ></label
+        >
+        <label id="caseSet"
+          >Show the case for
+          <span class="seg" role="group" aria-label="Show the case for" id="caseSeg"
+            ><button data-cs="cross">Cross</button
+            ><button data-cs="f2l">F2L</button
+            ><button data-cs="oll">OLL</button
+            ><button data-cs="pll">PLL</button></span
+          ></label
+        >
+        <label id="nowSet"
+          >While you're solving
+          <select id="sNow">
+            <option value="on">Show it</option>
+            <option value="off">Hide it, like a competition</option>
+          </select></label
         >
         <span
           style="
@@ -12933,17 +12940,24 @@
         }
         // looks exactly like a level up. isn't
         function nothingPop() {
+          if (data.settings?.nothingOff) return; // you've asked not to see it again
           document.getElementById("lvPop")?.remove();
           const d = document.createElement("div");
           d.id = "lvPop";
           d.className = "lvpop";
           d.setAttribute("role", "dialog");
           d.setAttribute("aria-label", "You have unlocked absolutely nothing");
-          d.innerHTML = `<div class="lvcard"><div class="lvbig">Level ${levelOf(xpData().total)}!</div><div class="sub">You have unlocked</div><div class="lvname">absolutely nothing</div><button class="btn pri">Nice!</button></div>`;
+          d.innerHTML = `<div class="lvcard"><div class="lvbig">Congratulations!</div><div class="sub">You have unlocked</div><div class="lvname">absolutely nothing</div><button class="btn pri">Nice!</button><button class="lvNever">Don't show this again</button></div>`;
           document.body.append(d);
           d.onclick = (e) => {
+            if (e.target.closest(".lvNever")) {
+              data.settings = data.settings || {};
+              data.settings.nothingOff = true;
+              backupOut();
+            }
             if (e.target === d || e.target.closest("button")) d.remove();
           };
+          setTimeout(() => d.remove(), 4000);
           try {
             celebrate(d.querySelector(".lvcard"));
           } catch (e) {}
@@ -14300,15 +14314,42 @@
           }
           return "Turn the top until it matches the picture";
         }
+        // which steps you want to see the case for. F2L starts off, because it can be four pairs at once
+        const CASESTEPS = { cross: true, f2l: false, oll: true, pll: true };
+        const stepOf = (lv) => (lv === 0 ? "cross" : lv < 5 ? "f2l" : lv === 5 ? "oll" : "pll");
+        const stepOn = (k) => (data.settings && data.settings.caseSteps && k in data.settings.caseSteps ? data.settings.caseSteps[k] : CASESTEPS[k]);
+        // Train has its own cards, so this is only for the Solve screen
+        const caseShows = (lv) =>
+          mode === "drill" ||
+          lv >= 7 ||
+          (stepOn(stepOf(lv)) && !(set("now") === "off" && (phase === "solving" || phase === "ready")));
+        function drawCaseSeg() {
+          for (const b of $("caseSeg").children) b.setAttribute("aria-pressed", String(!!stepOn(b.dataset.cs)));
+        }
+        // where the case goes when you're not timing: next to the timer. it needs to know when there's one to show
+        let caseOpen = false;
+        function placeCase() {
+          const c = document.body.classList,
+            some = !!($("hint").childElementCount || $("now").childElementCount);
+          c.toggle("casein", some && mode !== "drill");
+          c.toggle("caseopen", caseOpen);
+          c.toggle("longtime", $("timer").textContent.trim().length > 5);
+          for (const b of document.querySelectorAll("#hint .hintMore")) b.textContent = caseOpen ? "Less" : b.dataset.more;
+        }
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest(".hintMore")) return;
+          caseOpen = !caseOpen;
+          placeCase();
+          fitAlgs();
+        });
         function hintsFor(bs, lv) {
           const k = viewY();
           const out = [];
           if (lv === 0) {
-            const n = set("now") === "off" ? null : crossOptimal(bs);
+            const n = crossOptimal(bs);
             if (n != null)
-              // hidden along with the case readout if you've turned that off
               out.push(
-                `<div class="h">Best possible cross</div><div class="alg">${n} move${n === 1 ? "" : "s"}</div>`,
+                `<div class="h">${phase === "solving" ? "" : `<span class="hx">Cross · ${Analysis.crossCount(bs)}/4 placed</span>`}<span class="hb">Best possible cross</span></div><div class="alg">${n} move${n === 1 ? "" : "s"}</div>`,
               );
           } else if (lv >= 1 && lv <= 4) {
             const done = Analysis.pairsDone(bs);
@@ -14396,7 +14437,7 @@
               );
           }
           return out.length
-            ? `<div class="hint">${out.join('<div style="height:10px"></div>')}</div>`
+            ? `<div class="hint">${out.map((h) => `<div class="hcase">${h}</div>`).join("")}${lv ? `<button class="hintMore" data-more="${out.length > 1 ? out.length - 1 + " more pair" + (out.length > 2 ? "s" : "") : "More"}">More</button>` : ""}</div>`
             : "";
         }
         let helpLv = new Set(); // stages whose alg hint was on screen during this solve
@@ -14433,6 +14474,8 @@
           }
           if (!show && el.innerHTML) el.innerHTML = "";
         }
+        new MutationObserver(placeCase).observe($("hint"), { childList: true });
+        new MutationObserver(placeCase).observe($("now"), { childList: true });
         // In live aid (no timer running) we remember the stage you got to, so an alg that briefly
         // breaks the cross or F2L halfway through (A perm, E perm, G perms, some OLLs) doesn't send the readout back to the cross.
         let sticky = { lv: -1, state: null, dip: 0 };
@@ -14457,7 +14500,11 @@
         function drawSplit() {
           const el = $("split");
           el.hidden = mode === "drill" || mode === "pattern" || handOn();
-          const html = el.hidden ? "" : coachHTML() || rowsHTML();
+          const html = el.hidden
+            ? ""
+            : data.settings?.splitOff && lastSplit()
+              ? '<button class="btn sm" data-co="open">Show last solve</button>'
+              : (coachHTML() || rowsHTML()) + (lastSplit() ? '<button class="ccX" data-co="close" aria-label="Close your last solve" title="Close">✕</button>' : "");
           if (el.dataset.html === html) return; // drawing it again would cut the bar short while it's filling
           el.dataset.html = html;
           el.innerHTML = html;
@@ -14484,6 +14531,10 @@
           coachSaid.set(sv, out);
           return out;
         }
+        // the question about your crosses is a link to cross practice. the replace is for solves saved with the old wording
+        const crossAsk = (t) =>
+          esc(t.replace(/ (It's worth a bit of time on just the cross\.|Want to spend[^?]*\?)$/, "")) +
+          ' <a href="#" data-co="practice">Want to spend some time practicing just the cross?</a>';
         function coachHTML() {
           const sv = lastSplit();
           if (!coachWith(sv)) return "";
@@ -14505,7 +14556,7 @@
             `<section class="coachCard" aria-label="Your last solve"><div class="ccTop"><span class="ccT">Last solve</span><strong>${fmt(eff(sv))}</strong>${vs}</div>` +
             `<div class="ccBar" aria-hidden="true">${all.map(([n, t, , col]) => `<i style="width:${pc(t)};background:${col}"></i>`).join("")}${g ? `<u style="left:${pc(g.from)};width:${pc(g.to - g.from)}"></u>` : ""}</div>` +
             `<div class="ccNums">${all.map(([n, t]) => `<span class="${n === hot ? "hot" : ""}">${n}<b>${(t / 1000).toFixed(2)}</b></span>`).join("")}</div>` +
-            `<div class="ccSay">${C.good ? `<p class="good">${esc(C.good)}</p>` : ""}${b ? `<p>${esc(b.t)}</p>` : ""}</div>` +
+            `<div class="ccSay">${C.good ? `<p class="good">${esc(C.good)}</p>` : ""}${b ? `<p>${b.k === "crosses" ? crossAsk(b.t) : esc(b.t)}</p>` : ""}</div>` +
             `<div class="ccActs">${b && b.k === "pause" && sv.mv && sv.ts ? '<button class="btn pri" data-co="watch">Watch that bit</button>' : ""}${b ? `<button class="btn ${b.k === "pause" ? "" : "pri"}" data-co="practice">${b.k === "gaps" ? "Start a lookahead drill" : b.k === "crosses" ? "Practice crosses" : b.k === "cross" ? "Try that cross again" : "Practice it"}</button>` : ""}${sv.mv && sv.ts && !(b && b.k === "pause") ? '<button class="ccPlay" data-co="replay"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M9.500 7.500v9l7-4.500z"/></svg>Replay solve</button>' : ""}<button class="ccMore" data-co="more" aria-expanded="${!$("recon").hidden}">Breakdown</button></div></section>`
           );
         }
@@ -14530,6 +14581,7 @@
           const el = e.target.closest("[data-co]"),
             sv = el && lastSplit();
           if (!sv) return;
+          if (el.tagName === "A") e.preventDefault();
           const b = (coachRead(sv) || {}).bad,
             v = el.dataset.co,
             show = (on) => {
@@ -14538,7 +14590,16 @@
               $("recon").hidden = !on;
               drawSplit();
             };
-          if (v === "more") {
+          if (v === "close" || v === "open") {
+            data.settings = data.settings || {};
+            data.settings.splitOff = v === "close"; // stays closed after your next solves too, until you open it
+            if (v === "close") {
+              data.settings.bd = false;
+              show(false);
+            }
+            backupOut();
+            drawSplit();
+          } else if (v === "more") {
             const on = $("recon").hidden;
             data.settings = data.settings || {};
             data.settings.bd = on; // it stays how you leave it
@@ -14953,13 +15014,11 @@
           )
             h =
               '<h2>From memory</h2><p class="note">No peeking. The case shows up again once you finish.</p>';
-          $("now").innerHTML =
-            set("now") === "off" && phase === "solving"
-              ? '<h2>Solving…</h2><p class="note">Best cross and the live case readout are off (Settings).</p>'
-              : h;
+          const shows = caseShows(lv);
+          $("now").innerHTML = shows ? h : "";
           if (lv !== bLevel || phase !== "solving" || lv === 5 || lv === 6) {
             const nh =
-              (lv < tgt || loose) && !rowsUp ? hintsFor(bState, lv) : "";
+              (lv < tgt || loose) && !rowsUp && shows ? hintsFor(bState, lv) : "";
             // same alg(s), only the "do U2 first" line changed (it changes as soon as you start the alg): keep the green tracking going, don't restart it.
             // once you're into the alg, leave the line alone too
             const algsOf = (h) =>
@@ -19475,6 +19534,20 @@
           hintVis();
         });
 
+        $("caseSeg").addEventListener("click", (e) => {
+          const b = e.target.closest("button");
+          if (!b) return;
+          data.settings = data.settings || {};
+          (data.settings.caseSteps ||= {})[b.dataset.cs] = !stepOn(b.dataset.cs);
+          drawCaseSeg();
+          backupOut();
+          hintHTML = "";
+          bLevel = -1;
+          htr = [];
+          $("hint").innerHTML = "";
+          live();
+        });
+
         // ========== timer on/off ==========
         function drawTimerSeg() {
           for (const b of $("timerSeg").children)
@@ -19952,6 +20025,7 @@
           drawHand();
           drawF2lBar();
           drawTimerSeg();
+          drawCaseSeg();
           drawSetupSeg();
           for (const [k, id] of Object.entries(SETIDS)) $(id).value = set(k);
           syncMenus();
@@ -20811,6 +20885,8 @@
             .append(
               $("timerSeg").closest("label"),
               $("hintSeg").closest("label"),
+              $("caseSet"),
+              $("nowSet"),
             );
           if (grid.nextElementSibling && !grid.nextElementSibling.id)
             grid.nextElementSibling.remove();
@@ -22377,7 +22453,7 @@
           function addTime() {
             popup(
               "Add time",
-              '<form id="enterTime"><label>Time, like 23.45 or 1:02.30<input required inputmode="decimal" placeholder="23.45" id="seconds"></label><label>Scramble (only if you want)<textarea id="typedScr"></textarea></label><button class="btn pri">Save time</button></form>',
+              '<form id="enterTime"><label>Time, like 23.45 or 1:02.30<input required inputmode="decimal" placeholder="23.45" id="seconds"></label><label>Scramble (optional)<textarea id="typedScr"></textarea></label><button class="btn pri">Save time</button></form>',
             );
             $("seconds").focus();
             $("enterTime").onsubmit = (e) => {

@@ -154,7 +154,7 @@
     if (cx.length >= 20) {
       const m = mean(cx.map((s) => s.cx.m)),
         b = mean(cx.map((s) => s.cx.b));
-      if (m - b >= 2.5) out.push({ k: "crosses", t: `Your crosses are averaging ${m.toFixed(1)} moves across your last ${cx.length}, and they could've been ${b.toFixed(1)}. It's worth a bit of time on just the cross.`, hot: 1 });
+      if (m - b >= 2.5) out.push({ k: "crosses", t: `Your crosses are averaging ${m.toFixed(1)} moves across your last ${cx.length}, and they could've been ${b.toFixed(1)}. Want to spend some time practicing just the cross?`, hot: 1 });
     }
     // a case that keeps catching you out
     const by = {};

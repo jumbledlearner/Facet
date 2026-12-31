@@ -2675,3 +2675,144 @@ body.strip.hand #handPad {
 body.strip[data-view="solve"]:not(.hand):not([data-print="off"]) .grid :is(#handLink, .statusrow) a {
   color: #a5dcff;
 }
+
+/* ---------- the case, next to the timer when you're not timing ---------- */
+#split {
+  position: relative;
+}
+.ccX {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 14px;
+  cursor: pointer;
+}
+#split:has(.ccX) .ccTop {
+  padding-right: 34px;
+}
+.hcase + .hcase {
+  margin-top: 10px;
+}
+.hx {
+  display: none;
+}
+.hintMore {
+  display: none;
+  border: 0;
+  background: none;
+  color: var(--acc);
+  font-weight: 600;
+  font-size: 13.5px;
+  min-height: 34px;
+  padding: 0;
+  cursor: pointer;
+}
+body.strip.casein[data-view="solve"]:not(.focus):not(.hand) .grid {
+  /* the hint has the name in it already */
+  &:has(#hint > *) #now {
+    display: none;
+  }
+  & .hintMore {
+    display: block;
+  }
+  & .hx {
+    display: block;
+  }
+  /* long algs go onto a second line, not smaller and smaller */
+  & #hint .halg {
+    white-space: normal;
+    overflow: visible;
+  }
+  & .hb {
+    color: var(--soft);
+    font-weight: 500;
+  }
+  & #hint .hint,
+  & #now:has(> *) {
+    background: color-mix(in srgb, var(--panel) 90%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin: 0;
+  }
+  & #now h2 {
+    font-size: 17px;
+    margin: 0 0 6px;
+  }
+  & #now .pair {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+body.strip.casein:not(.caseopen)[data-view="solve"]:not(.focus):not(.hand) .grid {
+  & .hcase + .hcase,
+  & #now .pair ~ .pair,
+  & #hint :is(.recog, .trigtog, [data-altk]) {
+    display: none;
+  }
+  /* an F2L pair has two pictures. the 3D one is the pair on your cube, so keep that one */
+  & .hcase > div:has(> svg:first-child):has(> svg:last-child) > svg:first-child {
+    display: none;
+  }
+  & .hcase > div > svg:last-child:not(:first-child) {
+    order: -1;
+  }
+}
+/* opened up with More, it goes underneath, where there's room for all of it */
+@media (min-width: 901px) {
+  body.strip.casein:not(.caseopen)[data-view="solve"]:not(.focus):not(.hand) .grid {
+    & #hint:has(> *),
+    & #now:has(> *) {
+      grid-column: 1 / -1;
+      grid-row: 1 / 5;
+      align-self: center;
+      justify-self: start;
+      width: 31%;
+      margin: 14px 0 14px 31%;
+      box-sizing: border-box;
+      z-index: 2;
+    }
+    & #hint:has(.hx) {
+      width: 23%;
+    }
+    & .hintMore {
+      margin-left: 68px;
+    }
+    /* keeps the message out from under it */
+    & :is(.statusrow, #handTip, #handLink) {
+      max-width: calc(31% + 31% - 60px);
+    }
+  }
+  /* 1:16.78 is a lot wider than 43.20 */
+  body.strip.casein.longtime:not(.caseopen)[data-view="solve"]:not(.focus):not(.hand) .grid #timer {
+    font-size: clamp(52px, 5vw, 68px);
+  }
+}
+@media (max-width: 600px) {
+  body.strip #split:has(.ccX) .ccTop {
+    gap: 8px;
+    padding-right: 26px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  body.strip #split:has(.ccX) .ccTop strong {
+    font-size: 22px;
+  }
+}
+.lvNever {
+  display: block;
+  margin: 8px auto -8px;
+  min-height: 36px;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
