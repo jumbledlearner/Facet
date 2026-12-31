@@ -75,29 +75,43 @@ const savedBit=(k,shape)=>{const L=all[k];if(!L?.bits||L.cases.some(c=>c.id===sh
 const padButtons=sides=>'<div class="padRow">'+[...sides,...sides.map(s=>s+"'")].map(m=>btn('pad:'+m,'',pretty(m),'move','Try '+pretty(m))).join('')+btn('pad:reset','RotateCcw','','','Put it back')+'</div>'
 // try the moves: turns the puzzle for you and leaves it there
 let padBusy=false
-// shows a short alg on the big puzzle, then goes back to where you were. it's only for watching, so your place in the lesson doesn't change
-const WATCH={righty:["R U R' U'",[-.6,.49]],lefty:["L' U' L U",[.6,.49]]}
-async function watchAlg(k){
- pause()
- const id=epoch,[alg,cam]=WATCH[k],was=[yaw,pitch],ms=alg.split(' '),ok=()=>id===epoch
- if(innerWidth<=800)$('player').scrollIntoView({block:'center',behavior:calm()?'instant':'smooth'})
- let s=(sceneFrame||frames[index]).map(b=>({...b,match:'plain',label:undefined}))
- activeTurn=s;camTo(cam);await wait(calm()?250:900)
- for(let i=0;i<ms.length;i++){
-  if(!ok())return
-  $('caption').innerHTML='<span>'+ms.map((m,j)=>j===i?'<b>'+pretty(m)+'</b>':pretty(m)).join(' ')+' · '+words(ms[i])+'</span>'
-  const t0=performance.now(),len=620/data.speed
-  await new Promise(done=>requestAnimationFrame(function go(t){
-   if(!ok())return done()
-   const q=Math.min(1,Math.max(0,(t-t0)/len));activeTurn=move(pid,s,ms[i],q*q*(3-2*q));paint()
-   q<1?requestAnimationFrame(go):done()
-  }))
-  if(!ok())return
-  s=move(pid,s,ms[i]);activeTurn=s;paint();await wait(220/data.speed)
- }
- await wait(900);if(!ok())return
- activeTurn=null;camTo(was);update()
+// Show me: plays an alg on the big puzzle, over and over, until you stop it. your place in the lesson doesn't change
+// a righty or a lefty just keeps going, because that's how you'd practice it. anything longer starts just before it finishes the step,
+// so every time round you see what it's for
+const watchFrom=alg=>{
+ const plain=s=>s.map(b=>({...b,match:'plain',label:undefined}))
+ return Object.values(TRIGGERS).some(T=>T.alg===alg)?plain(sceneFrame||frames[index]):plain(apply(pid,frames.at(-1),inverse(alg)))
 }
+const LEFTY=[.6,.49]
+async function watchAlg(alg){
+ if(liveOn()||lettersOn)return
+ if(watching===alg)return stopWatch()
+ pause()
+ const id=epoch,ms=split(alg),ok=()=>id===epoch,rounds=Object.values(TRIGGERS).some(T=>T.alg===alg),first=watchFrom(alg)
+ watching=alg;showBtns();transport();$('phase').textContent=''
+ if(innerWidth<=800)$('player').scrollIntoView({block:'center',behavior:calm()?'instant':'smooth'})
+ let s=first
+ activeTurn=s
+ if(ms[0][0]==='L'&&pid===3){watchCam=[yaw,pitch];camTo(LEFTY)}else paint()
+ await wait(calm()?250:800)
+ while(ok()){
+  for(let i=0;i<ms.length;i++){
+   if(!ok())return
+   $('caption').innerHTML='<span>'+(ms.length>9?'<b>'+pretty(ms[i])+'</b>':ms.map((m,j)=>j===i?'<b>'+pretty(m)+'</b>':pretty(m)).join(' '))+' · '+words(ms[i])+'</span>'
+   const t0=performance.now(),len=620/data.speed
+   await new Promise(done=>requestAnimationFrame(function go(t){
+    if(!ok())return done()
+    const q=Math.min(1,Math.max(0,(t-t0)/len));activeTurn=move(pid,s,ms[i],q*q*(3-2*q));paint()
+    q<1?requestAnimationFrame(go):done()
+   }))
+   if(!ok())return
+   s=move(pid,s,ms[i]);activeTurn=s;paint();await wait(220/data.speed)
+  }
+  await wait((rounds?450:1300)/data.speed);if(!ok())return
+  if(!rounds){s=first;activeTurn=s;paint();await wait(700/data.speed)}
+ }
+}
+function stopWatch(){pause();update();if(sceneFrame)paint()}
 async function padTurn(m){
  if(padBusy||!part()?.pad)return
  stopScenes();transport()

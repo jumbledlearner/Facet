@@ -199,5 +199,6 @@ body.light dialog{--playBg:#e6e9ed}
 @media(max-width:580px){#tiles{grid-template-columns:repeat(3,minmax(0,1fr))}#tiles button{min-width:0}#tiles canvas{max-width:100%}}
 .inLink{display:inline;padding:0;background:none;color:var(--mint);font:inherit;font-weight:620;text-decoration:underline;text-underline-offset:3px}.whereMid,.wherePhone{display:none}@media(max-width:1050px){.whereWide{display:none}.whereMid{display:inline}}@media(max-width:800px){.whereMid{display:none}.wherePhone{display:inline}}
 #letterFront{margin:0 0 12px;font-size:14px;color:var(--dim)}#letterFront b{color:var(--fg)}
-.watchAlg{align-self:flex-start;background:var(--soft);color:var(--mint);padding:8px 13px;font-size:14px;font-weight:620;border-radius:10px}.pcard .algLine{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 12px}
+.watchAlg{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;background:var(--soft);color:var(--mint);padding:8px 13px;font-size:14px;font-weight:620;border-radius:10px}.pcard .algLine{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 12px}
 .pcard .algLine b{flex:none;width:auto;margin:0;padding:0}.pcard .algLine .watchAlg{align-self:center}
+body:not(.cubeOn) .trigs,.cubeLive .watchAlg{display:none}

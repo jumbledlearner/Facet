@@ -531,7 +531,14 @@
     requestAnimationFrame(tick)
   }
   const HOLD2 = "Hold it with yellow on top. The yellow, blue and orange corner goes at the back right."
+  // Learn the sexy move and friends count your turns, so they only turn up with a smart cube connected
+  const cubeHere = () => {
+    document.body.classList.toggle('cubeOn', window.cubeOn())
+    document.body.classList.toggle('cubeLive', !!on)
+  }
+  setInterval(cubeHere, 1000)
   function bar() {
+    cubeHere()
     const can = app && (pid === 3 && +routeNo < 2 || pid === 2 && +routeNo < 2)
     let el = $('liveBar')
     if (!can && !on) return el && el.remove(), slider.remove()

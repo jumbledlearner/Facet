@@ -316,13 +316,11 @@ const beginner3=[
    "We're going to finish off the white layer now.",
    "This is where we're going to introduce our first algorithm, which is really just a fancy word for a sequence of moves.",
    {
-    "alg": "R U R' U'",
-    "watch": "righty"
+    "alg": "R U R' U'"
    },
    "This particular algorithm is called the Righty alg, or the one the community has affectionately come to know as the \"sexy move\"  It's recommended to repeat this series of moves until it becomes muscle memory, as you will be using it a lot.  I'd also recommend you do the same for it's mirror counterpart the lefty alg  (L' U' L U)  as you will be using these two algs a lot.",
    {
-    "alg": "L' U' L U",
-    "watch": "lefty"
+    "alg": "L' U' L U"
    },
    "Find a corner piece in the top layer with white on it. The other two colors tell you exactly where that corner belongs. For example, a white, green and orange corner belongs between the white, green and orange centers.",
    "Turn the top layer until the corner is directly above where it belongs, then hold the cube so that corner is at the top right of the face you're looking at.",

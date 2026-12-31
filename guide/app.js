@@ -82,7 +82,12 @@ function sidebar(){
  $('lessons').innerHTML='<div class="sidehead"><h3>'+(method?'Solve steps':names[routeNo]+' cases')+'</h3><small>'+done+' / '+len+'</small></div><div class="meter"><i style="width:'+100*done/len+'%"></i></div>'+stepList()+'<div class="asideFoot">'+(method&&pid===4&&routeNo!=2?btn('go:4:2:0','Play','Full walkthrough'+chev):method?btn('methods','Layers3','Change method'+chev):btn('cases','LayoutGrid','All cases'+chev))+'</div>'
 }
 // body can be one bit of text or a list of paragraphs, with {alg} for an algorithm
-const bodyText=b=>[].concat(b).map(p=>p.alg?'<div class="algLine">'+(p.for?'<span>'+p.for+'</span>':'')+'<b>'+pretty(p.alg)+'</b>'+(p.watch?'<button class="watchAlg" data-act="watch:'+p.watch+'">Show me the '+p.watch+'</button>':'')+triggersIn(p.alg)+'</div>':'<p>'+p+'</p>').join('')
+// the Show me button on every alg. watching is the one that's playing, and watchCam is where you were looking from before it moved
+let watching=null,watchCam=null
+const showBtn=alg=>'<button class="watchAlg" data-watch="'+alg+'" aria-pressed="'+(watching===alg)+'">'+ic(watching===alg?'Pause':'Play',15)+'Show me</button>'
+const showBtns=()=>document.querySelectorAll('[data-watch]').forEach(b=>{b.outerHTML=showBtn(b.dataset.watch)})
+document.addEventListener('click',e=>{const b=e.target.closest('[data-watch]');if(b)watchAlg(b.dataset.watch)})
+const bodyText=b=>[].concat(b).map(p=>p.alg?'<div class="algLine">'+(p.for?'<span>'+p.for+'</span>':'')+'<b>'+pretty(p.alg)+'</b>'+showBtn(p.alg)+triggersIn(p.alg)+'</div>':'<p>'+p+'</p>').join('')
 function info(){
  let isSaved=data.saved.includes(keyNow),done=data.done[keyNow],len=method?method.lessons.length:sets[routeNo].length
  $('instruct').innerHTML='<div class="line"><div><div class="eyebrow">'+(method?'Step ':'Case ')+String(step+1).padStart(2,'0')+' / '+String(len).padStart(2,'0')+'</div><h1>'+lesson.name+'</h1></div><div class="end">'+btn('star','Bookmark','',isSaved?'on':'',isSaved?'Unsave':'Save')+btn('setup','Copy','','','Setup and solution')+'</div></div>'+bodyText(lesson.body)+'<div class="actions">'+(step>0?btn('prev','ChevronLeft','','flat','Previous step'):'')+btn('tip','Lightbulb','Hint','flat')+btn('setup','Rotate3d','Setup')+btn('notation','BookText','Moves','mobile')+'<div class="end">'+btn('mark',done?'CheckCircle2':'Check',done?'Done':'Mark done',(done?'on ':'')+'desk')+btn('next','',step+1===len?'Finish '+ic('Check',15):(lesson.shape==='letters'?letterStart[Math.floor(Math.random()*letterStart.length)]:'Next')+' '+ic('ChevronRight',16),'primary',step+1===len?'Finish':'Next')+'</div></div><div id="tip" hidden>'+lesson.tip+(lesson.jump?btn('p:3','ChevronRight','3×3 guide','on'):'')+'</div>'+questions()
@@ -96,7 +101,7 @@ function controls(){
  transport()
 }
 function transport(){
- const going=playing||sceneOn;$('transport').innerHTML=btn('back','StepBack','','','Previous move')+btn('play',going?'Pause':'Play','','primary',going?'Pause':'Play',22)+btn('forward','StepForward','','','Next move')
+ const going=playing||sceneOn||watching;$('transport').innerHTML=btn('back','StepBack','','','Previous move')+btn('play',going?'Pause':'Play','','primary',going?'Pause':'Play',22)+btn('forward','StepForward','','','Next move')
 }
 const axisNames={U:'top',D:'bottom',F:'front',B:'back',R:'right',L:'left',BR:'back right',BL:'back left',DR:'lower right',DL:'lower left',DBR:'lower back right',DBL:'lower back left',Rs:'middle slice like R',M:'middle slice like L',E:'middle slice like D',S:'middle slice like F',x:'whole puzzle like R',y:'whole puzzle like U',z:'whole puzzle like F'}
 function words(m,brief=false){
@@ -137,7 +142,9 @@ function update(){
  if(pageReady)partWords()
 }
 function pause(){
- ++epoch;playing=false;busy=false;activeTurn=null;stopScenes();window.speechSynthesis?.cancel();if(frames){paint();transport()}
+ ++epoch;playing=false;busy=false;activeTurn=null;stopScenes();window.speechSynthesis?.cancel()
+ if(watching){watching=null;if(watchCam){camId++;[yaw,pitch]=watchCam;watchCam=null}showBtns()}
+ if(frames){paint();transport()}
 }
 function say(m){
  return new Promise(resolve=>{if(!data.voice||!window.speechSynthesis)return resolve()
@@ -175,7 +182,7 @@ async function turn(back=false){
  if(playing&&!loop&&lesson.stops?.includes(index)){playing=false;transport();update();return}
  if(playing)turn()
 }
-function play(){if(lettersOn||liveOn())return;if(playing)return pause();if(parting()&&partPlay())return;pause();playing=true;transport();turn()}
+function play(){if(lettersOn||liveOn())return;if(watching)return stopWatch();if(playing)return pause();if(parting()&&partPlay())return;pause();playing=true;transport();turn()}
 function seek(n){if(lettersOn||liveOn())return;pause();index=+n;update();paint()}
 $('seek').oninput=e=>seek(e.target.value)
 let canvas=$('puzzle')
@@ -258,7 +265,6 @@ document.addEventListener('click',async e=>{
  case 'quiz':quizHelp(v);break
  case 'try':tryOpen();break
  case 'playground':playOpen();break
- case 'watch':watchAlg(v);break
  case 'mine':playOpen();break
  case 'hands':setHands(v);if($('modal').open)playOpen();break
  case 'clinic':clinic();break
@@ -314,6 +320,6 @@ document.addEventListener('keydown',e=>{if(e.repeat||e.altKey||e.ctrlKey||e.meta
  if(e.code==='Space'){e.preventDefault();play()}
  if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();pause();turn(e.code==='ArrowLeft')}
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(playing||watching))pause()})
 const fromLink=location.hash.slice(1);choose(all[fromLink]?fromLink:current(),false)
 new ResizeObserver(sizeCanvas).observe($('view'))
