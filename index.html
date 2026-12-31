@@ -14670,10 +14670,7 @@
             } else if (b.k === "cross") backTo(sv, 1, "cross", `Same cross as your ${fmt(eff(sv))} solve. There's one in ${sv.cx.b}.`);
             else if (b.key) {
               const ak = algKeyFor(b.key);
-              if (ak) {
-                startCaseScramble(ak);
-                window.goView("train");
-              }
+              if (ak && data.algs[ak]) pracOpen(data.algs[ak].alg, caseName(caseOfKey(ak)) || data.algs[ak].name); // right here in the practice box, no need to go off to Train
             } else {
               const L = b.from,
                 left = 6 - L;
@@ -15943,7 +15940,7 @@
           }
           el.hidden = false;
           const back = prac.T && prac.T.off ? tkUndo(prac.T) : "";
-          el.innerHTML = `<div class="ph">Practising <b>${esc(prac.name)}</b>${prac.n ? `<span class="pcount">×${prac.n}</span>` : ""}<button class="btn sm" id="pracRe" style="margin-left:auto">Restart</button><button class="btn sm pri" id="pracDone">Done</button></div>
+          el.innerHTML = `<div class="ph">Practicing <b>${esc(prac.name)}</b>${prac.n ? `<span class="pcount">×${prac.n}</span>` : ""}<button class="btn sm" id="pracRe" style="margin-left:auto">Restart</button><button class="btn sm pri" id="pracDone">Done</button></div>
     <div class="pbody">${(prac.pics ??= pracPics(prac.alg))}<div><div class="pa">${prac.T ? tkHTML(prac.T) : algGroupHTML(prac.alg)}</div>${trigToggle(prac.alg)}${back ? `<div><span class="undo2">${back}</span></div>` : ""}
     <div class="sub">${prac.n ? `<span class="pn">${esc(doneMsg(prac.n))}</span>` : "Do it on your cube, any angle. Nothing gets saved, just practice."}</div></div></div>`;
           fitAlgs();
