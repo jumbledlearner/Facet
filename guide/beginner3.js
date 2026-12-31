@@ -323,8 +323,8 @@ const beginner3=[
     "alg": "L' U' L U"
    },
    "Find a corner piece in the top layer with white on it. The other two colors tell you exactly where that corner belongs. For example, a white, green and orange corner belongs between the white, green and orange centers.",
-   "Turn the top layer until the corner is directly above where it belongs, then hold the cube so that corner is at the top right of the face you're looking at.",
-   "Now do the Righty alg. Repeat this until the corner is in place. Depending on which way the white sticker is facing, you may need to do it a few times."
+   "Turn the top layer until the corner is directly above where it belongs, then hold the cube so that corner is at the top right or top left of the face you're looking at.",
+   "If the corner is on the right, do the righty alg, if the corner is on the left, do the lefty alg. Repeat this until the corner is facing the bottom! Depending on which way the white sticker is facing, you may need to do the alg up to 5 times"
   ],
   "ask": "When it's above its spot, which way is the white facing?",
   "tip": "If a white corner is stuck in the bottom layer, hold it at the bottom right and perform the algorithm once to bring it back out.",
