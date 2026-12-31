@@ -9574,7 +9574,7 @@
               best = v;
             }
           }
-          return best.map((m) => lab(m.face, m.q)).join(" ");
+          return withSlices(best) || best.map((m) => lab(m.face, m.q)).join(" ");
         }
         function spotPause() {
           if (phase === "solving" || phase === "ready" || (smartOn() && !nuts) || pd)
@@ -13491,7 +13491,14 @@
           while (b > a && ms[b - 1].face === "U") b--;
           return ms.slice(a, b);
         }
-        const ftKey = (ms) => ms.map((m) => m.face + m.q).join(" ");
+        // R2 L2 and L2 R2 are the same thing (an M2), and the cube can report the two sides in either order
+        const SIDE = { R: 0, L: 0, U: 1, D: 1, F: 2, B: 2 };
+        function ftKey(ms) {
+          const k = ms.map((m) => m.face + m.q);
+          for (let i = 1; i < k.length; i++)
+            if (SIDE[k[i][0]] === SIDE[k[i - 1][0]] && k[i] < k[i - 1]) [k[i - 1], k[i]] = [k[i], k[i - 1]];
+          return k.join(" ");
+        }
         // same alg? compare the plain face turns, from any side and ignoring U turns before/after
         function sameAlg(x, y) {
           const A = stripAuf(Trainer.merge(x)),
@@ -13544,6 +13551,39 @@
             used = best.c;
           }
           return used === rec.length ? toks.join(" ") : null;
+        }
+        // R2 L2 D' L' R... back to M2 U' M... only if it's got real slices in it and they leave the cube the way up it started,
+        // so an R L' that's just an R and an L' stays like that. null if there's nothing to tidy
+        function withSlices(ms) {
+          const s = toNotation(ms);
+          if (!s || !/[MES]/.test(s)) return null;
+          const c = Engine.solved();
+          for (const m of Engine.parse(s)) Engine.apply(c, m);
+          return Engine.sameState(c, stateOf(ms)) && sameCenters(c) ? s : null;
+        }
+        const sameCenters = (c) =>
+          ["U", "F", "R"].every((f) => {
+            const p = Engine.FACEDIR[f];
+            return Engine.stickerAt(c, p, f) === Engine.stickerAt(Engine.solved(), p, f);
+          });
+        // algs that got saved as the side turns before that was fixed. two slices could be how you typed it, three or more never is
+        function tidySlices() {
+          const tidy = (alg) => {
+            try {
+              if (!/^[RLUDFB2' ]+$/.test(alg)) return alg;
+              if ((alg.match(/R\S* L|L\S* R|U\S* D|D\S* U|F\S* B|B\S* F/g) || []).length < 3) return alg; // no slices in there, don't waste time looking
+              const s = withSlices(Trainer.merge(Engine.parse(alg)));
+              return s && s.match(/[MES]/g).length > 2 ? s : alg;
+            } catch (e) {
+              return alg;
+            }
+          };
+          for (const a of Object.values(data.algs || {})) {
+            if (!a || !a.alg || (a.stage !== "oll" && a.stage !== "pll")) continue;
+            a.alg = tidy(a.alg);
+            if (a.alts) a.alts = [...new Set(a.alts.map(tidy))].filter((x) => x !== a.alg);
+          }
+          spotLib = null;
         }
         function prettyFrom(ms) {
           let bestS = null,
@@ -16015,6 +16055,10 @@
           )
             return;
           if (swapNo.has(e.ck + alg)) return; // you said no to this one already
+          try {
+            const turns = (a) => Trainer.faceTurns(Engine.parse(a));
+            if (mine && sameAlg(turns(mine.alg), turns(alg))) return; // it's the one you've got, just written differently
+          } catch (_) {}
           let c = null;
           try {
             c = Analysis.caseOfAlg(Engine.parse(alg));
@@ -19126,6 +19170,7 @@
             fast: obj.fast || data.fast || [],
             pbs: obj.pbs || data.pbs || {},
           };
+          tidySlices();
           applySettings();
           drawAlgs();
           stats();
@@ -19199,6 +19244,7 @@
               pbs: saved.pbs || {},
             };
             ollRename();
+            tidySlices();
             applySettings();
             drawAlgs();
             stats();
