@@ -2816,3 +2816,28 @@ body.strip.casein:not(.caseopen)[data-view="solve"]:not(.focus):not(.hand) .grid
   text-decoration: underline;
   cursor: pointer;
 }
+/* the ✕ belongs to the card, not the whole row, and nothing sits under it */
+.coachCard,
+.srows {
+  position: relative;
+}
+.srows:has(.ccX) .srhd {
+  padding-right: 34px;
+}
+.crossn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 4px 0 8px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.crossn strong {
+  font: 500 30px var(--fbig);
+  letter-spacing: -0.8px;
+  color: var(--ink);
+}
+.crossn.perfect strong {
+  color: var(--grn);
+}

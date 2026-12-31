@@ -12819,10 +12819,7 @@
             scrStates.push(Engine.clone(s));
           }
           // a funny line under the timer. modes you hold differently get the how to hold it tip in the small text under the scramble instead
-          if (
-            (mode === "drill" || SOLVE_FRAME.includes(mode)) &&
-            !/on top/.test(scrNote)
-          )
+          if (solveHold() && !/on top/.test(scrNote))
             scrNote =
               (scrNote ? scrNote + " " : "") +
               `Hold it ${wb ? "yellow" : "white"} on top, green in front.`;
@@ -12875,9 +12872,9 @@
           },
         ];
         let patSel = "checker";
-        const SOLVE_FRAME = ["ll", "lsll", "ru", "lu", "ruf", "mu", "pattern"]; // practice scrambles shown how you solve (yellow on top), not WCA style
+        const solveHold = () => mode !== "full"; // only a normal full solve is scrambled WCA style, white on top. everything else is how you solve it, yellow on top
         function drawScr() {
-          const solveFrame = mode === "drill" || SOLVE_FRAME.includes(mode),
+          const solveFrame = solveHold(),
             lb = (m) => (solveFrame ? m.label : toCubeLabel(m)),
             rawLb = (f) => (solveFrame && wb ? FMAP[f] : f);
           let h = scramble
@@ -13067,8 +13064,8 @@
             (data.settings || {}).autocal === "on"
           ) {
             try {
-              // you've just scrambled, so it's held the scramble way: white on top, apart from the modes scrambled how you solve
-              SDK.calibrateGyro(wb && SOLVE_FRAME.includes(mode));
+              // you've just scrambled, so it's held the scramble way: white on top, apart from everything scrambled how you solve
+              SDK.calibrateGyro(wb && solveHold());
             } catch (e) {}
           }
           resetSticky();
@@ -14544,7 +14541,9 @@
             ? ""
             : data.settings?.splitOff && lastSplit()
               ? '<button class="btn sm" data-co="open">Show last solve</button>'
-              : (coachHTML() || rowsHTML()) + (lastSplit() ? '<button class="ccX" data-co="close" aria-label="Close your last solve" title="Close">✕</button>' : "");
+              : lastSplit()
+                ? (coachHTML() || rowsHTML()).replace(/<\/(section|div)>$/, '<button class="ccX" data-co="close" aria-label="Close your last solve" title="Close">✕</button></$1>')
+                : rowsHTML();
           if (el.dataset.html === html) return; // drawing it again would cut the bar short while it's filling
           el.dataset.html = html;
           el.innerHTML = html;
@@ -14841,6 +14840,13 @@
           if (p.length) out.push(["PLL", sum(p), SHARE.pll, STCOL[6]]);
           return out;
         }
+        // practicing the cross? how many moves you did it in matters more than anything else here
+        const crossMoves = (sv) => {
+          const c = ["cross", "xcross"].includes(sv.mode) && sv.cx;
+          if (!c || !c.m) return "";
+          const s = (n) => `${n} move${n === 1 ? "" : "s"}`;
+          return `<div class="crossn${c.p ? " perfect" : ""}"><strong>${s(c.m)}</strong>${c.b == null ? "" : `<span>${c.p ? "The best you could do" : `Best possible was ${c.b}`}</span>`}</div>`;
+        };
         function rowsHTML() {
           const sv = lastSplit();
           if (!sv)
@@ -14857,6 +14863,7 @@
             }<b>${(t / 1000).toFixed(2)}</b>${aim ? goalGap(t, aim) : "<span></span>"}</div>`;
           return (
             `<div class="srows"><div class="srhd">${vsHTML(sv, "split")}<span class="tpsl"><b>${tps.toFixed(1)}</b> TPS</span></div>` +
+            crossMoves(sv) +
             L.map(line).join("") +
             (vsAvg() && !L.some((r) => r[2])
               ? '<p class="sub srgap">Your average shows up here after a few more solves.</p>'
@@ -19261,6 +19268,13 @@
         // ========== modes ==========
         function setMode(m, ...rest) {
           if (m !== "full" && otherEvent) window.resetEvent();
+          if (/^f2l[23]$/.test(m)) {
+            // having another go from a solve with 2 or 3 pairs left: that's F2L with that many picked, so the next scramble knows what to make
+            data.settings = data.settings || {};
+            data.settings.f2lp = m[3];
+            data.settings.f2ls = "any";
+            m = "f2l";
+          }
           statMode = null;
           const r = setModeX(m, ...rest);
           try {
@@ -21014,7 +21028,7 @@
             '<span>Focus mode while solving</span><select id="sFocus"><option value="on">On: only the time, case and cube</option><option value="off">Off</option></select>',
           );
           setPanel.querySelector(".sets").append(focusLab);
-          DEFSET.focus = "on";
+          DEFSET.focus = "off";
           $("sFocus").value = set("focus");
           $("sFocus").addEventListener("change", () => {
             data.settings = data.settings || {};
