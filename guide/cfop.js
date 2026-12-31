@@ -62,7 +62,7 @@ window.cfop=(()=>{
  const US=[[],['U'],["U'"],['U2']],YS=[[],['y'],["y'"],['y2']]
  const SPIN={y:{F:'L',L:'B',B:'R',R:'F',U:'U',D:'D'}} // y takes the front round to the left
  const spun=(m,k)=>{let b=m[0];while(k--)b=SPIN.y[b];return b+m.slice(1)},
-  mirror=m=>({R:'L',L:'R'}[m[0]]||m[0])+['',"'",'2',''][amount(m)] // the same thing with your other hand
+  mirror=m=>({R:'L',L:'R'}[m[0]]||m[0])+(m[1]==='w'?'w':'')+['',"'",'2',''][amount(m)] // the same thing with your other hand
  const NAMES={FR:'front right',RB:'back right',BL:'back left',LF:'front left'}
  let F2L=null
  const list=()=>F2L||=sets.f2l.map(alg).flatMap((a,i)=>[{a,i,k:'FR'},{a:a.map(mirror),i,k:'LF',left:1}])

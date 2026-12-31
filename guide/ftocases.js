@@ -30,17 +30,21 @@ const ftoSets={
  famWhite:[11,14,16,20,23,25,38,41,43,65,68,70],
 }
 const ftoDemos={
+ // the whole center, built with the same trick five times. it plays by itself at the start of the page
+ 'w-build':{hold:'left',view:[1.05,0.42],
+  setup:"BR' R' U F' R' U' R' U F' R U' L U BL BL' U' L' L U BL R' U' F R' U F' L F' U L' F' U'",
+  parts:["U F L","U' F L'","F U' R","F' U R","BL' U' L'"].map(m=>[m,{glow:[29,30,31,32,33,34]}])},
  'w-trick':{hold:'front',view:[-0.23,0.5],
-  setup:"U' D' L' U' D' BL' L' B D' R' U' L' BL' L'",
+  setup:"F' U' L U BR B' F R' F' U BR F' R",
   parts:[
-   ["R'",{glow:[56,33,47]}],
-   ["R",{glow:[56,33,47]}],
+   ["R'",{glow:[2,4,5]}],
+   ["R",{glow:[2,4,5]}],
   ]},
  'w-trick2':{hold:'front',view:[-0.23,0.5],
-  setup:"U' D' L' U' D' BL' L' B D' R' U' L' BL' L'",
+  setup:"F R' U D' BL BR R' D U B' R' BR L",
   parts:[
-   ["U",{glow:[47,57,32]}],
-   ["R'",{glow:[47,57,32]}],
+   ["U",{glow:[5,3,2]}],
+   ["R'",{glow:[5,3,2]}],
   ]},
  'w-joined':{hold:'front',view:[-0.23,0.5],
   setup:"R BL L D R' BL' F' U B' BL BR' D U U'",

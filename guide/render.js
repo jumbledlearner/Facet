@@ -19,16 +19,18 @@ function mutedColor(hex){
  const v=parseInt(hex.slice(1),16)
  return '#'+[v>>16,(v>>8)&255,v&255].map((k,i)=>Math.round(k*.34+[15,19,24][i]).toString(16).padStart(2,'0')).join('')
 }
+// how big each puzzle's drawn, and the pyraminx sits a bit lower. play.js needs to know as well
+const drawSize=id=>({megaminx:.241,fto:.234,skewb:.247,pyraminx:.246,sq:.24,pmx:.3}[id]||.274),drawTilt=id=>id==='pyraminx'?.39:0
 function render(el,id,s,yaw=-.60,pitch=.49,col=palette,mini=false,mark=false){
- let c=el.getContext('2d'),w=el.width,h=el.height,dim=Math.min(w,h),size=dim*({megaminx:.241,fto:.234,skewb:.247,pyraminx:.246,sq:.24,pmx:.3}[id]||.274)
+ let c=el.getContext('2d'),w=el.width,h=el.height,dim=Math.min(w,h),size=dim*drawSize(id)
  if(mini)size*=1.056
  if(el.zoom)size*=el.zoom // the ones you turn yourself are drawn bigger, so they're easier to drag
- let tilt=id==='pyraminx'?.39:0
+ let tilt=drawTilt(id)
  let cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
  function tr([x,y,z]){let l=-sy*x+cy*z;return [x*cy+z*sy,y*cp-l*sp,y*sp+l*cp]}
  function proj(p){let [x,y,z]=tr(p);return [w/2+x*size,h/2+(tilt-y)*size,z]}
  c.clearRect(0,0,w,h)
- let polys=s.filter(b=>tr(b.n)[2]>.00005).map(b=>({v:b.v.map(proj),p:proj(b.p),n:tr(b.n),b})).sort((a,b)=>a.p[2]-b.p[2])
+ let polys=s.filter(b=>tr(b.n)[2]>.00005).map(b=>({v:b.v.map(proj),p:proj(b.p),n:tr(b.n),b})).sort((a,b)=>a.p[2]-(a.b.c==='_')*.35-b.p[2]+(b.b.c==='_')*.35)
  if(!mini)el.drawn={polys,s}
  if(!mini){
  let pts=polys.flatMap(z=>z.v).sort(([a],[b])=>a-b)
@@ -60,10 +62,11 @@ function render(el,id,s,yaw=-.60,pitch=.49,col=palette,mini=false,mark=false){
  }else c.fill()
  if(!mini){c.strokeStyle='rgba(255,255,255,.27)';c.lineWidth=dim*.0023;c.stroke()}
  }
+ if(!mini&&el.arrows)drawArrows(c,el.arrows,proj,tr,dim)
  // words on the pieces. they sit just outside the puzzle with a line to the piece, and move apart if they'd overlap
  if(!mini&&mark){
   let f=Math.max(11*(window.devicePixelRatio||1),dim*.036);c.font='650 '+f+'px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle'
-  let tags=polys.filter(z=>z.b.label&&z.n[2]>.1).map(({p,b})=>{
+  let tags=[...polys,...(el.marks||[]).map(m=>({p:proj(m.p),n:tr(m.n),b:{label:m.t}}))].filter(z=>z.b.label&&z.n[2]>.1).map(({p,b})=>{
    let dx=p[0]-w/2,dy=p[1]-h/2,tw=c.measureText(b.label).width+f*.9,side=dx<0?-1:1
    return {t:b.label,p,tw,side,x:Math.min(w-tw/2-f*.4,Math.max(tw/2+f*.4,p[0]+side*(size*.42+tw/2))),y:p[1]+(dy<0?-1:1)*size*.12}
   })
@@ -77,6 +80,26 @@ function render(el,id,s,yaw=-.60,pitch=.49,col=palette,mini=false,mark=false){
   }
  }
 
+}
+
+// where pieces are about to go. a line follows the way there with a dot running along it, and a ring means that one stays put.
+// anything round the back is drawn faint and dashed
+function drawArrows(c,A,proj,tr,dim){
+ const w=dim*.0125,run=(pts,from,to)=>{c.beginPath();for(let i=from;i<=to;i++){const p=proj(pts[i]);i===from?c.moveTo(p[0],p[1]):c.lineTo(p[0],p[1])}}
+ const front=p=>tr(p)[2]>0
+ c.save();c.lineCap='round';c.lineJoin='round'
+ for(const r of A.stay){
+  const p=proj(r.p);c.globalAlpha=front(r.p)?1:.3;c.beginPath();c.arc(p[0],p[1],dim*.03,0,7);c.lineWidth=w*1.7;c.strokeStyle='#0b1018';c.stroke();c.lineWidth=w*.8;c.strokeStyle=r.twist?'#ffdc45':'#ffffff';c.setLineDash(r.twist?[w*1.6,w*1.6]:[]);c.stroke();c.setLineDash([])
+ }
+ for(const a of A.go){
+  const n=a.pts.length-1,mid=front(a.pts[n>>1]);c.globalAlpha=mid?1:.35;c.setLineDash(mid?[]:[w*1.5,w*2])
+  const color=a.gap?'#ffffff':'#68edc7',e=proj(a.pts[n]),b=proj(a.pts[n-3]),len=Math.hypot(e[0]-b[0],e[1]-b[1])||1,ux=(e[0]-b[0])/len,uy=(e[1]-b[1])/len,h=dim*.042
+  const tip=(g)=>{c.beginPath();c.moveTo(e[0]+ux*g,e[1]+uy*g);c.lineTo(e[0]-ux*h-uy*(h*.62+g),e[1]-uy*h+ux*(h*.62+g));c.lineTo(e[0]-ux*h+uy*(h*.62+g),e[1]-uy*h-ux*(h*.62+g));c.closePath();c.fill()}
+  run(a.pts,0,n-2);c.lineWidth=w*2;c.strokeStyle='#0b1018';c.stroke();c.fillStyle='#0b1018';c.setLineDash([]);tip(dim*.007);c.setLineDash(mid?[]:[w*1.5,w*2])
+  run(a.pts,0,n-2);c.lineWidth=w;c.strokeStyle=color;c.stroke();c.setLineDash([]);c.fillStyle=color;tip(0)
+  if(A.t!==null){const q=Math.min(n-2,Math.round(A.t*n)),p=proj(a.pts[q]);c.beginPath();c.arc(p[0],p[1],dim*.015,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=w*.5;c.strokeStyle='#0b1018';c.stroke()}
+ }
+ c.restore()
 }
 
 // Stickers retain their array index through turns. Select physical pieces once,

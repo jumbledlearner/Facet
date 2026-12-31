@@ -52,7 +52,7 @@ steps3[0]=()=>[
   show:[{t:"This is one piece. It's got two colors because it goes round the edge of the cube.",lit:'@FR',tag:[['@FR/front','one edge']]},{t:"And here's all of them.",lit:'edge'}]},
  {case:'corners',n:'Corners',t:"Corners are the pointy bits. One piece, three colors, and there are eight of them.",m:"R U R' U' F2",lit:'corner',ok:'Corners only ever swap with other corners.',
   show:[{t:'One piece again, but this one has three colors.',lit:'@UFR',tag:[['@UFR/up','one corner']]},{t:"Two colors, it's an edge. Three colors, it's a corner. That's all you need to remember.",lit:'corner'}]},
- {case:'letters',n:'What the letters mean',t:"Each letter is a side. On its own it means turn that side a quarter of the way round, clockwise, as if you're looking straight at it. A wee mark after it, like <b>R′</b>, means go the other way. A <b>2</b> means do it twice.",
+ {case:'letters',n:'Cube Notation: What the letters mean',t:"Throughout this guide we are going to be twisting a lot of pieces, and using something we call algs or algorithms. To preform and memorize these we use notation so that we know what turns to make by using single letters to name each face of the cube For example  U (Up), D (Down), R (Right), L (Left), F (Front), and B (Back)</p><p>We turn them clockwise by default so R means turn the right side clockwise.</p><p>An apostrophe (') means we turn it ANTI clockwise. Try it out on the diagram <span class='whereWide'>to the left</span><span class='whereMid'>above</span><span class='wherePhone'>below</span>, or go to the <button class='inLink' data-act='playground'>Playground</button></p><p>A <b>2</b> means do it twice.",
   note:"Tap them and watch. Don't worry about memorizing them, that's what I'm here for."},
 ]
 

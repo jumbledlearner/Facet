@@ -177,3 +177,25 @@ body.light dialog{--playBg:#e6e9ed}
 .handsAsk{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0 6px;padding:10px 12px;border-radius:12px;background:var(--block);font-size:14px}.handsAsk span{flex:1 1 150px}.handsAsk button{background:var(--panel);color:var(--mint);min-height:40px;border:1px solid var(--edge)}
 @media(max-width:800px){#tryTabs{top:8px;left:8px;gap:5px}.playHelp button{font-size:12.5px;padding:6px 9px}}
 @media(max-width:360px){#tryTabs>button{font-size:0;gap:0}}
+
+/* Megaminx: the map, picking a route, the speed path and spot it */
+#megaMap{margin:12px 0}#spotIt{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0;padding:12px 16px;text-align:left;border:1px solid var(--edge);border-radius:14px;min-height:52px}#spotIt span{display:grid}#spotIt small{opacity:.72}
+.nets{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nets figure{margin:0;text-align:center}.nets svg{width:100%;max-height:300px;overflow:visible}.nets figcaption{font-size:13px;opacity:.75}
+.nets polygon{fill:var(--c);fill-opacity:.13;stroke:currentColor;stroke-opacity:.28;stroke-width:.025;cursor:pointer}.nets .in{fill-opacity:.95}.nets .mid{fill-opacity:.95;stroke-opacity:.6}.nets .now{stroke:currentColor;stroke-opacity:1;stroke-width:.075}
+.nets text{font:700 .3px Inter,sans-serif;text-anchor:middle;fill:#10151c;pointer-events:none}
+.netKey{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}.netKey span{display:flex;align-items:center;gap:6px}.netKey .k{width:14px;height:14px;border-radius:4px;border:1px solid currentColor;opacity:.5}.netKey .in{background:currentColor;opacity:.8}.netKey .now{border-width:3px;opacity:1}
+.routeCard{border:1px solid var(--edge);border-radius:14px;padding:14px 16px;margin:10px 0}.routeCard.on{border-color:#68edc7}.routeCard h3{margin:0 0 4px}.routeCard .soft{opacity:.72;font-size:14px}.routeCard .row{display:flex;gap:8px}
+.tier summary{display:flex;justify-content:space-between;gap:12px}.tier.on{border-color:#68edc7}.tier dl{margin:0 0 12px}.tier dt{font-weight:650;margin-top:8px}.tier dd{margin:0}
+#megaCv{width:100%;max-width:460px;display:block;margin:auto;touch-action:none}.quizPick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.quizPick button{min-height:44px;padding:8px 14px;border:1px solid var(--edge);border-radius:12px}.quizPick .on{border-color:#68edc7;box-shadow:inset 0 0 0 1px #68edc7}.quizPick :disabled{opacity:.4}
+@media(max-width:600px){.nets{grid-template-columns:1fr}.nets svg{max-height:260px}}
+#megaMore{margin-top:18px}@media(max-width:800px){.parts #megaMore{order:6}}
+#restOf{margin-top:14px}#restOf .row{display:flex;flex-wrap:wrap;gap:8px}#restOf .pnote{font-size:14px;margin:0 0 8px}
+.tier.on p,.tier.on dl{color:var(--fg)}.tier dt{color:var(--mint)}.netKey{margin-top:10px}
+
+.moved{font-size:15px;opacity:.9}.arrowBar{display:flex;align-items:center;gap:12px;margin:10px 0 2px}.arrowBar button{min-height:40px;padding:6px 13px;border:1px solid var(--edge);border-radius:11px;font-size:14px;white-space:nowrap}.arrowBar small{line-height:1.35}
+.mapHere{margin:8px 0 12px}.nets .want{fill-opacity:.5}.nets .now.want{fill-opacity:1}.nets circle{fill:currentColor;stroke:#0b1018;stroke-width:.02;pointer-events:none}
+
+.caseGroup{grid-column:1/-1;margin:10px 0 0}.caseGroup h3{margin:0 0 2px;font-size:16px}.caseGroup h3 span{color:var(--dim);font-weight:500;font-size:13px;margin-left:4px}.caseGroup p{margin:0;font-size:14px;color:var(--dim)}
+@media(max-width:580px){#tiles{grid-template-columns:repeat(3,minmax(0,1fr))}#tiles button{min-width:0}#tiles canvas{max-width:100%}}
+.inLink{display:inline;padding:0;background:none;color:var(--mint);font:inherit;font-weight:620;text-decoration:underline;text-underline-offset:3px}.whereMid,.wherePhone{display:none}@media(max-width:1050px){.whereWide{display:none}.whereMid{display:inline}}@media(max-width:800px){.whereMid{display:none}.wherePhone{display:inline}}
+#letterFront{margin:0 0 12px;font-size:14px;color:var(--dim)}#letterFront b{color:var(--fg)}

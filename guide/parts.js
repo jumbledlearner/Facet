@@ -16,7 +16,7 @@ const finished=(S,cap)=>{
 function goalPart(S,scenes){
  return {tag2:'Where we’re heading',n:lesson.name,t:paras(S[0],S[1]),show:scenes||finished(S)}
 }
-const checkPart=(S,scenes)=>({tag2:'Check it',n:'Did it work?',t:S[5],more:ifNot(S,lesson,'What if it didn’t?'),show:scenes||finished(S,lesson.done||'This is what you’re looking for.')})
+const checkPart=(S,scenes)=>({tag2:'Check it',n:S.heads?.check||'Did it work?',t:S[5],more:ifNot(S,lesson,'What if it didn’t?'),show:scenes||finished(S,lesson.done||'This is what you’re looking for.')})
 // "Meet the" pages: one part for each kind of piece
 function meetParts(L){
  const S=stages.big[L.key]||Object.values(stages).map(x=>x[L.key]).find(Boolean),cs=L.cases,moves=c=>c.parts.map(p=>p[0]).join(' '),slice=cs.find(c=>c.id==='slice'),turny=slice||cs.at(-1)
@@ -57,7 +57,7 @@ function bitParts(L){
  const B=bitNow(L),mine=L.cases.filter(c=>c.bit===B.id),c=L.cases.find(c=>c.id===L.shape),D=ftoDemos[B.from]
  const next=L.bits[L.bits.indexOf(B)+1],tour=c.tour||B.tour,under=tour?[...tour.map(([t,cam])=>({t,keep:true,cam})),{t:'Back to where we were.',keep:true,cam:L.view}]:B.under?[{t:'And from underneath, so you can see the other color you need.',keep:true,cam:[L.view[0],-.6]},{t:'Back to where we were.',keep:true,cam:L.view}]:[]
  const goal=B.scenes||[{t:B.done,from:B.from,at:B.at,lit:B.plain?[]:B.goalLit,cam:B.goalCam||D.view}]
- const steps=L.parts.map(([m,text,lit],i)=>({n:c.titles[i]||'Next',t:text,m,keep:true,cam:lit.cam||L.parts.slice(0,i).map(p=>p[2].cam).filter(Boolean).at(-1)||L.view,...(i===L.parts.length-1&&c.endCam?{after:c.endCam}:{}),ok:i<L.parts.length-1?'That’s this bit done.':c.ok||B.done}))
+ const steps=L.parts.map(([m,text,lit],i)=>({n:c.titles[i]||lesson.name,t:text,m,keep:true,cam:lit.cam||L.parts.slice(0,i).map(p=>p[2].cam).filter(Boolean).at(-1)||L.view,...(i===L.parts.length-1&&c.endCam?{after:c.endCam}:{}),ok:i<L.parts.length-1?'That’s this bit done.':c.ok||B.done}))
  return [
   {tag2:'Where we’re heading',n:B.head,t:paras(B.aim,B.why),show:goal},
   {tag2:'What you’ve got now',n:B.ask,t:B.look,note:'<b>Hold it:</b> '+(c.gripOwn||B.grip),pick:true,show:[{t:mine.length>1?'We’ll do this one: <b>'+c.name+'</b>. '+c.note:c.note||'We’re starting with this.',keep:true,cam:L.view},...under]},
@@ -84,12 +84,12 @@ async function padTurn(m){
  const side=m.replace("'",''),was=move(pid,from,m,.01),seen={BL:[1.15,.05],BR:[-1.5,.05],D:[-.23,-.8],B:[2.9,.3]}[side]||[-.23,.5]
  const lit=from.map((b,i)=>({...b,match:was[i]===from[i]?'muted':'glow'}))
  camTo(seen);sceneFrame=lit;paint();$('caption').innerHTML='<span><b>'+pretty(m)+'</b> · '+words(m)+'</span>'
- await wait(calm()?0:Math.hypot(seen[0]-yaw,seen[1]-pitch)>.05?1150:260)
+ await wait(calm()?200:Math.hypot(seen[0]-yaw,seen[1]-pitch)>.05?1150:260)
  if(id!==epoch){padBusy=false;return}
  const go=performance.now()
  await new Promise(done=>requestAnimationFrame(function tick(t){
   if(id!==epoch)return done()
-  const q=calm()?1:Math.min(1,Math.max(0,(t-go)/ms));activeTurn=move(pid,lit,m,q*q*(3-2*q));paint()
+  const q=Math.min(1,Math.max(0,(t-go)/ms));activeTurn=move(pid,lit,m,q*q*(3-2*q));paint()
   q<1?requestAnimationFrame(tick):done()
  }))
  activeTurn=null;padBusy=false
@@ -100,9 +100,10 @@ async function padTurn(m){
 function stageParts(S){
  const L=lesson,PH=L._ph===undefined?L.phases:L._ph,all=split(L.alg),cut=S[7]?S[7].map(a=>split(a).length):PH?.length?PH.map((p,i)=>(PH[i+1]?.[0]??all.length)-p[0]):[all.length]
  const how=[].concat(S[4]||PH?.map(p=>p[1])||L.tip),c=L.cases?.find(c=>c.id===L.shape),ask=L.cases?.length>1
+ const names=L.titles||titlesNow(L,cut.length),H=S.heads||{}
  let a=0
- const steps=cut.map((n,i)=>{const m=all.slice(a,a+n).join(' ');a+=n;return {n:!i?'Here’s how':i===cut.length-1?'Last bit':'Next',t:how[i]||how.at(-1),m,keep:true,ok:i<cut.length-1?'That’s this bit done.':L.done||'That’s it done.'}})
- return [goalPart(S),{tag2:'What you’ve got now',n:ask?'Which one’s yours?':'What does yours look like?',t:S[3],pick:true,note:c?.note||'',show:(L.track&&+pid>3&&pairScenes())||[{t:ask?'We’ll do this one: <b>'+c.name+'</b>.':'We’re starting with this.',keep:true}]},...steps,checkPart(S)]
+ const steps=cut.map((n,i)=>{const m=all.slice(a,a+n).join(' ');a+=n;return {n:names?.[i]||(cut.length>1?lesson.name+', part '+(i+1):lesson.name),t:how[i]||how.at(-1),m,keep:true,ok:i<cut.length-1?'That’s this bit done.':L.done||'That’s it done.'}})
+ return [goalPart(S),...(S.net?[{n:S.net.n,t:S.net.t,mapHere:S.net.which,note:S.net.after,show:[{t:'The side facing you is the one we’re starting with.',keep:true}]}]:[]),{tag2:'What you’ve got now',n:H.pick||(ask?'Which one’s yours?':'What does yours look like?'),t:S[3],pick:true,note:c?.note||'',show:(L.track&&+pid>3&&pairScenes())||(L.overFirst&&[{t:'Turn the top until it’s over the gap, and it looks like this: <b>'+c.name+'</b>.',at:cut[0],keep:true}])||[{t:ask?'We’ll do this one: <b>'+c.name+'</b>.':'We’re starting with this.',keep:true}]},...steps,checkPart(S)]
 }
 function partsNow(){
  if(!method)return null
@@ -197,7 +198,34 @@ function camTo(to,quick){
   if(q<1)requestAnimationFrame(go)
  })
 }
-function stopScenes(){clearTimeout(sceneT);sceneOn=false}
+function stopScenes(){clearTimeout(sceneT);if(buildOn){buildOn=0;activeTurn=null}sceneOn=false}
+// a picture that builds itself: does a demo's moves, one lot at a time, with the words under it keeping up
+let buildOn=0,buildNo=0
+const TRICK=['Line it up','line it up','bring it over']
+async function playBuild(S){
+ const id=buildOn=++buildNo,ok=()=>buildOn===id,rest=ms=>wait(ms/data.speed),say=t=>$('caption').innerHTML='<span>'+t+'</span>',P=ftoDemos[S.from].parts
+ await rest(1600)
+ for(let g=0;g<P.length;g++){
+  if(!ok())return
+  camTo(S.build[g].slice(1));await rest(700)
+  const ms=P[g][0].split(' ')
+  for(let i=0;i<ms.length;i++){
+   if(!ok())return
+   say(TRICK.map((w,k)=>k===i?'<b>'+w+'</b>':w).join(', ')+'.')
+   const from=sceneFrame,t0=performance.now(),len=620/data.speed
+   await new Promise(done=>requestAnimationFrame(function go(t){
+    if(!ok())return done()
+    const q=Math.min(1,Math.max(0,(t-t0)/len));activeTurn=move(pid,from,ms[i],q*q*(3-2*q));paint()
+    q<1?requestAnimationFrame(go):done()
+   }))
+   if(!ok())return
+   activeTurn=null;sceneFrame=move(pid,from,ms[i]);paint();await rest(260)
+  }
+  if(!ok())return
+  say(S.build[g][0]);await rest(1300)
+ }
+ if(ok()){buildOn=0;sceneOn=false;transport()}
+}
 function drawScene(quick){
  const P=part(),S=P.show?.[scene];if(!S){sceneFrame=null;return}
  // no camera of its own? it stays where the last one was
@@ -209,7 +237,8 @@ function playScenes(from=0){
  scene=from;sceneOn=true;drawScene();transport()
  const say=part().show[scene].t
  if(data.voice&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(say.replace(/<[^>]*>/g,''));u.lang='en-GB';speechSynthesis.speak(u)}
- clearTimeout(sceneT);sceneT=setTimeout(()=>{if(!sceneOn)return;if(scene<part().show.length-1)playScenes(scene+1);else{sceneOn=false;transport();partWords()}},(1500+say.length*48)/Math.max(.5,Math.min(1.5,data.speed)))
+ clearTimeout(sceneT);if(part().show[scene].build)return playBuild(part().show[scene])
+ sceneT=setTimeout(()=>{if(!sceneOn)return;if(scene<part().show.length-1)playScenes(scene+1);else{sceneOn=false;transport();partWords()}},(1500+say.length*48)/Math.max(.5,Math.min(1.5,data.speed)))
 }
 // called every time a page opens, and when the words get drawn again
 function partPage(keep){partDraw(keep);playLinks();tapWords($('instruct'))}
@@ -263,7 +292,7 @@ function partWords(){
  $('counter').textContent=P.round&&n>4?'Go '+(g+1)+' of '+n/4:'Part '+(partNo+1)+' / '+partList.length
  $('phase').textContent=''
  const cap=$('caption')
- if(looking)cap.innerHTML='<span>'+S[scene].t+(S.length>1?'<i class="dots">'+S.map((_,i)=>'<u class="'+(i===scene?'on':'')+'"></u>').join('')+'</i>':'')+'</span>'
+ if(looking)cap.innerHTML='<span>'+S[scene].t+(calm()&&!scene&&S.some(x=>x.build)?' <b>Press Play to watch it.</b>':'')+(S.length>1?'<i class="dots">'+S.map((_,i)=>'<u class="'+(i===scene?'on':'')+'"></u>').join('')+'</i>':'')+'</span>'
  else if(n&&index===b&&!playing&&!busy){if(P.after)camTo(P.after);cap.innerHTML=ic('Check',16)+'<span>'+(P.ok||"That's this bit done.")+'</span>'}
  else if(P.round&&at&&at%4===0&&!playing&&!busy)cap.innerHTML=ic('Play',14)+'<span>'+P.again+'</span>'
 }

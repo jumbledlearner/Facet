@@ -17,6 +17,16 @@ function letterWords(m){
   turn:'Turn the '+s.face+[' clockwise.',' counter clockwise.',' twice.'][kind],
   goes:(kind===2?'It doesn\'t matter which way. ':'From where you\'re sitting, ')+(kind===2?s.goes[kind]:s.goes[kind][0].toLowerCase()+s.goes[kind].slice(1))}
 }
+// the front is whichever side is facing you, so the letters go round with you when you turn it to look
+const letterRing='FRBL',letterDir={F:[0,0,1],R:[1,0,0],B:[0,0,-1],L:[-1,0,0]}
+const letterFront=()=>[...letterRing].reduce((a,b)=>facing(letterDir[b],[yaw,0])>facing(letterDir[a],[yaw,0])+.001?b:a)
+const letterSide=k=>'UD'.includes(k)?k:letterRing[(letterRing.indexOf(k)+letterRing.indexOf(letterFront()))%4]
+function letterTags(){
+ const on=Object.fromEntries([...'UDFRBL'].map(k=>[letterSide(k),k])),dirs={...letterDir,U:[0,1,0],D:[0,-1,0]}
+ frames[0]=frames[0].map(b=>b.t==='center'?{...b,label:on[Object.keys(dirs).find(k=>dot(b.n,dirs[k])>.99)]}:b)
+ const el=$('letterFront'),b=frames[0].find(b=>b.t==='center'&&b.label==='F'),say=b&&'The front is whichever side’s facing you. Right now that’s <b>'+colorWord(b.c)+'</b>.'
+ if(el&&say&&el.innerHTML!==say)el.innerHTML=say
+}
 // called every time a page opens. puts the buttons in, or tidies them away
 function lettersPage(){
  lettersOn=lesson.shape==='letters'
@@ -25,7 +35,7 @@ function lettersPage(){
  if(!lettersOn)return
  frames=[bright(start(pid,'',lesson.end))];index=0;moves=[];$('counter').textContent=''
  const box=document.createElement('div');box.id='letters'
- box.innerHTML='<div class="letterSay" aria-live="polite"><p>Tap one to see it turn.</p></div><div class="letterGrid">'+Object.keys(letterSides).flatMap(k=>[k,k+"'",k+'2']).map(m=>'<button data-letter="'+m+'" aria-label="'+letterWords(m).title+'">'+pretty(m)+'</button>').join('')+'</div><button class="letterBack" data-letter="solved">Put it back how it was</button>'
+ box.innerHTML='<div class="letterSay" aria-live="polite"><p>Tap one to see it turn.</p></div><p id="letterFront"></p><div class="letterGrid">'+Object.keys(letterSides).flatMap(k=>[k,k+"'",k+'2']).map(m=>'<button data-letter="'+m+'" aria-label="'+letterWords(m).title+'">'+pretty(m)+'</button>').join('')+'</div><button class="letterBack" data-letter="solved">Put it back how it was</button>'
  $('moves').before(box);paint()
 }
 async function tapLetter(m){
@@ -35,7 +45,8 @@ async function tapLetter(m){
  if(m==='solved'){frames=[bright(start(pid,'',lesson.end))];$('letters').querySelector('.letterSay').innerHTML='<p>Tap one to see it turn.</p>';paint();return}
  const w=letterWords(m);$('letters').querySelector('.letterSay').innerHTML='<h3><b>'+pretty(m)+'</b> '+w.title+'</h3><p>'+w.turn+' '+w.goes+'</p>'
  // everything on that side glows and the rest goes dim, then it turns
- const from=frames[0],after=move(pid,from,m),going=after.map((b,i)=>b.p.some((v,k)=>Math.abs(v-from[i].p[k])>.001)||(b.t==='center'&&b.c===from[i].c&&Math.max(...b.v.flat().map((v,k)=>Math.abs(v-from[i].v.flat()[k])))>.001))
+ letterTags()
+ const from=frames[0],real=letterSide(m[0])+m.slice(1),after=move(pid,from,real),going=after.map((b,i)=>b.p.some((v,k)=>Math.abs(v-from[i].p[k])>.001)||(b.t==='center'&&b.c===from[i].c&&Math.max(...b.v.flat().map((v,k)=>Math.abs(v-from[i].v.flat()[k])))>.001))
  const lit=from.map((b,i)=>({...b,match:going[i]?'glow':'muted'}))
  const draw=s=>render($('puzzle'),pid,s,yaw,pitch,col(),false,true)
  frames=[bright(after)]
@@ -43,7 +54,7 @@ async function tapLetter(m){
  await new Promise(done=>{function tick(t){
   if(id!==epoch||!lettersOn)return done()
   const q=Math.min(1,Math.max(0,(t-t0-glow)/time)),f=q*q*(3-2*q)
-  activeTurn=q?move(pid,lit,m,f):lit;draw(activeTurn)
+  activeTurn=q?move(pid,lit,real,f):lit;draw(activeTurn)
   if(q<1)requestAnimationFrame(tick);else setTimeout(done,260)}
   requestAnimationFrame(tick)})
  if(id!==epoch)return

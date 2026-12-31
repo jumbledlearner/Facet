@@ -133,9 +133,9 @@ intro:'Three white edges and three white triangles, all on one side. We learn on
 tip:'Line up the top, line up the front, then carry it across with R or L. If you’re lost, that’s nearly always the answer.',
 bits:[
  {id:'trick',name:'The trick',head:'One trick for the whole page',
-  aim:'See that white shape? That’s where this page is going: three white edges and three white triangles on one side. Ignore the corners completely, they can get themselves into whatever predicament they like.',
-  why:'Every bit of it is built with one trick, so we’ll learn the trick first: <b>line up, line up, carry</b>.',
-  scenes:[{t:'Where we’ll be at the end of this page. A white center.',from:'w-jointop',cam:[1.7,.08]},{t:'And here’s what we’ll learn first. Three pieces on the top, about to be carried.',from:'w-trick',at:0,lit:[56,33,47],cam:[-.23,.5]}],
+  aim:"See those six white pieces? We're going to bring them all together on one face three edges and three little center triangles.</p><p>Don't worry about the corners (the 4 sided pointy pieces)  just yet. They can get themselves into whatever predicament they like.</p><p>The good news is that we're going to use the same little trick over and over again to build this entire center. Once you've got the hang of it, you'll be using it to build the other centers too.</p><p>Line it up, line it up, bring it over.</p><p>Watch the animation to see how",
+  scenes:[{t:'Where we’ll be at the end of this page. A white center.',from:'w-jointop',cam:[1.7,.08]},{t:'These are the same six white pieces, all over the place.',from:'w-build',at:0,cam:[.75,.45],
+   build:[['Two pieces together.',.75,.45],['Three. That’s the big half.',1.05,.42],['Two more.',1.05,.42],['And that’s the small half.',1.05,.42],['Join them up, and that’s your white center.',1.7,.08]]}],
   done:'Down to the front and back up again.',
   ask:'Carrying, and lining up',
   look:'Look along the top, right beside the right side. There’s a <b>strip of three</b> there: a triangle, an edge, and a triangle. <b>R′</b> carries that strip down to the front, and <b>R</b> carries it back up. That’s the <b>carry</b>.</p><p>Turning the top is different. It spins like a plate, and nothing leaves it. All it changes is <b>which three</b> pieces are sitting on the strip. That’s the <b>lining up</b>, and the front works the same way.',

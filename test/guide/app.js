@@ -4,17 +4,42 @@ let toyRaw=false // your own puzzle always uses the real letters
 const aliased=s=>lesson?.alias&&!toyRaw?s.split(' ').map(m=>{let p=m.endsWith("'")?"'":'',k=p?m.slice(0,-1):m;return (lesson.alias[k]||k)+p}).join(' '):s
 const $=id=>document.getElementById(id),ic=(n,size=18)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[n]||icons.Box)+'</svg>',btn=(a,ico,txt='',cl='',label=txt,size=18)=>'<button data-act="'+a+'" class="'+cl+(txt?'':' ico')+'" title="'+plain(label)+'" aria-label="'+plain(label)+'">'+(ico?ic(ico,size):'')+txt+'</button>',chev=ic('ChevronRight',16)
 const opt=(a,t,d,on=false,extra='')=>'<button class="option '+(on?'on':'')+'" data-act="'+a+'">'+extra+'<span>'+t+'<small>'+d+'</small></span><i class="push">'+(on?ic('Check'):chev)+'</i></button>'
-let data={last:[3,0,0],done:{},saved:[],times:{},pb:{},speed:1,voice:false,talk:'words'}
+let data={last:['megaminx',0,0],done:{},saved:[],times:{},pb:{},speed:1,voice:false,talk:'words'}
 try{Object.assign(data,JSON.parse(localStorage.getItem('facet-lessons-2'))||{})}catch{}
+// the megaminx lessons got rewritten, so ticks, times and saved ones from before move to where that lesson is now
+// anything without a match is kept in data.oldMega, so nobody loses a time
+function moveMega(){
+ if(data.megaMoved)return
+ data.megaMoved=1
+ // already used the new lessons, so there's nothing to move
+ if(data.last?.[0]==='megaminx'&&data.last[1]>1||['done','pb'].some(n=>Object.keys(data[n]||{}).some(k=>/^megaminx:[2-9]/.test(k))))return save()
+ const to={'0:0':'0:0','0:1':'0:1','0:2':'0:2','0:3':'0:3','0:6':'0:6','0:7':'0:7','0:8':'0:8','0:9':'0:9','1:0':'0:1','1:1':'1:0','1:5':'0:6','1:6':'0:7','1:7':'0:8','1:8':'0:9'},old=/^megaminx:([01]:\d+)$/,where=k=>to[k.match(old)?.[1]]
+ for(const n of ['done','pb']){
+  const was=data[n]||{},now={}
+  for(const k in was){
+   if(!old.test(k)){now[k]=was[k];continue}
+   const t=where(k)&&'megaminx:'+where(k)
+   if(!t)((data.oldMega||={})[n]||={})[k]=was[k]
+   else now[t]=n==='pb'?[...(now[t]||[]),...was[k]]:now[t]||was[k]
+  }
+  data[n]=now
+ }
+ data.saved=[...new Set((data.saved||[]).flatMap(k=>!old.test(k)?[k]:where(k)?['megaminx:'+where(k)]:[]))]
+ if(data.last?.[0]==='megaminx'){const t=where(data.last.join(':'))||'0:4';data.last=['megaminx',...t.split(':').map(Number)]}
+ for(const k in data.bits||{})if(old.test(k))delete data.bits[k]
+ save()
+}
 function save(){try{localStorage.setItem('facet-lessons-2',JSON.stringify(data))}catch{}}
-const order=[2,3,4,5,6,7,'megaminx','pyraminx','pmx','skewb','sq','fto'],names={f2l:'F2L',cll:'CLL',cmll:'CMLL',oll:'OLL',pll:'PLL',py:'L4E',sk:'Post-face'},banks={2:['cll'],3:['f2l','oll','pll','cmll'],pyraminx:['py'],skewb:['sk']}
+moveMega()
+const order=[2,3,4,5,6,7,'megaminx','pyraminx','pmx','skewb','sq','fto'],names={f2l:'F2L',xf2l:'Advanced F2L',cll:'CLL',cmll:'CMLL',oll:'OLL',pll:'PLL',py:'L4E',sk:'Post-face'},banks={2:['cll'],3:['f2l','xf2l','oll','pll','cmll'],pyraminx:['py'],skewb:['sk']}
 const all={}
  for(let n of [4,5])if(data.mine?.[n])installPlan(n,data.mine[n])
 for(let p of Object.values(catalog)){
  p.routes.forEach((r,j)=>r.lessons.forEach((item,k)=>all[[p.id,j,k].join(':')]={...item,key:item.name,name:item.title||item.name,pid:p.id,tag:r.name}))
  for(let name of banks[p.id]||[])sets[name].forEach((a,k)=>{
  let desc={cmll:'Ignore the middle edges. Read the four upper corners using their top stickers and side bars. Preserve both lower blocks.',f2l:'Find the corner and edge that belong together at front right. Notice whether the two pieces are joined or separated.',cll:'Read the top color and then the matching pairs around the sides. Look for a distinguishing pair before you turn.',oll:'Read the top pattern first. Then check which upper stickers point sideways. Only the orientation matters.',pll:'Trace the pieces that need to move. Look for matching corners and solid bars along each side.',py:'The two rear edges form the V. Read the open front edge and the three edges above it.',sk:'The top is solved. Look underneath to compare the opposite face and the four side diamonds.'}[name]
- all[[p.id,name,k].join(':')]={...l(name==='pll'?Object.keys(pllNamed)[k]+' perm':names[name]+' · '+String(k+1).padStart(2,'0'),a,desc,name==='pll'?'Compare the bars, headlights and opposite colors to the setup. Adjust the top before and after the permutation as needed.':'Local case numbers follow this library’s order. The generated moves demonstrate a solution, sometimes using several triggers. Compare your preferred execution in practice.'),pid:p.id,tag:names[name]}
+ const G=caseGroups[name]?.find(g=>g[1].includes(k+1)),X=name==='xf2l'&&stuckF2l[k]
+ all[[p.id,name,k].join(':')]={...l(name==='pll'?Object.keys(pllNamed)[k]+' perm':names[name]+' · '+String(k+1).padStart(2,'0'),a,X?stuckSay(X):G?'<b>'+G[0]+'.</b> '+G[2]:desc,X?'Turn the top until it looks like this first. It opens the '+slotSay[X[1]]+' slot, so only use it while that one’s still empty.':G?'Turn the top until it looks like this first. The numbers are just the order they’re in here.':name==='pll'?'Compare the bars, headlights and opposite colors to the setup. Adjust the top before and after the permutation as needed.':'Local case numbers follow this library’s order. The generated moves demonstrate a solution, sometimes using several triggers. Compare your preferred execution in practice.',X?slotOut[X[1]]:''),pid:p.id,tag:names[name]}
  })
 }
 let pid,routeNo,step,puzzle,method,lesson,keyNow,moves,frames,index=0,playing=false,epoch=0,busy=false,loop=false,yaw,pitch,mask=false,pointer,activeTurn=null,toastTime,tab,timer=0,t0=0,drillset=[],hidden=false,observer
@@ -23,7 +48,7 @@ function note(t){let el=$('toast');el.textContent=t;el.className='show';clearTim
 function modal(t,html){pause();clearInterval(timer);t0=0;let el=$('modal');el.innerHTML='<div class="dhead"><h2>'+t+'</h2>'+btn('close','X','','','Close')+'</div><div class="content">'+html+'</div>';if(!el.open)el.showModal();el.scrollTop=0}
 const viewDefault=viewFor
 const colorsOf=l=>l.colors?{...palette,...l.colors}:l.white?pale:l.green?greenFront:l.side?{...palette,L:palette.D,R:palette.U,U:palette.L,D:palette.R}:palette,col=()=>colorsOf(lesson)
-function paint(){render($('puzzle'),pid,activeTurn||(sceneFrame&&index===partSpan[0]&&sceneFrame)||frames[index],yaw,pitch,col(),false,mask)}
+function paint(){if(lettersOn&&!activeTurn)letterTags();render($('puzzle'),pid,activeTurn||(sceneFrame&&index===partSpan[0]&&sceneFrame)||frames[index],yaw,pitch,col(),false,mask)}
 function sizeCanvas(){
  let c=$('puzzle'),r=c.getBoundingClientRect(),ratio=Math.min(window.devicePixelRatio||1,2.8)
  if(!r.width||!frames)return;c.width=Math.round(r.width*ratio);c.height=Math.round(r.height*ratio);paint()
@@ -41,7 +66,7 @@ function choose(k,reset=true,shape='line',angle=0){
  let rail=$('rail'),item=$('icon'+pid).parentNode;rail.scrollLeft=item.offsetLeft-rail.offsetLeft-rail.clientWidth/2+item.offsetWidth/2
  $('nav').innerHTML=btn('guide','BookOpen','Lessons',method?'on':'')+btn('cases','LayoutGrid','Cases',method?'':'on')+btn('drill','Timer','Practice')
  $('tools').innerHTML=btn('saved','Bookmark','','','Saved lessons')+btn('options','Settings2','','','Settings')
- $('title').innerHTML='<button class="method" data-act="methods">'+puzzle.name+' · '+lesson.tag+ic('ChevronDown',19)+'</button><span class="divider"></span><span class="grade">'+ic('Layers',15)+(method?(+routeNo>=3?'Workshop':routeNo==0?'Beginner':lesson.linked?'Worked solve':routeNo==1?'Intermediate':'Advanced'):'Recognition')+'</span>'+btn('steps','ListOrdered','Steps','mobile steps')+'<button class="path push" data-act="path">'+ic('Gauge')+'<span>Speed path</span>'+chev+'</button>'+btn('notation','BookText','Notation','outline desk')
+ $('title').innerHTML='<button class="method" data-act="methods">'+puzzle.name+' · '+lesson.tag+ic('ChevronDown',19)+'</button><span class="divider"></span><span class="grade">'+ic('Layers',15)+(method?(+routeNo>=3?(pid==='megaminx'?'Advanced':'Workshop'):routeNo==0?'Beginner':lesson.linked?'Worked solve':routeNo==1?'Intermediate':'Advanced'):'Recognition')+'</span>'+btn('steps','ListOrdered','Steps','mobile steps')+'<button class="path push" data-act="path">'+ic('Gauge')+'<span>Speed path</span>'+chev+'</button>'+btn('notation','BookText','Notation','outline desk')
  sidebar();info();workBar();keepBit();playMark()
  $('moves').className=moves.length>12?'long':'';$('moves').innerHTML=moves.map((m,i)=>btn('at:'+i,'',pretty(m),'move','Play move '+(i+1)+' · '+pretty(m))).join('')
  $('seek').max=moves.length;controls();update();lettersPage();livePage();pageReady=true;partPage();sizeCanvas()
@@ -73,7 +98,7 @@ function controls(){
 function transport(){
  const going=playing||sceneOn;$('transport').innerHTML=btn('back','StepBack','','','Previous move')+btn('play',going?'Pause':'Play','','primary',going?'Pause':'Play',22)+btn('forward','StepForward','','','Next move')
 }
-const axisNames={U:'top',D:'bottom',F:'front',B:'back',R:'right',L:'left',BR:'back right',BL:'back left',FR:'lower front right',FL:'lower front left',Rs:'middle slice like R',M:'middle slice like L',x:'whole puzzle like R',y:'whole puzzle like U',z:'whole puzzle like F'}
+const axisNames={U:'top',D:'bottom',F:'front',B:'back',R:'right',L:'left',BR:'back right',BL:'back left',DR:'lower right',DL:'lower left',DBR:'lower back right',DBL:'lower back left',Rs:'middle slice like R',M:'middle slice like L',E:'middle slice like D',S:'middle slice like F',x:'whole puzzle like R',y:'whole puzzle like U',z:'whole puzzle like F'}
 function words(m,brief=false){
  m=aliased(m)
  if(pid==='fto'&&m[0]==='y')return 'Turn the whole puzzle to the '+(m==='y'?'left':'right')
@@ -87,9 +112,9 @@ function words(m,brief=false){
  if(brief)return (d?d+' ':'')+f.replace('w',' wide')+(h?' two':'')+(r?' prime':'')
  let name=axisNames[f]||f
  if(f.endsWith('w'))name=axisNames[f[0]]+' '+(d||2)+' layers'
- else if(d)name='slice '+d+' from the '+name
+ else if(d)name=({2:'second',3:'third'}[d]||d+'th')+' layer in from the '+name
  if(pid==='pyraminx')name=axisNames[f.toUpperCase()]+(f===f.toLowerCase()?' tip':' two layers')
- if(pid==='skewb')name=({R:'lower back right',B:'lower back left',L:'lower front left',D:'lower front right',U:'upper back left'})[f]+' corner'
+ if(pid==='skewb')name=({R:'lower back right',B:'lower back left',L:'lower front left',D:'lower front right',U:'upper back left',F:'upper front right'})[f]+' corner'
  return name[0].toUpperCase()+name.slice(1)+(h&&pid!=='megaminx'?' half turn':(h?' twice':'')+(r?' counter clockwise':' clockwise'))
 }
 function update(){
@@ -170,7 +195,7 @@ function path(){
 }
 function notation(){
  if(playSets[pid])return playOpen()
- let map=({pmx:{R:'The right part, a quarter turn',L:'The left part, a quarter turn',B:'The back part, a quarter turn',R2:'A half turn. It always stays a pyramid'},sq:{'(a,b)':'Top then bottom, measured in 30° clicks. Count positive clockwise as you look directly at each surface. A minus means counter clockwise.','/':'Turn the right half 180°. Never force a blocked slice.'},skewb:{R:'Lower back right corner',B:'Lower back left corner',L:'Lower front left corner',D:'Lower front right corner',Turn:'Pivot the whole half 120° around the indicated corner.'},pyraminx:{'U R L B':'Top, right, left and rear points. Turn the two layers together by 120°.','u r l b':'Move the small tip alone.'},fto:{'U D F B':'Top, bottom, front and back triangular faces. Each turn is 120°.','L R':'Left and right faces beside the front triangle.','BL BR':'Back left and back right.','Rw':'R and the slice next to it, both together. The w means wide.','Rs':'Only the slice next to R. It goes the same way R does.','y':'Turn the whole puzzle to the left. No sides move.','z':'Tip the whole puzzle over to the right, round the corner pointing at you.'},megaminx:{'U F R L':'Top, front, right and left pentagons. Each click is 72°.','BL BR':'Back left and back right around U.',FR:'Lower face sharing an edge with F and R.','U2′':'Two clicks counter clockwise. This differs from U2.'}})[pid]||{'U D':'Top and bottom faces','R L':'Right and left faces','F B':'Front and back faces','R2':'Half turn. Either direction works.','Rw':'Right two layers together. The w means wide.','3Rw':'Three layers starting on the right.','2R':'Second slice from the right on its own.','M':'Middle slice in the direction of L.',x:'Rotate the whole cube like R. A prime reverses the rotation.'}
+ let map=({pmx:{R:'The right part, a quarter turn',L:'The left part, a quarter turn',B:'The back part, a quarter turn',R2:'A half turn. It always stays a pyramid'},sq:{'(a,b)':'Top then bottom, measured in 30° clicks. Count positive clockwise as you look directly at each surface. A minus means counter clockwise.','/':'Turn the right half 180°. Never force a blocked slice.'},skewb:{R:'Lower back right corner',B:'Lower back left corner',L:'Lower front left corner',D:'Lower front right corner',Turn:'Pivot the whole half 120° around the indicated corner.'},pyraminx:{'U R L B':'Top, right, left and rear points. Turn the two layers together by 120°.','u r l b':'Move the small tip alone.'},fto:{'U D F B':'Top, bottom, front and back triangular faces. Each turn is 120°.','L R':'Left and right faces beside the front triangle.','BL BR':'Back left and back right.','Rw':'R and the slice next to it, both together. The w means wide.','Rs':'Only the slice next to R. It goes the same way R does.','y':'Turn the whole puzzle to the left. No sides move.','z':'Tip the whole puzzle over to the right, round the corner pointing at you.'},megaminx:{'U F R L':'Top, front, right and left pentagons. Each click is 72°.','BL BR':'Back left and back right around U.',DR:'The lower side touching F and R. Some guides write D for it.','U2′':'Two clicks counter clockwise. This differs from U2.'}})[pid]||{'U D':'Top and bottom faces','R L':'Right and left faces','F B':'Front and back faces','R2':'Half turn. Either direction works.','Rw':'Right two layers together. The w means wide.','3Rw':'Three layers starting on the right.','2R':'Second slice from the right on its own.','M':'Middle slice in the direction of L.',x:'Rotate the whole cube like R. A prime reverses the rotation.'}
  modal('Reading the moves','<p>Look straight at the face or point you’re turning. A plain letter goes clockwise. A prime mark (′) reverses it.</p><div class="pairs">'+Object.entries(map).map(([m,t])=>'<b>'+m+'</b><span>'+t+'</span>').join('')+'</div><p>Drag to look around. The letters always refer to the starting grip. Reset the view before following along.</p>'+opt('setup','Set up this example','Create the pictured start from a solved puzzle.')+opt('options','Narration & controls','Spoken directions or short notation.'))
 }
 function grip(){
@@ -188,14 +213,16 @@ function library(bank,filter=''){
  let keys=Object.keys(all).filter(k=>all[k].pid===pid&&(bank==='steps'?Number.isInteger(+k.split(':')[1]):k.split(':')[1]===bank))
  if(bank==='steps')keys=keys.filter((k,i)=>keys.findIndex(x=>all[x].name===all[k].name)===i)
  modal(puzzle.name+' cases','<div class="tags">'+tabs.map(t=>btn('bank:'+t,'',t==='steps'?'Lessons':names[t]+' · '+sets[t].length,t===bank?'on':'')).join('')+'</div><small>'+(bank==='steps'?'Pick an example to open its animated lesson.':'Solutions · '+(bank==='pll'?'standard PLL names':'local numbering')+' · '+(bank==='sk'||bank==='py'?'fixed grips, including equivalent angles':'grouped by pattern'))+'</small><div class="row"><input id="filter" placeholder="Find a name, number or sequence" aria-label="Filter cases">'+btn('random','Shuffle','Shuffle','outline')+'</div><div class="cases" id="tiles"></div><div id="more"></div>')
- let found
+ let found,last;const groups=caseGroups[bank]
  function draw(n=0){
  let q=$('filter').value.trim().toLowerCase().replaceAll('′',"'")
  found=keys.filter(k=>(all[k].name+' '+all[k].alg).toLowerCase().includes(q))
  if(!n)$('tiles').innerHTML=found.length?'':'No matches'
- let batch=found.slice(n,n+24)
- batch.forEach(k=>{let l=all[k],b=document.createElement('button'),c=document.createElement('canvas');b.dataset.act='go:'+k;c.width=c.height=170;b.append(c,(data.done[k]?'✓ ':'')+l.name);$('tiles').append(b);let cam=viewDefault(pid);if(['oll','cll','pll','cmll'].includes(bank))cam=[-.44,.92];render(c,pid,start(pid,l.alg,l.end),...cam,colorsOf(l),true)})
- $('more').innerHTML=found.length>n+24?'<button id="load">Show more · '+(found.length-n-24)+' remaining</button>':''
+ if(groups&&!n){last=null;found=groups.flatMap(g=>g[1].map(i=>[pid,bank,i-1].join(':'))).filter(k=>found.includes(k))}
+ let batch=found.slice(n,n+(groups?60:24))
+ batch.forEach(k=>{const G=groups&&groups.find(g=>g[1].includes(+k.split(':')[2]+1));if(G&&G!==last){last=G;$('tiles').insertAdjacentHTML('beforeend','<div class="caseGroup"><h3>'+G[0]+' <span>'+G[1].length+'</span></h3><p>'+G[2]+'</p></div>')}
+ let l=all[k],b=document.createElement('button'),c=document.createElement('canvas');b.dataset.act='go:'+k;c.width=c.height=170;b.append(c,(data.done[k]?'✓ ':'')+l.name);$('tiles').append(b);let cam=viewDefault(pid);if(['oll','cll','pll','cmll'].includes(bank))cam=[-.44,.92];render(c,pid,start(pid,l.alg,l.end),...cam,colorsOf(l),true)})
+ $('more').innerHTML=found.length>n+(groups?60:24)?'<button id="load">Show more · '+(found.length-n-24)+' remaining</button>':''
  if($('load'))$('load').onclick=()=>draw(n+24)
  }
  $('filter').oninput=()=>draw();$('modal').querySelector('[data-act=random]').onclick=()=>{if(found.length)choose(found[Math.floor(Math.random()*found.length)])};draw()
@@ -230,6 +257,7 @@ document.addEventListener('click',async e=>{
  case 'play':v?playDo(v):play();break // play:something is a button on the notation sheet
  case 'quiz':quizHelp(v);break
  case 'try':tryOpen();break
+ case 'playground':playOpen();break
  case 'mine':playOpen();break
  case 'hands':setHands(v);if($('modal').open)playOpen();break
  case 'clinic':clinic();break

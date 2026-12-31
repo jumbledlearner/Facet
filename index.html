@@ -2586,7 +2586,7 @@
         right: 0;
         z-index: 30;
         width: min(360px, 92vw);
-        max-height: 60vh;
+        max-height: 70vh;
         overflow: auto;
         background: var(--panel);
         border: 1px solid var(--line);
@@ -2595,72 +2595,178 @@
         box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
       }
 
+      /* OLL, PLL, F2L, Triggers along the top */
+      .pmenu .ptabs {
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 10px;
+        background: var(--panel2);
+      }
+
+      .pmenu .ptabs button {
+        flex: 1 1 auto;
+        min-height: 40px;
+        padding: 0 6px;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        color: var(--soft);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .pmenu .ptabs button[aria-pressed="true"] {
+        background: var(--acc);
+        color: var(--bg);
+      }
+
+      .pmenu .psay {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 52px;
+        padding: 0 6px 0 10px;
+        color: var(--soft);
+        font-size: 13px;
+      }
+
+      .pmenu .psay button {
+        min-height: 36px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--panel2);
+        color: var(--acc);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .pmenu .pg {
+        border-top: 1px solid var(--line);
+      }
+
       .pmenu .pg > button {
         display: flex;
         width: 100%;
-        justify-content: space-between;
+        gap: 12px;
         align-items: center;
-        font: inherit;
-        font-weight: 600;
-        font-size: 14px;
-        padding: 9px 10px;
+        min-height: 48px;
+        padding: 6px 10px;
         border: 0;
         border-radius: 8px;
         background: none;
         color: var(--ink);
+        font: inherit;
+        font-size: 14px;
+        text-align: left;
         cursor: pointer;
       }
 
-      .pmenu .pg > button:hover,
-      .pmenu .pg.open > button {
-        background: var(--panel2);
+      .pmenu .pg > button b {
+        flex: 1;
+        font-weight: 600;
+      }
+
+      .pmenu .pg.open > button b {
+        color: var(--acc);
       }
 
       .pmenu .pg > button span {
-        color: var(--mut);
-        font-weight: 400;
-        font-size: 12px;
+        color: var(--soft);
+        font-size: 13px;
+      }
+
+      .pmenu .pg > button svg {
+        flex: none;
+        width: 32px;
+        height: 32px;
+      }
+
+      .pmenu .pg > button svg.chev {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: var(--soft);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .pmenu .pg.open > button svg.chev {
+        transform: rotate(180deg);
+        stroke: var(--acc);
+      }
+
+      .pmenu .pl {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding: 2px 2px 10px;
       }
 
       .pmenu .pi {
         display: flex;
-        gap: 8px;
+        gap: 10px;
         align-items: center;
-        width: 100%;
-        font: inherit;
-        font-size: 13px;
-        padding: 5px 8px;
+        min-height: 60px;
+        padding: 6px 8px;
         border: 0;
         border-radius: 8px;
-        background: none;
-        color: var(--ink);
-        cursor: pointer;
-        text-align: left;
-      }
-
-      .pmenu .pi:hover,
-      .pmenu .pi:focus-visible {
         background: var(--panel2);
-        outline: none;
+        color: var(--ink);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
       }
 
       .pmenu .pi svg {
         flex: none;
-        width: 40px;
-        height: 40px;
+        width: 52px;
+        height: 52px;
       }
 
       .pmenu .pi .nm {
         flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
       }
 
-      .pmenu .pl {
-        padding: 2px 0 6px 6px;
+      .pmenu .pi small {
+        display: block;
+        color: var(--soft);
+        font-size: 12px;
+        font-weight: 400;
+        line-height: 1.25;
+      }
+
+      .pmenu .pmarr {
+        fill: none;
+        stroke: #14213d;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .pmenu :is(.pi, .pg > button, .psay button):hover {
+        background: color-mix(in srgb, var(--acc) 16%, var(--panel2));
+      }
+
+      .pmenu button:focus-visible {
+        outline: 2px solid var(--acc);
+        outline-offset: -2px;
       }
 
       .pmenu .none {
         padding: 10px;
-        color: var(--mut);
+        color: var(--soft);
         font-size: 13px;
       }
 
@@ -15988,8 +16094,8 @@
           for (const [n, a] of TRIGGERS) push(n, a);
           return out;
         }
-        // the practice menu: OLL, PLL, F2L and Triggers groups that open when you hover (or tap on phone).
-        // each case shows its flat picture and a little 3D cube so you can pick by looking. typing still searches
+        // the practice menu: OLL, PLL, F2L and Triggers along the top, then groups by what the case looks like.
+        // open a group and every case in it has its picture. PLL has arrows for what goes where. typing still searches
         function pracList() {
           const out = [],
             seen = new Set();
@@ -16010,21 +16116,159 @@
             }
           return out;
         }
-        const PM3D = {};
-        function pmItem(x) {
-          let pics = "";
-          if (x.a && set("pics") !== "off")
-            try {
-              pics =
-                algPic(x.a) +
-                (PM3D[x.g + x.alg] ||=
-                  x.g === "f2l"
-                    ? iso3d(Cases.startState(x.alg), x.a.slot || "FR", 40)
-                    : iso3d(Cases.startState(x.alg), "FR", 40, true));
-            } catch (e) {}
-          return `<button class="pi" data-pa="${esc(x.alg)}" data-pn="${esc(x.name)}">${pics}<span class="nm">${esc(x.name)}</span></button>`;
+        // the groups in the practice menu. Train has its own (OLL_GROUPS and PLL_GROUPS), ticks are saved under those names so leave them be
+        const PM_GROUPS = {
+          oll: [
+            ["Dot", [1, 2, 3, 4, 17, 18, 19, 20]],
+            ["L shapes", [47, 48, 49, 50, 53, 54]],
+            ["Fish shapes", [9, 10, 35, 37]],
+            ["Squares", [5, 6]],
+            ["Lightning bolts", [7, 8, 11, 12, 39, 40]],
+            ["Knight moves", [13, 14, 15, 16]],
+            ["Cross", [21, 22, 23, 24, 25, 26, 27]],
+            ["Corners done", [28, 57]],
+            ["Lines", [51, 52, 55, 56]],
+            ["Awkward shapes", [29, 30, 41, 42]],
+            ["P shapes", [31, 32, 43, 44]],
+            ["T shapes", [33, 45]],
+            ["C shapes", [34, 46]],
+            ["W shapes", [36, 38]],
+          ],
+          pll: [
+            ["Edges only", ["Ua", "Ub", "H", "Z"]],
+            ["Corners only", ["Aa", "Ab", "E"]],
+            ["Adjacent corner swap", ["F", "Ja", "Jb", "Ra", "Rb", "T"]],
+            ["Diagonal corner swap", ["Na", "Nb", "V", "Y"]],
+            ["G perms", ["Ga", "Gb", "Gc", "Gd"]],
+          ],
+          f2l: ["Basic inserts", "Both on top, apart", "Both on top, touching", "Corner in, edge on top", "Edge in, corner on top", "Both in, wrong way round"].map((n) => [n]),
+        };
+        const PM_SAY = {
+          oll: "Match the yellow shape",
+          pll: "Follow the swaps and cycles",
+          f2l: "Find the corner and its edge",
+          trig: "Short ones you'll use all the time",
+        };
+        // where every piece is and where it's going. goes by the centers, so algs that turn the whole cube work too
+        function pmMoves(state) {
+          const at = {};
+          for (const c of state)
+            if (c.stickers.length === 1) at[c.stickers[0].color] = Engine.pos(c);
+          return state
+            .filter((c) => c.stickers.length > 1)
+            .map((c) => ({
+              c,
+              from: Engine.pos(c),
+              to: c.stickers.reduce((v, k) => v.map((n, i) => n + at[k.color][i]), [0, 0, 0]),
+            }));
         }
-        let pmOpenG = null;
+        const sameSpot = (a, b) => a.every((n, i) => n === b[i]);
+        // is the right piece in this spot, and the right way round?
+        const pmHome = (st, spot) => {
+          const f = [spot[0] > 0 ? "R" : "L", spot[2] > 0 ? "F" : "B", ...(spot[1] ? ["D"] : [])],
+            mid = { R: [1, 0, 0], L: [-1, 0, 0], F: [0, 0, 1], B: [0, 0, -1], D: [0, -1, 0] };
+          return f.every((k) => Engine.stickerAt(st, spot, k) === Engine.stickerAt(st, mid[k], k));
+        };
+        function pmGroupOf(x) {
+          if (x.g === "oll") {
+            const n = +(/OLL (\d+)/.exec(x.name) || [])[1];
+            return (PM_GROUPS.oll.find(([, l]) => l.includes(n)) || [])[0];
+          }
+          if (x.g === "pll")
+            return (PM_GROUPS.pll.find(([, l]) => l.includes(x.name.replace("-perm", ""))) || [])[0];
+          if (x.g !== "f2l") return;
+          const M = pmMoves(Cases.startState(x.alg)),
+            sl = x.a.slot || "FR",
+            X = sl[1] === "R" ? 1 : -1,
+            Z = sl[0] === "F" ? 1 : -1,
+            co = M.find((m) => sameSpot(m.to, [X, -1, Z])),
+            ed = M.find((m) => sameSpot(m.to, [X, 0, Z]));
+          if (!co || !ed) return;
+          const cIn = sameSpot(co.from, co.to),
+            eIn = sameSpot(ed.from, ed.to);
+          if (cIn && eIn) return "Both in, wrong way round";
+          if (cIn && ed.from[1] === 1) return "Corner in, edge on top";
+          if (eIn && co.from[1] === 1) return "Edge in, corner on top";
+          if (co.from[1] !== 1 || ed.from[1] !== 1) return;
+          // three moves and it's in? then it's a basic one, after turning the top if it needs it
+          for (const face of sl)
+            for (const q of [1, -1])
+              for (const k of [1, 2, 3])
+                for (let u = 0; u < 4; u++) {
+                  const st = Cases.startState(x.alg);
+                  Engine.apply(st, { face: "U", q: u });
+                  Engine.apply(st, { face, q });
+                  Engine.apply(st, { face: "U", q: k });
+                  Engine.apply(st, { face, q: -q });
+                  if (pmHome(st, co.to) && pmHome(st, ed.to)) return "Basic inserts";
+                }
+          return Math.abs(co.from[0] - ed.from[0]) + Math.abs(co.from[2] - ed.from[2]) === 1 ? "Both on top, touching" : "Both on top, apart";
+        }
+        // the arrows, from where a piece is to where it goes. two pieces swapping get one arrow with a head at each end
+        const PMARR = {};
+        function pmArrows(alg, stage) {
+          return (PMARR[stage + alg] ||= (() => {
+            let M = pmMoves(Cases.startState(alg)).filter((m) => m.from[1] === 1);
+            // an alg can leave the top layer needing a turn. count from whichever turn leaves the fewest pieces moving,
+            // then the shortest loops (so a G perm is two loops of three), then the fewest corners
+            const turn = (v, k) => (k ? turn([-v[2], v[1], v[0]], k - 1) : v),
+              left = (k) => {
+                const go = M.map((m) => ({ from: m.from, to: turn(m.to, k) })).filter((m) => !sameSpot(m.from, m.to));
+                let loop = 0;
+                for (const m of go) {
+                  let n = 1;
+                  for (let t = m; !sameSpot(t.to, m.from); n++) t = go.find((x) => sameSpot(x.from, t.to));
+                  loop = Math.max(loop, n);
+                }
+                return go.length * 100 + loop * 10 + go.filter((m) => m.from[0] && m.from[2]).length;
+              },
+              k = stage === "pll" ? [0, 1, 2, 3].reduce((b, i) => (left(i) < left(b) ? i : b), 0) : 0;
+            M = M.map((m) => ({ from: m.from, to: turn(m.to, k) })).filter((m) => !sameSpot(m.from, m.to));
+            const xy = (v) => [25.5 + v[0] * 13.5, 25.5 + v[2] * 13.5],
+              done = [];
+            let out = "";
+            for (const m of M) {
+              if (done.includes(m)) continue;
+              const back = M.find((n) => sameSpot(n.from, m.to) && sameSpot(n.to, m.from));
+              if (back) done.push(back);
+              const [x1, y1] = xy(m.from),
+                [x2, y2] = xy(m.to),
+                len = Math.hypot(x2 - x1, y2 - y1),
+                ux = (x2 - x1) / len,
+                uy = (y2 - y1) / len,
+                head = (x, y, d) =>
+                  `M${(x - d * ux * 3.4 - uy * 2.3).toFixed(1)} ${(y - d * uy * 3.4 + ux * 2.3).toFixed(1)}L${x.toFixed(1)} ${y.toFixed(1)}L${(x - d * ux * 3.4 + uy * 2.3).toFixed(1)} ${(y - d * uy * 3.4 - ux * 2.3).toFixed(1)}`,
+                ax = x1 + ux * (back ? 0 : 1.5),
+                ay = y1 + uy * (back ? 0 : 1.5),
+                bx = x2 - ux * (back ? 0 : 1.5),
+                by = y2 - uy * (back ? 0 : 1.5);
+              out += `M${ax.toFixed(1)} ${ay.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}${head(bx, by, 1)}${back ? head(ax, ay, -1) : ""}`;
+            }
+            return out;
+          })());
+        }
+        const pmArrowsOn = (g) => (g === "oll" || g === "pll") && ((data.settings || {}).pmArrows || {})[g] !== undefined
+          ? !!data.settings.pmArrows[g]
+          : g === "pll";
+        function pmPic(x) {
+          if (!x.a || set("pics") === "off") return "";
+          try {
+            const pic = algPic(x.a);
+            return pmArrowsOn(x.g)
+              ? pic.replace("</svg>", `<path class="pmarr" d="${pmArrows(x.alg, x.g)}"/></svg>`)
+              : pic;
+          } catch (e) {
+            return "";
+          }
+        }
+        function pmItem(x) {
+          // OLL: the number's the big bit, the nickname goes under it. F2L the same, it's too long for one line
+          const m = /^(.*) \((OLL \d+)\)$/.exec(x.name) || (x.g === "f2l" && /^(F2L \d+) · (.*)$/.exec(x.name)),
+            nm = !m ? esc(x.name) : x.g === "f2l" ? `${esc(m[1])}<small>${esc(m[2])}</small>` : `${esc(m[2])}<small>${esc(m[1])}</small>`;
+          return `<button type="button" class="pi" data-pa="${esc(x.alg)}" data-pn="${esc(x.name)}">${pmPic(x)}<span class="nm">${nm}${x.g === "trig" ? `<small>${esc(x.alg)}</small>` : ""}</span></button>`;
+        }
+        let pmTab = "oll", // which one's picked along the top
+          pmOpenG = null; // and which group's open
         function pmDraw() {
           const el = $("pracMenu"),
             q = ($("pracSearch").value || "").trim().toLowerCase(),
@@ -16034,53 +16278,53 @@
               x.name.toLowerCase().includes(q),
             ).slice(0, 40);
             el.innerHTML = hits.length
-              ? hits.map(pmItem).join("")
+              ? `<div class="pl">${hits.map(pmItem).join("")}</div>`
               : '<div class="none">Nothing called that. Try sune, T-perm, sexy…</div>';
             return;
           }
-          const G = [
+          const T = [
             ["oll", "OLL"],
             ["pll", "PLL"],
             ["f2l", "F2L"],
             ["trig", "Triggers"],
-          ];
+          ].filter(([g]) => L.some((x) => x.g === g));
+          if (!T.some(([g]) => g === pmTab)) pmTab = T[0][0];
+          const items = L.filter((x) => x.g === pmTab),
+            arr = pmArrowsOn(pmTab),
+            groups = (PM_GROUPS[pmTab] || []).map(([n, l]) => {
+              const I = items.filter((x) => pmGroupOf(x) === n),
+                num = (x) => (pmTab === "oll" ? l.indexOf(+/OLL (\d+)/.exec(x.name)[1]) : pmTab === "pll" ? l.indexOf(x.name.replace("-perm", "")) : 0);
+              return [n, I.sort((a, b) => num(a) - num(b))];
+            });
+          // anything that doesn't fit a group still has to be somewhere
+          const rest = PM_GROUPS[pmTab] ? items.filter((x) => !groups.some(([, I]) => I.includes(x))) : [];
+          if (rest.length) groups.push(["The rest", rest]);
           el.innerHTML =
-            G.map(([g, n]) => {
-              const items = L.filter((x) => x.g === g);
-              if (!items.length) return "";
-              return `<div class="pg${pmOpenG === g ? " open" : ""}" data-g="${g}"><button type="button">${n} <span>${items.length} ${pmOpenG === g ? "▾" : "▸"}</span></button>${pmOpenG === g ? `<div class="pl">${items.map(pmItem).join("")}</div>` : ""}</div>`;
-            }).join("") ||
-            '<div class="none">No algs yet. Add some in Algs.</div>';
+            `<div class="ptabs" role="group" aria-label="Kind of alg">${T.map(([g, n]) => `<button type="button" data-pt="${g}" aria-pressed="${g === pmTab}">${n} <span>${L.filter((x) => x.g === g).length}</span></button>`).join("")}</div>` +
+            `<div class="psay"><span>${PM_SAY[pmTab]}</span>${pmTab === "oll" || pmTab === "pll" ? `<button type="button" data-parr aria-pressed="${arr}">Arrows ${arr ? "on" : "off"}</button>` : ""}</div>` +
+            (PM_GROUPS[pmTab]
+              ? groups
+                  .filter(([, I]) => I.length)
+                  .map(([n, I]) => {
+                    const open = pmOpenG === n;
+                    return `<div class="pg${open ? " open" : ""}" data-g="${n}"><button type="button" aria-expanded="${open}">${pmPic(I[0])}<b>${n}</b><span>${I.length}</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${open ? `<div class="pl">${I.map(pmItem).join("")}</div>` : ""}</div>`;
+                  })
+                  .join("")
+              : `<div class="pl">${items.map(pmItem).join("")}</div>`);
         }
         function pmShow(on) {
           const el = $("pracMenu");
           el.hidden = !on;
-          if (on) pmDraw();
-          else pmOpenG = null;
+          if (!on) return;
+          pmDraw();
+          // it hangs off the right of the box, and on Train the box is over on the left. so nudge it back on screen
+          el.style.translate = "";
+          const b = el.getBoundingClientRect(),
+            wide = document.documentElement.clientWidth;
+          if (b.left < 8) el.style.translate = Math.min(8 - b.left, wide - 8 - b.right) + "px";
         }
         $("pracSearch").addEventListener("focus", () => pmShow(true));
-        $("pracSearch").addEventListener("blur", () =>
-          setTimeout(() => {
-            if (!$("pracSearch").value) document.body.classList.remove("pmopen");
-          }, 200),
-        ); // on Solve, the box goes back into the More… menu when you're done with it
         $("pracSearch").addEventListener("input", () => pmDraw());
-        let pmNoHover = null; // a group you just closed by clicking stays shut while you're still hovering it
-        $("pracMenu").addEventListener("mouseover", (e) => {
-          const g = e.target.closest(".pg");
-          if (
-            g &&
-            g.dataset.g !== pmOpenG &&
-            g.dataset.g !== pmNoHover &&
-            e.target.closest(".pg>button")
-          ) {
-            pmOpenG = g.dataset.g;
-            pmDraw();
-          }
-        }); // hover opens a group on PC
-        $("pracMenu").addEventListener("mouseleave", () => {
-          pmNoHover = null;
-        });
         $("pracMenu").addEventListener("mousedown", (e) => e.preventDefault()); // keeps the search box focused while you click about in the menu
         $("pracMenu").addEventListener("click", (e) => {
           const it = e.target.closest(".pi");
@@ -16091,22 +16335,40 @@
             pmShow(false);
             return;
           }
-          const g = e.target.closest(".pg>button");
-          if (g) {
+          const tab = e.target.closest("[data-pt]"),
+            g = e.target.closest(".pg>button");
+          if (tab) {
+            pmTab = tab.dataset.pt;
+            pmOpenG = null;
+          } else if (e.target.closest("[data-parr]")) {
+            data.settings = data.settings || {};
+            data.settings.pmArrows = { ...data.settings.pmArrows, [pmTab]: !pmArrowsOn(pmTab) };
+            backupOut();
+          } else if (g) {
             const k = g.parentNode.dataset.g;
-            if (pmOpenG === k) {
-              pmOpenG = null;
-              pmNoHover = k;
-            } else {
-              pmOpenG = k;
-              pmNoHover = null;
-            }
-            pmDraw();
-          }
-        }); // tap opens or closes a group
-        $("pracSearch").addEventListener("blur", () =>
-          setTimeout(() => pmShow(false), 120),
-        );
+            pmOpenG = pmOpenG === k ? null : k;
+          } else return;
+          // drawing it again loses the button you were on, so find it again for anyone using the keyboard
+          const inside = $("pracMenu").contains(document.activeElement),
+            find = tab ? `[data-pt="${pmTab}"]` : g ? `[data-g="${g.parentNode.dataset.g}"]>button` : "[data-parr]";
+          pmHold = true;
+          pmDraw();
+          pmHold = false;
+          const now = $("pracMenu").querySelector(find);
+          if (inside) now.focus();
+          if (tab) $("pracMenu").scrollTop = 0;
+          else if (g && pmOpenG) now.parentNode.scrollIntoView({ block: "nearest" });
+        });
+        // it shuts once you've left the box and the menu. on Solve, the box goes back into the More… menu too
+        let pmHold = false;
+        $("pracSearch").parentNode.addEventListener("focusout", () => {
+          if (pmHold) return;
+          setTimeout(() => {
+            if ($("pracSearch").parentNode.contains(document.activeElement)) return;
+            pmShow(false);
+            if (!$("pracSearch").value) document.body.classList.remove("pmopen");
+          }, 120);
+        });
         function pracFind(name) {
           const n = String(name)
             .toLowerCase()
@@ -19020,9 +19282,9 @@
             (xPatOpen
               ? `<div class="xsub">${pats.map(item).join("")}</div>`
               : "") +
-            // Practice an alg only lives in here on the Solve screen (it takes too much room next to New scramble). Train still has it out
+            // Algs (the practice menu) only lives in here on the Solve screen (it takes too much room next to New scramble). Train still has it out
             (document.body.dataset.view === "solve"
-              ? `<button class="xi xa" data-xa="prac">Practice an alg <span>search or pick from a menu</span></button>`
+              ? `<button class="xi xa" data-xa="prac">Algs</button>`
               : "") +
             `<button class="xi xa" data-xa="fast">Fast solve <span>moves to solve it from here</span></button><button class="xi xa" data-xa="howto">How to solve <span>beginner method</span></button>`;
         }
@@ -19386,12 +19648,16 @@
           try {
             solveLine(sv, window.pbCheck && window.pbCheck(sv), "");
           } catch (e) {}
+          backToQuips("Done!");
           stats();
           backupOut();
           startScramble(true); // the next one's ready straight away
           drawHand();
           window.goalSoon && window.goalSoon();
         }
+        // a plain message only stays up for a moment, then it's back to the funny lines. unless something else has been said since
+        const backToQuips = (said) =>
+          setTimeout(() => handOn() && hand.st === "idle" && $("status").textContent === said && setStatus(quip()), 2500);
         // throw the current one away: Esc, switching mode, or the cube connecting
         function handCancel() {
           clearTimeout(hand.T);
@@ -19416,7 +19682,8 @@
                   `<button class="btn sm ${sv.pen === p ? "on" : ""}" data-hp="${p}" aria-pressed="${sv.pen === p}">${p}</button>`,
               )
               .join("") + '<button class="btn sm" data-hp="del">Delete</button>';
-          $("handTip").hidden = !on || hand.st === "run";
+          // only until you've done your first one. after that you know how it works, and the funny lines get the space
+          $("handTip").hidden = !on || hand.st === "run" || data.solves.some((s) => s.hand);
           $("handTip").textContent =
             hand.st === "insp"
               ? "Hold, then let go to start."
@@ -19448,6 +19715,7 @@
             hand.last = null;
             setTimer(0, "");
             setStatus("Deleted.");
+            backToQuips("Deleted.");
           } else {
             sv.pen = sv.pen === v ? "" : v;
             setTimer(eff(sv), "");
@@ -19490,6 +19758,7 @@
           if (v !== "hand" && otherEvent) window.resetEvent();
           handCancel();
           data.settings = data.settings || {};
+          delete data.settings.autoHand;
           data.settings.timer = v;
           hand.last = null;
           drawTimerSeg();
@@ -19503,11 +19772,48 @@
           setTimer(0, "");
           startScramble(false);
         };
+        // no smart cube and you press space or the timer? you want the normal timer, so go straight there.
+        // it remembers what you were using, and connecting a cube puts it back
+        function handAuto() {
+          const d = SDK && SDK.getDevice && SDK.getDevice();
+          if (
+            handOn() ||
+            mode === "drill" ||
+            connecting ||
+            (d && d.connected) ||
+            ["solving", "fast"].includes(phase) ||
+            document.body.dataset.view !== "solve" ||
+            document.querySelector("dialog[open]") ||
+            document.querySelector(".ccheck:not([hidden])")
+          )
+            return;
+          const was = set("timer"),
+            // you might have scrambled already, so keep the one on screen if it starts from solved
+            keep =
+              phase === "scrambling" &&
+              !scrIdx &&
+              curScr &&
+              Engine.sameState(scrStates[0], Engine.solved(scheme()));
+          setTimerMode("hand");
+          data.settings.autoHand = was;
+          backupOut();
+          if (!keep) return startScramble(false);
+          cube = Engine.solved(scheme());
+          phase = "hand";
+          setTimer(0, "");
+          setStatus(quip());
+          $("cube").style.transform = viewBase();
+          window.resetDrag?.();
+          render();
+          drawScr();
+        }
         // ---------- space bar and touch ----------
         const typing = (el) => !!el.closest("input,textarea,select");
         document.addEventListener(
           "keydown",
           (e) => {
+            if (e.code === "Space" && !e.repeat && !typing(e.target) && !e.target.closest(":focus-visible:is(button,a,summary)"))
+              handAuto();
             if (!handLive() || typing(e.target)) return;
             if (e.key === "Escape" && hand.st !== "idle") {
               handCancel();
@@ -19544,6 +19850,7 @@
         document.addEventListener(
           "pointerdown",
           (e) => {
+            if (!e.button && e.target.closest("#timer")) handAuto();
             if (!handLive() || (e.button && e.button > 0)) return;
             if (hand.st === "run") {
               e.preventDefault();
@@ -20298,9 +20605,11 @@
               }
               const first = !hadCube;
               hadCube = true;
-              if (first && !otherEvent && set("timer") === "hand") {
+              // space or a tap put you on the normal timer? any connect takes you back, just not in the middle of a solve
+              const auto = hand.st === "idle" && data.settings.autoHand;
+              if ((first || auto) && !otherEvent && set("timer") === "hand") {
                 delete data.settings.swapBack;
-                setTimerMode("on");
+                setTimerMode(auto || "on");
                 phase = "idle";
                 setTimer(0, "");
                 setTimeout(() => {
@@ -20632,12 +20941,12 @@
           const themeLab = mk(
             "label",
             {},
-            '<span>Light or dark</span><select id="sTheme"><option value="">Same as your device</option><option value="light">Light</option><option value="dark">Dark</option></select>',
+            '<span>Light or dark</span><select id="sTheme"><option value="dark">Dark</option><option value="light">Light</option><option value="auto">Same as your device</option></select>',
           );
           setPanel.querySelector(".sets").prepend(themeLab);
           $("sTheme").onchange = () => {
             data.settings = data.settings || {};
-            data.settings.theme = $("sTheme").value || undefined;
+            data.settings.theme = $("sTheme").value;
             applyTheme();
             backupOut();
           };
@@ -20753,10 +21062,9 @@
           // light / dark
           const sysDark = matchMedia("(prefers-color-scheme: dark)");
           function applyTheme() {
-            const t =
-              (data.settings && data.settings.theme) ||
-              (sysDark.matches ? "dark" : "light");
-            const pickT = (data.settings && data.settings.theme) || "";
+            // dark unless you've picked something else
+            const pickT = (data.settings && data.settings.theme) || "dark",
+              t = pickT === "auto" ? (sysDark.matches ? "dark" : "light") : pickT;
             if ($("sTheme").value !== pickT) $("sTheme").value = pickT;
             if (document.documentElement.dataset.theme === t) return;
             document.documentElement.dataset.theme = t;
@@ -21970,7 +22278,7 @@
           // the word above the time, and how wide the time is so long ones still fit
           const watchClock = () => {
             const t = $("timer"),
-              now = t.textContent.length + "-" + hand.st;
+              now = t.textContent.length + "-" + hand.st + !!hand.last;
             if (t.dataset.lastDigits === now) return;
             t.dataset.lastDigits = now;
             t.style.setProperty("--digits", Math.max(4, t.textContent.length));

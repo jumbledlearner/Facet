@@ -45,7 +45,7 @@ skewb:{
 },
 megaminx:{
 'Star corners':["Skip this once you're used to F2L. Putting the corner and edge in together works exactly the same here as it does on a 3x3."],
-'Second two layers':["This is most of the solve, and most of that is looking for pieces. Go slower and don't stop. Go round in the <b>same order</b> every time, so you always know which piece you need next.","This is one where fast people mostly stick to one color. There are twelve of them, and knowing what goes next to what saves more time than an easy start."],
+'One side at a time':["This is most of the solve, and most of that is looking for pieces. Go slower and don't stop. Go round in the <b>same order</b> every time, so you always know which piece you need next.","This is one where fast people mostly stick to one color. There are twelve of them, and knowing what goes next to what saves more time than an easy start."],
 },
 }
 // Why does this work? the same idea, one for each page it's worth explaining on
@@ -86,6 +86,38 @@ pyraminx:{
 },
 skewb:{
 'Opposite corners':["Every turn moves half the puzzle, so four turns that undo each other only leave a few pieces changed. That's why one short alg can do nearly everything."],
+},
+megaminx:{
+'Five-point star':["The five edges round white all move together when you turn the white side, so they stay a star. Nothing's in danger until you turn one of the sides next to it."],
+'Star corners':["Each righty takes the corner out or puts it in, and it <b>twists a bit every time</b>. So if it isn't right after one, taking it out and putting it back in will fix it.","Do six and everything's back where it started. That's why you can't get lost."],
+'Fill the gaps':["An edge can't get in there on its own. So a finished corner comes out, the edge goes beside it, and they go home <b>together</b>. The corner ends up where it was."],
+'Five V’s':["The five sides round the last one don't share any of their V pieces. When you turn the front, the only finished pieces that move are from <b>its own V</b>, and turning it back brings them home.","That's also why you can do them in any order."],
+'Five gaps':["The V's are done, and the gaps between them are already at the front right when you hold it properly. So the front doesn't need to turn first, and there's less to go wrong."],
+'Last star':["F opens the front, a righty moves things about in there, and F' closes it. So only the top changes.","Edges always get flipped <b>two at a time</b>. There are five of them, so the number that are bad is always none, two or four. That leaves one, three or five that are good."],
+'Match the star':["It moves <b>three edges round in a circle</b> and leaves the other two. If you're holding on to two that match, you keep them.","You'll never get two edges swapped and nothing else. A turn moves five edges and five corners round, and no number of those adds up to one swap."],
+'Position corners':["The same idea with corners: three go round and two stay. Twisted or not doesn't matter, because the next page fixes that."],
+'Twist the corners':["Every four turns twist that one corner, and mess up a few pieces below it <b>the same way each time</b>. After six lots, those pieces are all back.","The twists on the corners always add up to a full turn, so the total number of lots is always a multiple of six. That's why it all comes good on the last one."],
+'Make a pair':["When you open the right side, whatever's sitting on it goes with it, and everything else stays on top. So a turn of the top moves <b>one piece and not the other</b>. That's all making a pair is."],
+'Trapped pieces':["You have to open the gap to get a piece out anyway. The turn in the middle decides where it lands, so you can take it out and set up the pair in the same go."],
+'One side at a time':["Sides next to each other share pieces. Finish one, and the next one's already partly done. That's why the last ones go so quickly."],
+'Five blocks':["The five blocks don't touch each other, so putting one in never gets in the way of another. The gaps between them are where you work."],
+'Edges up in one go':["Bad edges come in twos, so it's two or four. Two can be side by side or have one between them, and four is always the same picture. That's three, and that's the lot."],
+'Corners up: two or three':["If you know how four of the corners are twisted, the fifth has to make it add up. That leaves 81 ways. One's done already, and the other 80 are <b>16 pictures</b>, each seen from five sides."],
+'Place the corners':["A turn moves five pieces round, and no number of those can add up to one swap. So you never get two corners swapped and nothing else. Turn the top to the best spot, and it's nearly always just <b>three going round</b>.","The top's already one color and these moves keep it that way."],
+'Place the edges':["The corners are done, so these only move edges, three at a time. Whatever's left can always be split into one lot of three, or two."],
+},
+sq:{
+'Cube Shape':["Each layer has 12 hours in it, and you can only slice where the cut goes <b>between</b> pieces on both layers. Big groups of edges give you more places to cut, so you've got more choice."],
+'Corners to Their Layer':["Turning the top by one means the right half still has two corners and two edges in it, the same as the half it's swapping with. Same shape goes out, same shape comes in, so it stays a cube."],
+'Edges to Their Layer':["The second half is the first half backwards. So everything goes back to <b>its own layer</b>, except the two edges you wanted to swap. Some of them come back in a different order, but you haven't sorted that yet, so it doesn't matter."],
+'Solve the Corners':["Three hours is one corner and one edge. If you only use 3s, those two stay stuck together, so you're moving <b>four blocks on each layer</b> and not eight pieces."],
+'Parity and the Middle':["While it's a cube, no amount of slicing can swap two edges and nothing else. Going through the odd shapes at the start can. So the fix has to go out of cube shape and come back, which is why it's so long.","Every slice flips the middle. Do an odd number of slices that put everything else back, and the middle's the only thing that's changed."],
+},
+pmx:{
+'Make It a Pyramid':["Inside, this is a 2x2. A quarter turn puts pointy bits where flat bits should be, and that's what changes the shape. The colors have nothing to do with it."],
+'Place the Corners':["A half turn swaps corners with corners and centers with centers, and never tips them over. That's why it stays a pyramid the whole time."],
+'Place the Centers':["The seven turns undo most of what they do. All you can see afterwards is two centers swapped and one corner twisted, and you fix the corner in the next step."],
+'Twist the Corners':["One corner goes clockwise and the other goes back the same amount, so they cancel out.","It looks like just one can be twisted because <b>centers hide it</b>. They've only got one color, so you can't see when one of them has turned."],
 },
 }
 const noteFor=set=>(pid===3&&+routeNo===0?set.beginner3:set[pid]||{})[all[keyNow].key]

@@ -14,7 +14,7 @@ const tryKind={
  'w-smallhid':'out','m-hid':'out','s-gap':'up','s-tri':'up',
  'm4-line':'edges','y-sledge':'yellow','y-hedge':'yellow','y-both':'yellow','l-cw':'solved','l-ccw':'solved','l-two':'solved',
 }
-const canTry=()=>!!playSets[pid]&&!!method&&!!moves?.length&&parting()&&!introPage(keyNow)&&!!(lesson.cases||lesson.yellowGuide)&&tryKind[lesson.shape]!=='no'&&(pid!==3||!!window.howSolve&&!+routeNo)
+const canTry=()=>!!playSets[pid]&&!!method&&!!moves?.length&&parting()&&!introPage(keyNow)&&(pid!=='fto'||!!(lesson.cases||lesson.yellowGuide))&&tryKind[lesson.shape]!=='no'&&(pid!==3||+routeNo>0||!!window.howSolve)
 
 // ---------------------------------------------------------------- what's touching what (FTO)
 const ftoTri=b=>b.t==='CENTERS',sameSpot=(a,b)=>a.every((x,i)=>Math.abs(x-b[i])<1e-3)
@@ -51,11 +51,11 @@ function built(s,T){
 let tryTurns={}
 function allHolds(id){
  if(tryTurns[id])return tryTurns[id]
- const ways=id==='fto'?['y',"y'",'z',"z'"]:['x','y','z'],home=model(id),key=s=>s.filter((_,i)=>i%5===0).map(b=>b.p.map(x=>Math.round(x*50)).join()).join('|'),seen=new Map([[key(home),'']]),q=[['',home]]
- while(q.length){const [w,s]=q.shift();for(const m of ways){const n=move(id,s,m),k=key(n);if(!seen.has(k)){const nw=(w+' '+m).trim();seen.set(k,nw);q.push([nw,n])}}}
+ const ways={fto:['y',"y'",'z',"z'"],skewb:["F B'","U D'"],pmx:['y'],pyraminx:[],sq:[]}[id]||['x','y','z'],home=model(id),key=s=>s.filter((_,i)=>i%5===0).map(b=>b.p.map(x=>Math.round(x*100+.123)).join()).join('|'),seen=new Map([[key(home),'']]),q=[['',home]]
+ while(q.length){const [w,s]=q.shift();for(const m of ways){const n=apply(id,s,m),k=key(n);if(!seen.has(k)){const nw=(w+' '+m).trim();seen.set(k,nw);q.push([nw,n])}}}
  return tryTurns[id]=[...seen.values()]
 }
-const spotKey=b=>[...b.p,...b.n].map(x=>Math.round(x*50)+0).join()
+const spotKey=b=>[...b.p,...b.n].map(x=>Math.round(x*100+.123)+0).join()
 // are these pieces where they are in the demo? "same" checks every color, whichever way round you're holding it
 function matches(s,end,set){
  const same=i=>{const b=end[i];return b.t==='CENTERS'||b.t==='center'}

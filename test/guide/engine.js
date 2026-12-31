@@ -51,7 +51,7 @@ function move(id,s,m,t=1){
  let parts=m.match(/^(\d?)([a-zA-Z]+)(2?)('?)$/);if(!parts)throw Error(m)
  let [,d,f,h,r]=parts,ang=(r?1:-1)*(h?2:1)*2*PI
  if(geos[id]){
- let key=({skewb:{R:'DBR',L:'DFL',B:'DLB',U:'UBL',F:'UFR',D:'DRF'},pyraminx:{R:'DRF',L:'DFL',U:'FRL',B:'DLR'},megaminx:{FR:'C',FL:'A',DR:'E',DL:'I',B:'BF'},fto:{B:'BB'}})[id][id==='pyraminx'?f.toUpperCase():f]||f
+ let key=({skewb:{R:'DBR',L:'DFL',B:'DLB',U:'UBL',F:'UFR',D:'DRF'},pyraminx:{R:'DRF',L:'DFL',U:'FRL',B:'DLR'},megaminx:{DR:'C',DL:'A',DBR:'E',DBL:'I',B:'BF'},fto:{B:'BB'}})[id][id==='pyraminx'?f.toUpperCase():f]||f
  // on the FTO, s = just the slice next to a face, w = the face and that slice together, y = the whole puzzle,
  // z = tip the whole puzzle over to the right, turning round the corner that points at you
  if(id==='fto'&&f==='z')return s.map(b=>{let go=p=>rot(p,geos.fto.a.ULFR,-t*(r?-1:1)*PI/2);return {...b,v:b.v.map(go),p:go(b.p),n:go(b.n)}})

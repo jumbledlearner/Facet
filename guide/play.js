@@ -4,6 +4,25 @@
 //   peek = tap a move in the words and see what it does
 // to give another puzzle one, add it to playSets. everything else here works for any puzzle the engine knows.
 const playSets={
+ megaminx:{
+  name:'Megaminx',
+  colors:()=>palette,
+  view:[-.45,.62],
+  hold:'The letters are for <b>where a side is</b>, so they stay put when the puzzle turns. DR touches the front and the right. Most Megaminx guides use these same letters.',
+  groups:[
+   ['The ones you use most',['U','R','F','L'],true],
+   ['The rest of the top half',['BR','BL']],
+   ['Down below',['DR','DL','DBR','DBL','B','D'],false,'<b>DR</b> is the lower one between the front and the right. Some guides just write D for it. If a move looks impossible, that’s usually why.'],
+   ['Two clicks',['U2','R2','F2','L2',"U2'","R2'","F2'","L2'"],false,'A click is a fifth of the way round. <b>U2</b> is two clicks clockwise and <b>U2′</b> is two clicks back, and they end up in different places.'],
+  ],
+  key:{DR:'C',DL:'A',DBR:'E',DBL:'I',B:'BF'},
+  scramble:['U','R','F','L','BR','BL','DR','DL','DBR','DBL','B','D'],
+  drag:['U','R','F','L','BR','BL','DR','DL','DBR','DBL','B','D'],
+  sides:{U:'U',F:'F',R:'R',L:'L',BR:'BR',BL:'BL',C:'DR',A:'DL',E:'DBR',I:'DBL',BF:'B',D:'D'},
+  whole:()=>false,
+  zoom:1.12,
+  full:2,
+ },
  fto:{
   name:'FTO',
   colors:()=>({...palette,...ftoHolds.yellow}),
@@ -43,6 +62,120 @@ const playSets={
   full:2,
  },
 }
+// the other cubes are all the same idea, with more layers to pick from
+const cubeAll=k=>['U','R','F','L','D','B'].map(f=>k?k+f:f)
+for(const n of [2,4,5,6,7]){
+ const more=n>5?[2,3]:n>3?[2]:[],odd=n%2&&n>3
+ playSets[n]={
+  name:n+'x'+n,
+  colors:()=>greenFront,
+  view:[-.6,.49],
+  hold:'Yellow on top, green facing you. The letters are for <b>where a side is</b>, so they stay put when the cube turns.',
+  groups:[
+   ['The six sides',cubeAll(),true],
+   ['Half turns',cubeAll().map(m=>m+'2'),false,'A <b>2</b> means turn it twice. Either direction ends up in the same place.'],
+   ...(n>3?[['Wide',cubeAll().map(m=>m+'w'),false,'<b>w</b> is wide: the side and the layer next to it, together. You’ll use these the most on a big cube.']]:[]),
+   ...(n>5?[['Three layers wide',cubeAll(3).map(m=>m+'w'),false,'The same again with one more layer. <b>3Rw</b> is the right side and the two next to it.']]:[]),
+   ...more.map(k=>[k===2?'Just the second layer':'Just the third layer',cubeAll(k),false,'<b>'+k+'R</b> is the '+(k===2?'second':'third')+' layer in from the right, on its own. The outside stays where it is.']),
+   ...(odd?[['The middle',['M','E','S'],false,'<b>M</b> is the very middle layer, and it goes the same way as L.']]:[]),
+   ['The whole cube',['x','y','z'],false,'These don’t turn a side. You’re only changing how you hold it.'],
+  ],
+  mix:()=>playMix(n>3?[...cubeAll(),...cubeAll().map(m=>m+'w'),...(n>5?cubeAll(3).map(m=>m+'w'):[])]:cubeAll(),{2:11,4:40,5:60,6:80,7:100}[n],['',"'",'2']),
+  drag:[...cubeAll(),...more.flatMap(cubeAll),...(odd?['M','E','S']:[])],
+  marks:()=>Object.entries(axes).map(([f,a])=>[a,f,a]),
+  whole:m=>/^[xyz]/.test(m),
+  zoom:1.1,
+  full:2,
+ }
+}
+// these ones turn round a corner, so the letters go on corners instead of sides
+Object.assign(playSets,{
+ pyraminx:{
+  name:'Pyraminx',
+  colors:()=>palette,
+  view:[-.33,.12],
+  hold:'Hold it with a flat side facing you and one point at the top. The letters are for <b>the point you’re turning</b>.',
+  groups:[
+   ['The four points',['U','R','L','B'],true,'A big letter turns the point and the layer under it, together. <b>B</b> is the one round the back.'],
+   ['Just the tips',['u','r','l','b'],false,'A small letter is only the wee tip on the end.'],
+  ],
+  mix:()=>[...playMix(['U','R','L','B'],10,['',"'"]),...['u','r','l','b'].map(t=>[t,t+"'",''][Math.random()*3|0]).filter(Boolean)],
+  drag:['U','R','L','B','u','r','l','b'],
+  at:()=>{const a=geos.pyraminx.a;return {U:a.FRL,R:a.DRF,L:a.DFL,B:a.DLR}},
+  // pulling on a tip only turns the tip
+  fits:(b,m)=>/^[a-z]/.test(m)===(b.t==='CORNERS2'),
+  whole:()=>false,
+  zoom:1.12,
+  full:1,
+ },
+ skewb:{
+  name:'Skewb',
+  colors:()=>palette,
+  view:[-.6,.49],
+  hold:'Yellow on top, blue facing you. The letters are for <b>corners</b>, and half the puzzle turns round each one.',
+  groups:[
+   ['The ones our guide uses',['R','L','B','D'],true,'<b>R</b> is the bottom corner at the back right. <b>L</b> is the bottom one at the front left, <b>D</b> is the bottom one at the front right, and <b>B</b> is the bottom one at the back left.'],
+   ['Two from the top',['U','F'],false,'<b>U</b> is the top corner at the back left, and <b>F</b> is the top one at the front right.'],
+  ],
+  mix:()=>playMix(['R','L','B','U'],11,['',"'"]),
+  drag:['R','L','B','D','U','F'],
+  at:()=>{const a=geos.skewb.a;return {R:a.DBR,L:a.DFL,B:a.DLB,D:a.DRF,U:a.UBL,F:a.UFR}},
+  whole:()=>false,
+  zoom:1.12,
+  full:1,
+ },
+ pmx:{
+  name:'Pyramorphix',
+  colors:()=>({...palette,...catalog.pmx.routes[0].lessons.find(l=>l.colors).colors}),
+  view:[0,.2],
+  hold:'Hold it with a corner pointing at you, tucked into your left hand, and a tip at the top. That corner stays still and the others turn round it. It’s a 2x2 in disguise, so don’t panic when it changes shape. It’s meant to.',
+  groups:[
+   ['A quarter turn',['R','L','B'],true,'<b>R</b> is the half on the right, <b>L</b> is the half on the left and <b>B</b> is the half at the back. These change its shape.'],
+   ['Half turns',['R2','L2','B2'],false,'These swap things round and it stays a pyramid.'],
+   ['The whole puzzle',['y'],false,'This doesn’t turn a part. You’re only changing how you hold it.'],
+  ],
+  mix:()=>playMix(['R','L','B'],14,['',"'",'2']),
+  drag:['R','L','B'],
+  at:()=>pmxAxes,
+  stuck:'That bit stays where it is and the others turn round it. Try dragging one of them.',
+  whole:m=>m[0]==='y',
+  zoom:1.04,
+  full:2,
+ },
+ sq:{
+  name:'Square-1',
+  colors:()=>palette,
+  view:[-.45,.62],
+  hold:'Yellow on top, with the small bit of the middle on the left. The slice always turns the <b>right half</b>.',
+  groups:[
+   ['Slice',['/'],true,'This flips the right half over. If a piece is across the cut it won’t go, and it’ll tell you.'],
+   ['The top layer',['(1,0)','(2,0)','(3,0)'],true],
+   ['The bottom layer',['(0,1)','(0,2)','(0,3)'],true],
+  ],
+  read:'There aren’t any letters on this one. <b>(3,0)</b> means turn the top by 3 and leave the bottom alone. <b>(0,3)</b> is the other way round. An edge is 1 wide and a corner is 2, so 3 is a quarter of the way round. A minus means counter clockwise, as if you were looking straight at that layer. <b>/</b> means slice.',
+  mix:squareMix,
+  drag:['/','(1,0)','(0,1)'],
+  marks:()=>[[axes.U,'Top',axes.U],[axes.D,'Bottom',axes.D]],
+  fits:(b,m)=>m==='/'||Math.abs(b.mid[1])>.33,
+  // it counts in clicks, so three clicks is (3,0)
+  made:(m,k,t)=>m==='/'?'/':'('+nums(m).map(x=>x*k*Math.sign(t)+0).join(',')+')',
+  most:m=>m==='/'?1:6,
+  whole:()=>false,
+  zoom:1.12,
+  full:6,
+ },
+})
+// a random scramble that never turns the same thing twice in a row
+function playMix(from,n,ends){const ms=[],side=m=>m.replace(/[^A-Za-z]|w/g,'');while(ms.length<n){const m=from[Math.random()*from.length|0];if(!ms.length||side(ms.at(-1))!==side(m))ms.push(m+ends[Math.random()*ends.length|0])}return ms}
+// this one can only slice when nothing's in the way, so it keeps turning until it can
+function squareMix(){
+ const ms=[],n=()=>Math.floor(Math.random()*12)-5;let s=model('sq')
+ while(ms.filter(m=>m==='/').length<12){const m='('+n()+','+n()+')';if(m==='(0,0)')continue;const q=move('sq',s,m);if(blocked('sq',q,'/'))continue;ms.push(m,'/');s=move('sq',q,'/')}
+ return ms
+}
+// can't slice a Square-1 through the middle of a piece
+const blocked=(id,s,m)=>{if(id!=='sq'||m!=='/')return false;try{move(id,s,m);return false}catch{return true}}
+const blockedSay='There’s a piece across the cut, so it <b>won’t slice from here</b>. Turn the top or bottom until there’s a straight line down the middle.'
 let toy=null
 const playAxes=id=>geos[id]?.a||axes,playSet=()=>playSets[toy.id]
 const yourName=()=>'Your '+playSets[pid].name
@@ -54,7 +187,8 @@ const playWords=m=>{const was=toyRaw;toyRaw=toy?.mode==='mine';const s=words(m);
 const playPlain=s=>s.map(b=>({...b,match:'plain',label:undefined}))
 // puts a letter on every side you can see. it goes by where the side is, never by which stickers are on it
 function playLetters(s){
- const P=playSet(),A=playAxes(toy.id),used={},alias=toy.mode!=='mine'&&toy.alias
+ const P=playSet();if(!P.sides)return s
+ const A=playAxes(toy.id),used={},alias=toy.mode!=='mine'&&toy.alias
  return s.map(b=>{
   if(!/^center/i.test(b.t))return b
   const side=Object.keys(P.sides).find(f=>!used[f]&&dot(b.n,A[f])>.99)
@@ -63,22 +197,30 @@ function playLetters(s){
   return {...b,label:alias?.[side]||P.sides[side]}
  })
 }
+// the ones without a side to put a letter on. it goes on whichever sticker at that corner you can see best
+function playMarks(){
+ const P=playSet();if(!toy.letters||P.sides)return null
+ if(P.marks)return P.marks().map(([p,t,n])=>({p,t,n}))
+ const seen=toy.s.filter(b=>b.c!=='_').map(b=>({b,f:facing(b.n,[toy.yaw,toy.pitch])})).filter(x=>x.f>.12)
+ return Object.entries(P.at()).flatMap(([t,a])=>{const top=Math.max(...toy.s.map(b=>dot(b.p,a))),near=seen.filter(x=>dot(x.b.p,a)>top-.05).sort((x,y)=>y.f-x.f)[0];return near?[{p:near.b.p,n:near.b.n,t}]:[]})
+}
 const playLook=s=>{let f=toy.glow?s.map((b,i)=>({...b,label:undefined,match:toy.glow.has(i)?'glow':toy.soft?.has(i)?'anchor':'muted'})):playPlain(s);return toy.letters?playLetters(f):f}
 function playPaint(frame,arrow){
  const el=$('playCv');if(!el||!toy)return
- el.zoom=playSet().zoom
+ el.zoom=playSet().zoom;el.marks=playMarks()
  render(el,toy.id,frame||playLook(toy.s),toy.yaw,toy.pitch,toy.colors,false,true)
  if(arrow)playArrow(el,arrow)
 }
 // where a point in the puzzle lands on the canvas. it has to match render()
 function playSpot(el,p){
- const cy=Math.cos(toy.yaw),sy=Math.sin(toy.yaw),cp=Math.cos(toy.pitch),sp=Math.sin(toy.pitch),size=Math.min(el.width,el.height)*(toy.id==='fto'?.234:.274)*(el.zoom||1)
- const l=-sy*p[0]+cy*p[2];return [el.width/2+(p[0]*cy+p[2]*sy)*size,el.height/2-(p[1]*cp-l*sp)*size,p[1]*sp+l*cp]
+ const cy=Math.cos(toy.yaw),sy=Math.sin(toy.yaw),cp=Math.cos(toy.pitch),sp=Math.sin(toy.pitch),size=Math.min(el.width,el.height)*drawSize(toy.id)*(el.zoom||1)
+ const l=-sy*p[0]+cy*p[2];return [el.width/2+(p[0]*cy+p[2]*sy)*size,el.height/2+(drawTilt(toy.id)-p[1]*cp+l*sp)*size,p[1]*sp+l*cp]
 }
 // a thin arrow over the part that's about to turn, pointing the way it'll go
 function playArrow(el,m){
  let best=null
  for(const b of toy.s){
+  if(b.c==='_')continue
   const path=[.12,.3,.5,.7].map(t=>move(toy.id,[b],m,t)[0]);if(path[0]===b)continue
   const out=path.map(q=>playSpot(el,mul(add(q.p,mul(q.n,.06)),1.02))),face=Math.min(...path.map(q=>playSpot(el,q.n)[2])),far=Math.hypot(out[3][0]-out[0][0],out[3][1]-out[0][1])
   const score=face*2+far/el.width;if(face>.25&&(!best||score>best.score))best={score,out}
@@ -92,7 +234,10 @@ function playArrow(el,m){
  }
  c.restore()
 }
-const playSolved=s=>{const A=playAxes(toy.id);return Object.keys(playSet().sides).every(f=>new Set(s.filter(b=>dot(b.n,A[f])>.99).map(b=>b.c)).size===1)}
+// every flat side is one color, and there's the right number of them (a Pyramorphix or Square-1 that's lost its shape has more)
+const sideList=s=>{const out=[];for(const b of s){if(b.c==='_')continue;const x=out.find(x=>dot(x.n,b.n)>.99);x?x.c.add(b.c):out.push({n:b.n,c:new Set([b.c])})}return out}
+const solvedNow=(id,s)=>{const now=sideList(s);return now.length===sideList(model(id)).length&&now.every(x=>x.c.size===1)}
+const playSolved=s=>solvedNow(toy.id,s)
 
 // ---------------------------------------------------------------- your own puzzle, and where it's kept
 const playMine=id=>data.play?.[id]||{}
@@ -113,7 +258,7 @@ function playMark(again){
 }
 
 // ---------------------------------------------------------------- opening it
-const playGroups=(P,alias)=>(alias?[['The moves',['U',...Object.keys(alias)],true]]:P.groups).map(([name,ms,open,why])=>'<details class="more playGroup"'+(open?' open':'')+'><summary>'+name+'</summary>'+(why?'<p>'+why+'</p>':'')+'<div class="padRow" style="--n:'+Math.max(4,ms.length)+'">'+[...ms,...(ms[0].endsWith('2')?[]:ms.map(m=>m+"'"))].map(m=>'<button class="move" data-play="'+m+'" aria-label="'+playWords(m)+'">'+playName(m)+'</button>').join('')+'</div></details>').join('')
+const playGroups=(P,alias)=>(alias?[['The moves',['U',...Object.keys(alias)],true]]:P.groups).map(([name,ms,open,why])=>'<details class="more playGroup"'+(open?' open':'')+'><summary>'+name+'</summary>'+(why?'<p>'+why+'</p>':'')+'<div class="padRow" style="--n:'+Math.max(4,ms.length)+'">'+[...ms,...(ms[0].endsWith('2')||ms[0]==='/'?[]:ms.map(invert))].map(m=>'<button class="move" data-play="'+m+'" aria-label="'+playWords(m)+'">'+playName(m)+'</button>').join('')+'</div></details>').join('')
 const playCanvas=label=>'<div class="playTop"><canvas id="playCv" width="720" height="560" aria-label="'+label+'"></canvas><p id="playSay" aria-live="polite"></p><div id="playHist"></div>'
 const playTools=()=>btn('play:view','Rotate3d','','','Look from the front again. Nothing turns')+btn('play:letters','Type','',toy.letters?'on':'','Letters on the sides')+btn('play:drag',toy.look?'Orbit':'Hand','',toy.look?'on':'',toy.look?'Dragging looks round. Tap to turn sides instead':'Dragging turns sides. Tap to look round instead')+btn('play:speed','',data.speed+'×','','How fast it turns')
 
@@ -121,12 +266,12 @@ function playOpen(){
  const P=playSets[pid],kept=playMine(pid)
  toy={id:pid,mode:'mine',base:kept.base||'',hist:[...(kept.hist||[])],redo:[...(kept.redo||[])],yaw:P.view[0],pitch:P.view[1],home:P.view,colors:P.colors(),letters:true,busy:false}
  toy.s=apply(pid,model(pid),(toy.base+' '+toy.hist.join(' ')).trim())
- modal(yourName(),playCanvas('Your own puzzle. You can turn it')
+ modal('Playground: '+yourName(),playCanvas('Your own puzzle. You can turn it')
   +'<div class="playBar">'+btn('play:undo','Undo2','','','Undo')+btn('play:redo','Redo2','','','Redo')+btn('play:mix','Shuffle','Scramble')+btn('play:new','RotateCcw','Reset')+playTools()+'</div><div id="playAsk" hidden></div></div>'
   +playGroups(P)
   +'<div class="playHands" role="group" aria-label="What are you following with?"><span>I’m following along with</span>'+btn('hands:real','','my own '+P.name,virtual()?'':'on')+btn('hands:virtual','','this one',virtual()?'on':'')+'</div>'
   +'<p class="pnote">'+P.hold+'</p>'
-  +'<details class="more"><summary>How do I read a move?</summary><p>A letter means turn that side <b>clockwise</b>, as if you were looking straight at it. A ′ means the other way.</p></details>'
+  +'<details class="more"><summary>How do I read a move?</summary><p>'+(P.read||'A letter means turn that side <b>clockwise</b>, as if you were looking straight at it. A ′ means the other way.')+'</p></details>'
   +'<details class="more"><summary>How do I turn it with my finger?</summary><p>Drag <b>across a sticker</b> and that part turns. Let go early and it springs back. Drag <b>outside the puzzle</b>, or use two fingers, to look round it. That’s only you looking, nothing turns.</p></details>')
  playHands();playSay();playPaint()
 }
@@ -143,8 +288,9 @@ function tryOpen(){
 }
 // tapped a move in the words: do it on a copy of the picture you're looking at
 function peekOpen(ms){
- const i=Math.min(index,frames.length-1)
- toy={id:pid,mode:'peek',base:'',hist:[],redo:[],start:playPlain(frames[i]),yaw:homeView[0],pitch:homeView[1],home:[...homeView],colors:col(),alias:lesson.alias,letters:true,busy:false,seq:split(ms)}
+ const i=Math.min(index,frames.length-1);let from=playPlain(frames[i])
+ try{apply(pid,from,ms)}catch{from=model(pid)} // a Square-1 that can't slice from here. use a solved one
+ toy={id:pid,mode:'peek',base:'',hist:[],redo:[],start:from,yaw:homeView[0],pitch:homeView[1],home:[...homeView],colors:col(),alias:lesson.alias,letters:true,busy:false,seq:split(ms)}
  toy.s=toy.start;stopScenes()
  modal(toy.seq.map(playName).join(' '),playCanvas('What this move does')+'<div class="playBar">'+btn('play:peek','RotateCcw','Show me again')+btn('play:view','Rotate3d','','','Look from the front again. Nothing turns')+btn('play:speed','',data.speed+'×','','How fast it turns')+btn('notation','BookText','All the moves')+'</div></div>')
  playHands();playPaint();peekRun()
@@ -156,7 +302,7 @@ async function peekRun(){
 }
 // the sides round the back need a look from over there
 function peekCam(m){
- const a=playAxes(toy.id)[m.replace(/[sw]?2?'?$/,'').replace(/^B$/,toy.id==='fto'?'BB':'B')];if(!a||playSet().whole(m))return
+ const side=m.replace(/^\d/,'').replace(/[sw]?2?'?$/,''),P=playSet(),a=toy.id==='sq'?m[0]==='('&&(nums(m)[0]?axes.U:axes.D):P.at?P.at()[side.toUpperCase()]:playAxes(toy.id)[playSet().key?.[side]||side.replace(/^B$/,toy.id==='fto'?'BB':'B')];if(!a||playSet().whole(m))return
  if(facing(a,[toy.yaw,toy.pitch])>.1)return
  let best=[-9];for(let y=-1.9;y<=1.9;y+=.19)for(let p=-.9;p<=.9;p+=.15){const v=[toy.home[0]+y,p],f=facing(a,v);if(f>.35){const near=-Math.hypot(y,p-toy.home[1]);if(near>best[0])best=[near,v]}}
  if(best[1])[toy.yaw,toy.pitch]=best[1]
@@ -177,7 +323,7 @@ function playAnim(from,m,a,b,ms){
   if(playCalm()||!$('playCv'))return done()
   const t0=performance.now();requestAnimationFrame(function tick(t){
    if(!$('playCv'))return done()
-   const q=Math.min(1,Math.max(0,(t-t0)/ms)),k=a+(b-a)*q*q*(3-2*q);playPaint(k<0?move(toy.id,from,invert(m),-k):move(toy.id,from,m,k))
+   const q=Math.min(1,Math.max(0,(t-t0)/ms)),k=a+(b-a)*q*q*(3-2*q);playPaint(move(toy.id,from,m,k))
    q<1?requestAnimationFrame(tick):done()
   })})
 }
@@ -185,13 +331,14 @@ const playLit=(m,from=playPlain(toy.s))=>{if(playSet().whole(m))return from;cons
 // lights up what's about to move, then turns it
 async function playTurn(m,how){
  if(!toy||toy.busy)return
+ if(blocked(toy.id,toy.s,m)){playSay(blockedSay);return}
  toy.busy=true
  const mine=toy,whole=playSet().whole(m),lit=playLit(m)
  $('playSay').innerHTML='<b>'+playName(m)+'</b> · '+playWords(m)+(whole?'. No side turns, you’re only holding it differently.':'')
  playPaint(toy.letters?playLetters(lit):lit,whole?null:m)
  if(!playCalm())await new Promise(r=>setTimeout(r,(whole?120:420)/data.speed))
  if(toy!==mine)return
- await playAnim(lit,m,0,1,(m.includes('2')?760:600)/data.speed)
+ await playAnim(lit,m,0,1,(/2'?$/.test(m)?760:/[46]/.test(m)&&m[0]==='('?900:600)/data.speed)
  if(toy===mine)playDone(m,how)
 }
 function playDone(m,how){
@@ -210,8 +357,9 @@ function playDone(m,how){
 function playWays(el,b){
  const P=playSet(),A=playAxes(toy.id),px=el.getBoundingClientRect().width/el.width,from=playSpot(el,b.p),list=toy.mode==='try'&&toy.alias?['U',...Object.keys(toy.alias).filter(k=>!/[sw]$/.test(k))]:P.drag
  return list.flatMap(m=>{
-  const own=A[m==='B'&&toy.id==='fto'?'BB':m];if(own&&dot(b.n,own)>.99)return [] // a side can't be turned by dragging on itself, it'd be a guess which way you meant
-  const q=move(toy.id,[b],m,.02)[0];if(q===b)return []
+  if(P.fits&&!P.fits(b,m))return []
+  const own=!P.at&&A[playSet().key?.[m]||(m==='B'&&toy.id==='fto'?'BB':m)];if(own&&dot(b.n,own)>.99)return [] // a side can't be turned by dragging on itself, it'd be a guess which way you meant
+  let q;try{q=move(toy.id,[b],m,.02)[0]}catch{return []}if(q===b)return []
   const to=playSpot(el,q.p),v=[(to[0]-from[0])*px/.02,(to[1]-from[1])*px/.02],len=Math.hypot(...v)
   return len>20?[{m,v,len}]:[]
  })
@@ -234,25 +382,30 @@ function playHands(){
    if(far<9)return
    // whichever turn goes the way your finger's going. if nothing really does, it waits
    const best=playWays(el,grab.b).map(w=>({...w,fit:Math.abs(w.v[0]*d[0]+w.v[1]*d[1])/w.len/far})).sort((a,b)=>b.fit-a.fit)
+   if(!best.length&&far>30&&playSet().stuck)playSay(playSet().stuck)
    if(!best.length||best[0].fit<.6||best[1]&&best[0].fit-best[1].fit<.06&&far<26)return
+   if(blocked(toy.id,toy.s,best[0].m)){grab=null;playSay(blockedSay);return}
    grab.way=best[0];grab.lit=playLit(best[0].m);toy.busy=true
   }
-  const w=grab.way,max=playSet().full;grab.t=Math.max(-max,Math.min(max,(w.v[0]*d[0]+w.v[1]*d[1])/w.len/w.len))
-  const k=playCount(grab.t,max),name=k?w.m+(k===2?'2':grab.t<0?"'":''):''
-  playPaint(grab.t<0?move(toy.id,grab.lit,w.m+"'",-grab.t):move(toy.id,grab.lit,w.m,grab.t))
+  const w=grab.way,max=playMost(w.m);grab.t=Math.max(-max,Math.min(max,(w.v[0]*d[0]+w.v[1]*d[1])/w.len/w.len))
+  const k=playCount(grab.t,max),name=k?playMade(w.m,k,grab.t):''
+  playPaint(move(toy.id,grab.lit,w.m,grab.t))
   $('playSay').innerHTML=name?'<b>'+playName(name)+'</b> · '+playWords(name)+'. Let go to turn it.':'Keep going, or let go and it springs back.'
  }
  el.onpointerup=e=>{on.delete(e.pointerId);const g=grab;off();if(g?.way)playLetGo(g)}
  el.onpointercancel=e=>{on.delete(e.pointerId);const g=grab;off();if(g?.way)playLetGo(g,true)}
 }
+// on a Megaminx two clicks back isn't two clicks forward
+const playEnd=(k,t)=>(k===2?'2':'')+(t<0&&(k!==2||toy.id==='megaminx')?"'":'')
+const playMade=(m,k,t)=>playSet().made?.(m,k,t)||m+playEnd(k,t),playMost=m=>playSet().most?.(m)||playSet().full
 const playCount=(t,max)=>{const a=Math.abs(t);return a<.33?0:Math.min(max,Math.max(1,Math.round(a)))}
 async function playLetGo(g,cancel){
- const mine=toy,max=playSet().full,quick=performance.now()-g.at<260&&Math.abs(g.t)>.14,k=cancel?0:playCount(g.t,max)||(quick?1:0),s=Math.sign(g.t)
+ const mine=toy,max=playMost(g.way.m),quick=performance.now()-g.at<260&&Math.abs(g.t)>.14,k=cancel?0:playCount(g.t,max)||(quick?1:0),s=Math.sign(g.t)
  toy.busy=true
  await playAnim(g.lit,g.way.m,g.t,s*k,(120+260*Math.abs(Math.abs(g.t)-k))/data.speed)
  if(toy!==mine)return
  if(!k){toy.busy=false;if($('playCv')){playPaint();playSay('Not turned. Drag a bit further next time, or tap the move instead.')}return}
- playDone(g.way.m+(k===2?'2':s<0?"'":''))
+ playDone(playMade(g.way.m,k,s))
 }
 
 // ---------------------------------------------------------------- the buttons
@@ -263,7 +416,7 @@ function playDo(what){
  if(what==='undo'&&toy.hist.length)return playTurn(inverse(toy.hist.at(-1)),'undo')
  if(what==='redo'&&toy.redo.length)return playTurn(toy.redo.pop(),'redo')
  if(what==='mix'){
-  const ms=[],n=toy.id==='fto'?24:22;while(ms.length<n){const m=P.scramble[Math.random()*P.scramble.length|0];if(ms.at(-1)?.replace(/[2']/g,'')!==m)ms.push(m+(toy.id===3?['',"'",'2'][Math.random()*3|0]:Math.random()<.5?"'":''))}
+  const ms=P.mix?P.mix():[],n=P.mix?0:toy.id==='megaminx'?60:toy.id==='fto'?24:22;while(ms.length<n){const m=P.scramble[Math.random()*P.scramble.length|0];if(ms.at(-1)?.replace(/[2']/g,'')!==m)ms.push(m+(toy.id==='megaminx'?['',"'",'2',"2'"][Math.random()*4|0]:toy.id===3?['',"'",'2'][Math.random()*3|0]:Math.random()<.5?"'":''))}
   playSwap(ms.join(' '),[],'Scrambled. Changed your mind? <button class="link" data-act="play:back">Put it back</button>')
  }
  // resetting wipes your work, so it asks first
@@ -289,11 +442,12 @@ document.addEventListener('click',e=>{
 })
 
 // ---------------------------------------------------------------- moves in the words. tap one and see it
-const tapMove={fto:/^(?:BL|BR|[UDFBRL])[ws]?[′']?$|^[yz][′']?$/,3:/^[UDFBRLMES]w?2?[′']?$|^[xyz]2?[′']?$/}
+const tapMove={megaminx:/^(?:DBR|DBL|BR|BL|DR|DL|[UDFBRL])2?[′']?$/,fto:/^(?:BL|BR|[UDFBRL])[ws]?[′']?$|^[yz][′']?$/,3:/^[UDFBRLMES]w?2?[′']?$|^[xyz]2?[′']?$/,pyraminx:/^[URLBurlb][′']?$/,skewb:/^[RLBDUF][′']?$/,pmx:/^[RLB]2?[′']?$|^y[′']?$/,sq:/^\([-−]?\d,[-−]?\d\)$|^\/$/}
+for(const n of [2,4,5,6,7])tapMove[n]=/^[23]?[UDFBRL]w?2?[′']?$|^[MESxyz]2?[′']?$/
 function tapWords(root){
  const re=tapMove[pid];if(!re||!root)return
  // a lesson that calls BR "R" has to turn BR
- const real=m=>{m=m.replaceAll('′',"'");if(!lesson.alias)return m;const p=m.endsWith("'")?"'":'',k=p?m.slice(0,-1):m;return (Object.keys(lesson.alias).find(a=>lesson.alias[a]===k)||k)+p}
+ const real=m=>{m=m.replaceAll('′',"'").replaceAll('−','-');if(!lesson.alias)return m;const p=m.endsWith("'")?"'":'',k=p?m.slice(0,-1):m;return (Object.keys(lesson.alias).find(a=>lesson.alias[a]===k)||k)+p}
  for(const p of root.querySelectorAll('p')){
   const walk=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),nodes=[];while(walk.nextNode())if(!walk.currentNode.parentNode.closest('button,.move'))nodes.push(walk.currentNode)
   for(const n of nodes){
@@ -302,13 +456,13 @@ function tapWords(root){
    const bold=n.parentNode.tagName==='B'
    const flush=()=>{
     if(!run.length)return
-    const ms=run.filter((_,i)=>!(i%2)),sure=ms.length>1||pid==='fto'||/[2′']/.test(ms[0])||bold&&bits.join('').trim()===ms[0]
+    const ms=run.filter((_,i)=>!(i%2)),sure=ms.length>1||pid==='fto'||/[2′'(]/.test(ms[0])||bold&&bits.join('').trim()===ms[0]
     if(sure){hit=true;const b=document.createElement('button');b.type='button';b.className='tapMove';b.dataset.peek=ms.map(real).join(' ');b.setAttribute('aria-label','Show me '+ms.join(' '));b.textContent=run.join('');out.push(b)}else out.push(run.join(''))
     run=[]
    }
    bits.forEach((w,i)=>{
     if(i%2){if(run.length&&re.test((bits[i+1]||'').replace(/[.,:;)!?]+$/,'')))run.push(w);else{flush();out.push(w)}return}
-    const [,a,m,z]=w.match(/^([(“]*)(.*?)([.,:;)!?”]*)$/s)
+    const [,a,m,z]=w.match(pid==='sq'?/^(“?)(\([^)]*\)|\/|.*?)([.,:;!?”]*)$/s:/^([(“]*)(.*?)([.,:;)!?”]*)$/s)
     if(re.test(m)&&!(a&&run.length)){if(a)out.push(a);run.push(m);if(z){flush();out.push(z)}}else{flush();out.push(w)}
    })
    flush();if(hit)n.replaceWith(...out)
