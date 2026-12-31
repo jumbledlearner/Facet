@@ -6,7 +6,7 @@
 // never show a solved cube, except at the very end of the last step. nobody has got one yet
 // how to point at a piece: '=FR' the edge with those colors · '@FR' whatever's in that spot · 'edge top !U' every edge in the top layer with no yellow · '/F' on the end = only that color of it, '/up' = only the bit facing up
 // colors go by letters: U yellow, D white, F green, B blue, R orange, L red
-const steps3={},goals3={},checks3={},pickCam={}
+const steps3={},first3={},goals3={},checks3={},pickCam={}
 let yellowParts
 {
 const righty="R U R' U'",lefty="L' U' L U",FRUF="F R U R' U' F'",EDGE="R U R' U R U2 R' U",TWIST="U R U' L' U R' U' L"
@@ -112,8 +112,11 @@ const find=cam=>({n:'Find a white corner',t:"Remember, corners are the pointy bi
 const lives=cam=>({n:'Work out where it lives',t:"Ignore the white for a second and look at the other two colors. This one's green and orange. So it lives at the bottom, right between the green center and the orange center.",
  show:[{t:'Green and orange.',lit:'=DFR',tag:[['=DFR/F','green'],['=DFR/R','orange']],cam},{t:'So it belongs between these two centers.',lit:'=F|=R',tag:[['=F','green center'],['=R','orange center']],cam:front},{t:"Right here. There's something else in there just now, and that's fine.",lit:'@DFR',soft:'=F|=R',tag:[['@DFR/front','we want it here']]}]})
 const park=m=>({n:'Park it above its spot',t:"Turn <b>just the top</b> until the corner's right above where it lives. Then hold the cube so it's at the top right of the side facing you.",m,lit:'=DFR',soft:'=F|=R',note:'Yours might need a different turn, or none at all.',ok:'Right above its spot. Now for the fun bit.'})
-const go=(n,which,extra)=>({n:'Do a righty',t:"Right side up, top to the left, right side down, top back. That's your first <b>algorithm</b>, which is just a fancy word for a few moves in a row. We call this one a righty."+extra,m:Array(n).fill(righty).join(' '),round:true,lit:'=DFR',soft:'=F|=R',again:"Look at the corner. It's not the right way round yet, so press Play and do it again.",ok:"It's in! White on the bottom and both sides match.",
+const go=(n,which,extra)=>({n:'Do a righty',t:"It's the <b>righty</b> you've just learned. Right side up, top to the left, right side down, top back."+extra,m:Array(n).fill(righty).join(' '),round:true,lit:'=DFR',soft:'=F|=R',again:"Look at the corner. It's not the right way round yet, so press Play and do it again.",ok:"It's in! White on the bottom and both sides match.",
  show:[{t:'White is '+which+'.',lit:'=DFR',tag:[['=DFR/D','white, '+which]]}]})
+// the alg's the most important bit of this page, so it gets a part of its own before anything else
+first3[3]={n:'Your first algorithm',t:"This is where we're going to introduce our first algorithm, which is really just a fancy word for a sequence of moves.</p><div class='algLine'><b>R U R′ U′</b><button class='watchAlg' data-act='watch:righty'>Show me the righty</button></div><p>This particular algorithm is called the Righty alg, or the one the community has affectionately come to know as the \"sexy move\"  It's recommended to repeat this series of moves until it becomes muscle memory, as you will be using it a lot.  I'd also recommend you do the same for it's mirror counterpart the lefty alg  (L' U' L U)  as you will be using these two algs a lot.</p><div class='algLine'><b>L′ U′ L U</b><button class='watchAlg' data-act='watch:lefty'>Show me the lefty</button></div><p>",
+ show:[{t:'Press one of the buttons and watch it on the cube.',plain:true}]}
 steps3[3]={
  right:()=>[find([-2.15,.55]),lives([-2.15,.55]),park('U'),go(1,'on the right',' White on the right only takes one go.')],
  front:()=>[find([.6,.55]),lives([.6,.55]),park("U'"),go(5,'facing you'," White facing you is the slow one, and it takes five. Look at the corner after each go. You're not doing it wrong, I promise.")],

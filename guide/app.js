@@ -82,7 +82,7 @@ function sidebar(){
  $('lessons').innerHTML='<div class="sidehead"><h3>'+(method?'Solve steps':names[routeNo]+' cases')+'</h3><small>'+done+' / '+len+'</small></div><div class="meter"><i style="width:'+100*done/len+'%"></i></div>'+stepList()+'<div class="asideFoot">'+(method&&pid===4&&routeNo!=2?btn('go:4:2:0','Play','Full walkthrough'+chev):method?btn('methods','Layers3','Change method'+chev):btn('cases','LayoutGrid','All cases'+chev))+'</div>'
 }
 // body can be one bit of text or a list of paragraphs, with {alg} for an algorithm
-const bodyText=b=>[].concat(b).map(p=>p.alg?'<div class="algLine">'+(p.for?'<span>'+p.for+'</span>':'')+'<b>'+pretty(p.alg)+'</b>'+triggersIn(p.alg)+'</div>':'<p>'+p+'</p>').join('')
+const bodyText=b=>[].concat(b).map(p=>p.alg?'<div class="algLine">'+(p.for?'<span>'+p.for+'</span>':'')+'<b>'+pretty(p.alg)+'</b>'+(p.watch?'<button class="watchAlg" data-act="watch:'+p.watch+'">Show me the '+p.watch+'</button>':'')+triggersIn(p.alg)+'</div>':'<p>'+p+'</p>').join('')
 function info(){
  let isSaved=data.saved.includes(keyNow),done=data.done[keyNow],len=method?method.lessons.length:sets[routeNo].length
  $('instruct').innerHTML='<div class="line"><div><div class="eyebrow">'+(method?'Step ':'Case ')+String(step+1).padStart(2,'0')+' / '+String(len).padStart(2,'0')+'</div><h1>'+lesson.name+'</h1></div><div class="end">'+btn('star','Bookmark','',isSaved?'on':'',isSaved?'Unsave':'Save')+btn('setup','Copy','','','Setup and solution')+'</div></div>'+bodyText(lesson.body)+'<div class="actions">'+(step>0?btn('prev','ChevronLeft','','flat','Previous step'):'')+btn('tip','Lightbulb','Hint','flat')+btn('setup','Rotate3d','Setup')+btn('notation','BookText','Moves','mobile')+'<div class="end">'+btn('mark',done?'CheckCircle2':'Check',done?'Done':'Mark done',(done?'on ':'')+'desk')+btn('next','',step+1===len?'Finish '+ic('Check',15):(lesson.shape==='letters'?letterStart[Math.floor(Math.random()*letterStart.length)]:'Next')+' '+ic('ChevronRight',16),'primary',step+1===len?'Finish':'Next')+'</div></div><div id="tip" hidden>'+lesson.tip+(lesson.jump?btn('p:3','ChevronRight','3×3 guide','on'):'')+'</div>'+questions()
@@ -258,6 +258,7 @@ document.addEventListener('click',async e=>{
  case 'quiz':quizHelp(v);break
  case 'try':tryOpen();break
  case 'playground':playOpen();break
+ case 'watch':watchAlg(v);break
  case 'mine':playOpen();break
  case 'hands':setHands(v);if($('modal').open)playOpen();break
  case 'clinic':clinic();break

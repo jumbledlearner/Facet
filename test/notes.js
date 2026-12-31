@@ -370,7 +370,7 @@
               .join("")
           : `<p style="color:var(--soft,#9aa1ac);padding:14px 0">${filt === "Deleted" ? "Nothing deleted." : "Nothing here yet. Right click or press and hold anything to add a note."}</p>`
       }</div>` +
-      `<div class="nt-row" style="margin:0"><button class="nt-b nt-go" data-a="copy">Copy all</button><button class="nt-b" data-a="file">Save as a text file</button><span class="nt-sp"></span><button class="nt-b" data-a="off">Turn Notes off</button></div>`;
+      `<div class="nt-row" style="margin:0"><button class="nt-b nt-go" data-a="copy">Copy all</button><button class="nt-b" data-a="file">Save as a text file</button>${show.length ? `<button class="nt-b" data-a="clear">${filt === "Deleted" ? "Empty deleted" : "Clear notes"}</button>` : ""}<span class="nt-sp"></span><button class="nt-b" data-a="off">Turn Notes off</button></div>`;
     document.body.append(d);
     d.querySelector("select").onchange = (e) => {
       filt = e.target.value;
@@ -386,6 +386,21 @@
       if (a === "del") n.gone = Date.now();
       if (a === "back") delete n.gone;
       if (a === "kill") S.list = S.list.filter((x) => x !== n);
+      // clears what's in the list you're looking at. it asks first, and cleared notes stay in Deleted until you empty that too
+      if (a === "clear") {
+        if (!b.dataset.sure) {
+          b.dataset.sure = "1";
+          b.textContent = filt === "Deleted" ? `Remove ${show.length} for good?` : `Clear ${show.length}? Tap again`;
+          setTimeout(() => {
+            if (!b.isConnected) return;
+            delete b.dataset.sure;
+            b.textContent = filt === "Deleted" ? "Empty deleted" : "Clear notes";
+          }, 4000);
+          return;
+        }
+        if (filt === "Deleted") S.list = S.list.filter((x) => !x.gone);
+        else for (const x of show) x.gone = Date.now();
+      }
       if (a === "off") return api.set(false);
       if (a === "copy") {
         const t = await text();

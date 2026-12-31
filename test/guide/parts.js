@@ -75,6 +75,29 @@ const savedBit=(k,shape)=>{const L=all[k];if(!L?.bits||L.cases.some(c=>c.id===sh
 const padButtons=sides=>'<div class="padRow">'+[...sides,...sides.map(s=>s+"'")].map(m=>btn('pad:'+m,'',pretty(m),'move','Try '+pretty(m))).join('')+btn('pad:reset','RotateCcw','','','Put it back')+'</div>'
 // try the moves: turns the puzzle for you and leaves it there
 let padBusy=false
+// shows a short alg on the big puzzle, then goes back to where you were. it's only for watching, so your place in the lesson doesn't change
+const WATCH={righty:["R U R' U'",[-.6,.49]],lefty:["L' U' L U",[.6,.49]]}
+async function watchAlg(k){
+ pause()
+ const id=epoch,[alg,cam]=WATCH[k],was=[yaw,pitch],ms=alg.split(' '),ok=()=>id===epoch
+ if(innerWidth<=800)$('player').scrollIntoView({block:'center',behavior:calm()?'instant':'smooth'})
+ let s=(sceneFrame||frames[index]).map(b=>({...b,match:'plain',label:undefined}))
+ activeTurn=s;camTo(cam);await wait(calm()?250:900)
+ for(let i=0;i<ms.length;i++){
+  if(!ok())return
+  $('caption').innerHTML='<span>'+ms.map((m,j)=>j===i?'<b>'+pretty(m)+'</b>':pretty(m)).join(' ')+' · '+words(ms[i])+'</span>'
+  const t0=performance.now(),len=620/data.speed
+  await new Promise(done=>requestAnimationFrame(function go(t){
+   if(!ok())return done()
+   const q=Math.min(1,Math.max(0,(t-t0)/len));activeTurn=move(pid,s,ms[i],q*q*(3-2*q));paint()
+   q<1?requestAnimationFrame(go):done()
+  }))
+  if(!ok())return
+  s=move(pid,s,ms[i]);activeTurn=s;paint();await wait(220/data.speed)
+ }
+ await wait(900);if(!ok())return
+ activeTurn=null;camTo(was);update()
+}
 async function padTurn(m){
  if(padBusy||!part()?.pad)return
  stopScenes();transport()
@@ -114,7 +137,7 @@ function partsNow(){
  if(lesson.yellowGuide)return yellowParts(S)
  if(pid!==3||+routeNo)return stageParts(S)
  const f=steps3[step],mid=typeof f==='function'?f():f[lesson.shape](),c=lesson.cases.find(c=>c.id===lesson.shape)
- return [goalPart(S,goals3[step]),{tag2:'What you’ve got now',n:'Which one’s yours?',t:S[3],pick:true,show:[{t:'We’ll do this one: <b>'+c.name+'</b>.',keep:true,cam:pickCam[step+c.id]}]},...mid,checkPart(S,checks3[step])]
+ return [goalPart(S,goals3[step]),...(first3[step]?[first3[step]]:[]),{tag2:'What you’ve got now',n:'Which one’s yours?',t:S[3],pick:true,show:[{t:'We’ll do this one: <b>'+c.name+'</b>.',keep:true,cam:pickCam[step+c.id]}]},...mid,checkPart(S,checks3[step])]
 }
 const parting=()=>!!partList&&!data.whole&&!liveOn()
 const part=()=>partList[partNo]
