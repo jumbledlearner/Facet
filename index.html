@@ -21685,11 +21685,23 @@
           const INS_MIN = 100; // how many of your latest solves it looks at. fewer than this and it says to take it with a pinch of salt
           const insCard = mk("section", { class: "card ins", id: "insCard" });
           $("stTitle").closest(".card").before(insCard); // above the long solves list so it doesn't get buried
+          insCard.addEventListener("click", (e) => {
+            const b = e.target.closest("[data-insall]");
+            if (!b) return;
+            data.settings = data.settings || {};
+            data.settings.insAll = b.dataset.insall === "1";
+            backupOut();
+            window.drawInsights();
+            insCard.querySelector('[data-insall][aria-pressed="true"]')?.focus();
+          });
           window.drawInsights = () => {
+            // it follows the session you've picked, so test solves in another one don't mess it up. or you can have all of them together
+            const every = !!(data.settings && data.settings.insAll),
+              head = `<div class="insHead"><h3>Insights</h3><span class="seg" role="group" aria-label="Which solves"><button data-insall="0" aria-pressed="${!every}">This session</button><button data-insall="1" aria-pressed="${every}">All sessions</button></span></div>`;
             // times without a smart cube have no stages to look at, so they get a wee summary instead
             const eventKey = statMode || modeKey(),
               times = data.solves.filter((s) => s.mode === eventKey && s.sess === data.cur);
-            if (eventKey.startsWith("event-") || (times.length && times.every((t) => t.hand))) {
+            if (eventKey.startsWith("event-") || (!every && times.length && times.every((t) => t.hand))) {
               const good = times.map(eff).filter(Number.isFinite).sort((a, b) => a - b),
                 n = good.length,
                 middle = n ? fmt((good[Math.floor(n / 2)] + good[Math.floor((n - 1) / 2)]) / 2) : "–",
@@ -21702,20 +21714,21 @@
               ];
               if (g) bits.push(["Under " + fmt(g), good.filter((t) => t < g).length + " of " + times.length]);
               insCard.innerHTML =
-                `<h3>This session</h3><div class="summaryRow">${bits.map(([a, b]) => `<span>${a} <b>${b}</b></span>`).join("")}` +
+                `${eventKey.startsWith("event-") ? "<h3>This session</h3>" : head}<div class="summaryRow">${bits.map(([a, b]) => `<span>${a} <b>${b}</b></span>`).join("")}` +
                 `${eventKey === "full" ? `<a href="#" data-goal="1">${g ? "Change goal" : "Set a goal"}</a>` : ""}</div>`;
               return;
             }
             const all = data.solves.filter(
                 (s) =>
                   s.mode === "full" &&
+                  (every || s.sess === data.cur) &&
                   s.pen !== "DNF" &&
                   s.rows &&
                   s.rows.some((r) => r.L === 7), // got all the way to the end. leaves out ones timed without a smart cube
               ),
               goal = goalSecs(),
               setGoal = '<a href="#" data-goal="1">Set a goal</a>';
-            let h = "<h3>Insights</h3>";
+            let h = head;
             if (!all.length) {
               insCard.innerHTML =
                 h +
@@ -21778,7 +21791,7 @@
               if (t)
                 h += `<div class="instip"><b>${esc(MODENAME[k])} trainer</b>${t}</div>`;
             }
-            h += `<p class="note">Based on your last ${L.length} full solve${L.length === 1 ? "" : "s"}, all sessions.</p>`;
+            h += `<p class="note">Based on your last ${L.length} full solve${L.length === 1 ? "" : "s"}${every ? ", all sessions" : " in this session"}.</p>`;
             insCard.innerHTML = h + fastHTML();
           };
 

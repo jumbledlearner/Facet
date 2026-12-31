@@ -2841,3 +2841,14 @@ body.strip.casein:not(.caseopen)[data-view="solve"]:not(.focus):not(.hand) .grid
 .crossn.perfect strong {
   color: var(--grn);
 }
+.insHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin-bottom: 10px;
+}
+.insHead h3 {
+  margin: 0;
+}
