@@ -1,11 +1,12 @@
-// Notes mode (FaceTest only). Right click, or press and hold, anything on screen to change its wording or leave a note about it.
+// Notes mode (FaceTest only). Click, or press and hold, anything on screen to change its wording or leave a note about it.
+// The wee lock next to the Notes button is for when you want the app to work as normal: locked on = pressing things adds notes, open = it doesn't.
 // Everything's kept on this device under its own name (facet.notes), so app updates and resetting your solves don't touch it.
 // Nothing gets sent anywhere. Copy or save the list from the Notes button when you want to pass it on.
 // It does nothing at all until it's switched on in Settings.
 (() => {
   const KEY = "facet.notes",
     CATS = ["Wording", "Bug", "Design", "Teaching", "Suggestion"];
-  let S = { on: false, list: [] };
+  let S = { on: false, add: true, list: [] }; // add = the lock
   try {
     S = Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {});
   } catch (e) {}
@@ -28,11 +29,15 @@
   };
 
   // ---------- which thing did you press? ----------
+  const WORDS = ".pieceWord,.tapMove";
   function pickEl(t) {
     if (!t || t.nodeType !== 1) t = t && t.parentElement;
     if (!t) return null;
     const svg = t.closest("svg");
     if (svg) t = svg.closest("button,a") || svg;
+    // a word or a move you can tap inside a sentence: you mean the sentence
+    const word = t.closest(WORDS);
+    if (word) t = word.parentElement.closest("p,li,span,div") || word.parentElement;
     return /^(BODY|HTML)$/.test(t.tagName) ? null : t;
   }
   const kindOf = (el) =>
@@ -48,7 +53,7 @@
   // can its words be swapped? only plain bits of text, never something with buttons or pictures inside it
   const wordy = (el) => {
     const t = norm(el.textContent);
-    return !!t && t.length <= 600 && !/^(CANVAS|INPUT|SELECT|TEXTAREA|svg|IFRAME|BODY|HTML)$/.test(el.tagName) && !el.querySelector("button,input,select,canvas,iframe,textarea");
+    return !!t && t.length <= 600 && !/^(CANVAS|INPUT|SELECT|TEXTAREA|svg|IFRAME|BODY|HTML)$/.test(el.tagName) && !el.querySelector(`button:not(${WORDS}),input,select,canvas,iframe,textarea`);
   };
   function pathOf(el) {
     const out = [];
@@ -140,8 +145,9 @@
     st.id = "ntStyle";
     st.textContent = CSS_PAGE;
     doc.head.append(st);
-    doc.body.classList.add("nt-on");
+    doc.body.classList.toggle("nt-on", S.add);
     let hold = null,
+      down = null, // where the mouse went down, so dragging a puzzle round doesn't count as a click
       swallow = 0;
     const off = () => {
       clearTimeout(hold?.t);
@@ -149,13 +155,14 @@
     };
     const H = {
       contextmenu: (e) => {
-        if (mine(e.target)) return;
+        if (!S.add || mine(e.target)) return;
         e.preventDefault();
         if (Date.now() - swallow > 800) open(e.target, doc, e.clientX, e.clientY);
       },
       pointerdown: (e) => {
         off();
-        if (e.pointerType === "mouse" || mine(e.target)) return;
+        down = e.pointerType === "mouse" ? [e.clientX, e.clientY] : null;
+        if (!S.add || e.pointerType === "mouse" || mine(e.target)) return;
         const x = e.clientX,
           y = e.clientY,
           t = e.target;
@@ -174,9 +181,25 @@
       },
       pointerup: off,
       pointercancel: off,
+      // a dropdown opens on the way down, before there's been a click
+      mousedown: (e) => {
+        if (!S.add || !down || e.button || mine(e.target) || !e.target.closest?.("select")) return;
+        e.preventDefault();
+        down = null;
+        swallow = Date.now();
+        open(e.target, doc, e.clientX, e.clientY);
+      },
       // the tap that ends a long press shouldn't press the button underneath as well
       click: (e) => {
-        if (Date.now() - swallow < 800 && !mine(e.target)) {
+        // with a mouse, one click is enough. e.detail is 0 when it came from the keyboard or from code, and those are left alone
+        if (S.add && down && e.detail && !mine(e.target)) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 7) open(e.target, doc, e.clientX, e.clientY);
+          return;
+        }
+        if (S.add && Date.now() - swallow < 800 && !mine(e.target)) {
+          swallow = 0;
           e.preventDefault();
           e.stopPropagation();
         }
@@ -229,7 +252,8 @@
 #ntPop label{display:block;font-size:12px;color:var(--soft,#9aa1ac);margin:6px 0 3px}
 #ntPop textarea{width:100%;min-height:58px;resize:vertical;background:var(--bg,#101216);color:inherit;border:1px solid var(--line,#2e333b);border-radius:9px;padding:8px;font-size:15px;line-height:1.4}
 .nt-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.nt-row .nt-go{background:#f2b63d;border-color:#f2b63d;color:#17130a;font-weight:650}.nt-row .nt-sp{flex:1}
-#ntPill{position:fixed;z-index:2147482000;left:10px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--panel,#1b1e23);color:var(--ink,#eef0f3);border:1px solid #f2b63d;border-radius:99px;padding:6px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;opacity:.82}
+#ntPill{position:fixed;z-index:2147482000;left:10px;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;background:var(--panel,#1b1e23);color:var(--ink,#eef0f3);border:1px solid #f2b63d;border-radius:99px;overflow:hidden;opacity:.9}
+#ntPill button{background:none;border:0;border-radius:0;color:inherit;font:600 13px Inter,system-ui,sans-serif;padding:0 12px;min-height:40px;cursor:pointer}#ntPill .nt-lock{display:flex;align-items:center;justify-content:center;width:44px;padding:0;border-left:1px solid #f2b63d80}#ntPill .nt-lock[aria-pressed=true]{background:#f2b63d;color:#17130a}
 @media(min-width:900px){#ntPill{bottom:14px}}
 #ntPanel{inset:auto 8px calc(8px + env(safe-area-inset-bottom)) 8px;max-width:560px;margin:auto;max-height:min(78vh,640px);display:flex;flex-direction:column;padding:12px}
 .nt-list{overflow:auto;margin:8px -4px;padding:0 4px;flex:1}.nt-it{border-top:1px solid var(--line,#2e333b);padding:9px 0}.nt-it small{color:var(--soft,#9aa1ac);display:block}.nt-it s{color:var(--soft,#9aa1ac)}.nt-it p{margin:3px 0}.nt-tag{font-size:11px;font-weight:700;color:#f2b63d;text-transform:uppercase;letter-spacing:.04em}
@@ -336,13 +360,29 @@
     let b = document.getElementById("ntPill");
     if (!S.on) return b?.remove();
     if (!b) {
-      b = document.createElement("button");
+      b = document.createElement("div");
       b.id = "ntPill";
-      b.onclick = () => (document.getElementById("ntPanel") ? document.getElementById("ntPanel").remove() : panel());
+      b.innerHTML = '<button class="nt-open"></button><button class="nt-lock"></button>';
+      b.firstChild.onclick = () => (document.getElementById("ntPanel") ? document.getElementById("ntPanel").remove() : panel());
+      b.lastChild.onclick = () => lock(!S.add);
       document.body.append(b);
     }
-    const n = live().length;
-    b.textContent = n ? "Notes · " + n : "Notes";
+    const n = live().length,
+      l = b.lastChild;
+    b.firstChild.textContent = n ? "Notes · " + n : "Notes";
+    if (l.getAttribute("aria-pressed") === String(S.add)) return;
+    l.setAttribute("aria-pressed", S.add);
+    l.setAttribute("aria-label", "Press things to add notes");
+    l.title = S.add ? "On: click or hold anything to add a note. Tap to use the app as normal" : "Off: the app works as normal. Tap to add notes";
+    l.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="${S.add ? "M8 11V7a4 4 0 0 1 8 0v4" : "M8 11V7a4 4 0 0 1 7.8-1.3"}"/></svg>`;
+  }
+  // the quick toggle. your notes and wording stay on the page either way
+  function lock(v) {
+    S.add = v;
+    save();
+    close();
+    for (const d of docs.keys()) d.body?.classList.toggle("nt-on", v);
+    pill();
   }
   let filt = "All";
   function panel() {
@@ -368,7 +408,7 @@
                   `<div class="nt-row" style="margin-top:6px">${n.gone ? '<button class="nt-b" data-a="back">Restore</button><button class="nt-b" data-a="kill">Remove for good</button>' : '<button class="nt-b" data-a="edit">Edit</button><button class="nt-b" data-a="del">Delete</button>'}</div></div>`,
               )
               .join("")
-          : `<p style="color:var(--soft,#9aa1ac);padding:14px 0">${filt === "Deleted" ? "Nothing deleted." : "Nothing here yet. Right click or press and hold anything to add a note."}</p>`
+          : `<p style="color:var(--soft,#9aa1ac);padding:14px 0">${filt === "Deleted" ? "Nothing deleted." : "Nothing here yet. Lock the padlock, then click or press and hold anything to add a note."}</p>`
       }</div>` +
       `<div class="nt-row" style="margin:0"><button class="nt-b nt-go" data-a="copy">Copy all</button><button class="nt-b" data-a="file">Save as a text file</button>${show.length ? `<button class="nt-b" data-a="clear">${filt === "Deleted" ? "Empty deleted" : "Clear notes"}</button>` : ""}<span class="nt-sp"></span><button class="nt-b" data-a="off">Turn Notes off</button></div>`;
     document.body.append(d);
@@ -452,6 +492,7 @@
   const api = {
     isOn: () => S.on,
     set(v) {
+      if (v && !S.on) S.add = true;
       S.on = !!v;
       save();
       if (S.on) {

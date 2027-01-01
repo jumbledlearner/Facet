@@ -202,3 +202,9 @@ body.light dialog{--playBg:#e6e9ed}
 .watchAlg{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;background:var(--soft);color:var(--mint);padding:8px 13px;font-size:14px;font-weight:620;border-radius:10px}.pcard .algLine{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 12px}
 .pcard .algLine b{flex:none;width:auto;margin:0;padding:0}.pcard .algLine .watchAlg{align-self:center}
 body:not(.cubeOn) .trigs,.cubeLive .watchAlg{display:none}
+
+/* a piece you can tap to see what it is, and the wee box that opens */
+.pieceWord{display:inline;padding:0;margin:0;font:inherit;color:inherit;background:none;border-radius:4px;white-space:normal;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--mint) 70%,transparent);text-underline-offset:4px;text-decoration-thickness:1.5px}.pieceWord:hover,.pieceWord[aria-expanded=true]{color:var(--mint);background:none}
+body{position:relative}#pieceBox{position:absolute;z-index:40;width:min(330px,calc(100vw - 20px));display:flex;align-items:center;gap:12px;padding:10px 12px 10px 8px;background:var(--block);color:var(--fg);border:1px solid color-mix(in srgb,var(--mint) 45%,var(--edge));border-radius:16px;box-shadow:0 14px 40px #0009}
+#pieceBox canvas{width:112px;height:112px;flex:none}#pieceBox div{flex:1;min-width:0}#pieceBox b{display:block;font:650 17px Space,Inter,sans-serif;margin:0 22px 3px 0}#pieceBox span{font-size:14px;line-height:1.42;display:block}#pieceBox .ico{position:absolute;top:4px;right:4px;width:32px;height:32px;padding:0;background:none;color:var(--dim)}
+body.light #pieceBox{box-shadow:0 14px 40px #0003}

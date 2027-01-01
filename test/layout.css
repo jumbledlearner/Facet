@@ -2852,3 +2852,17 @@ body.strip.casein:not(.caseopen)[data-view="solve"]:not(.focus):not(.hand) .grid
 .insHead h3 {
   margin: 0;
 }
+
+/* the Pyramorphix picture: front and back, side by side */
+.pmxPic {
+  display: flex;
+  justify-content: center;
+}
+.pmxPic canvas {
+  width: min(50%, 180px);
+  height: auto;
+}
+/* the longest name in the list, so it gets a bit more room */
+#eventSel#eventSel#eventSel:has(option[value="pmx"]:checked) {
+  width: auto;
+}

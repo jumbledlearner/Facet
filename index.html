@@ -22294,7 +22294,7 @@
   <label class="sets"><span>Notes mode</span>
     <select id="notesOn"><option value="off">Off</option><option value="on">On</option></select>
   </label>
-  <p class="note">Right click anything, or press and hold it, to change its wording or leave a note about it. They stay on this device until you copy them from the Notes button.</p>`,
+  <p class="note">Click anything, or press and hold it on a phone, to change its wording or leave a note about it. The wee lock next to the Notes button turns that off and on, so you can use the app as normal in between. They stay on this device until you copy them from the Notes button.</p>`,
             );
             if (vSetEl) vSetEl.append(notesCard);
             const notesSel = notesCard.querySelector("#notesOn"),
@@ -22332,8 +22332,11 @@
             minx: "Megaminx",
             sq1: "Square-1",
             clock: "Clock",
+            fto: "FTO",
+            pmx: "Pyramorphix",
           };
-          const PUZZLE_ORDER = ["222", "333", "444", "555", "666", "777", "pyram", "skewb", "minx", "sq1", "clock"];
+          // most popular first, going by how many people have done each one at a competition. the FTO's new, and the Pyramorphix isn't an event
+          const PUZZLE_ORDER = ["333", "222", "pyram", "444", "skewb", "555", "minx", "clock", "sq1", "666", "777", "fto", "pmx"];
           const eventSel = mk(
             "select",
             { id: "eventSel", "aria-label": "Puzzle" },
@@ -22342,7 +22345,7 @@
           eventSel.value = "333";
           modes.prepend(eventSel);
           // the guide for whatever puzzle you've got picked
-          const GUIDE_FOR = { 222: 2, 333: 3, 444: 4, 555: 5, 666: 6, 777: 7, pyram: "pyraminx", skewb: "skewb", minx: "megaminx", sq1: "sq" },
+          const GUIDE_FOR = { 222: 2, 333: 3, 444: 4, 555: 5, 666: 6, 777: 7, pyram: "pyraminx", skewb: "skewb", minx: "megaminx", sq1: "sq", fto: "fto", pmx: "pmx" },
             learn = mk("button", { id: "learnBtn", class: "tool", type: "button" }, `${IC.guides}<span>Learn it</span>`);
           eventSel.after(learn);
           learn.onclick = () => window.openGuide(GUIDE_FOR[eventSel.value] + ":0:0");
@@ -22713,11 +22716,32 @@
           // ---------- timing the other puzzles ----------
           // they always use the normal timer. your smart cube stays connected, and going back to 3x3 goes back to it.
           // scrambles and pictures come from cubing.js, in the events folder. it only loads once you pick one
-          for (const [id, name] of Object.entries(puzzles)) if (id !== "333") MODENAME["event-" + id] = name;
+          for (const id of PUZZLE_ORDER) if (id !== "333") MODENAME["event-" + id] = puzzles[id];
           let generation = 0; // goes up every time you change your mind, so a slow scramble for the last puzzle gets thrown away
           window.againEvent = (sv) => {
             closeRecon();
             pickPuzzle(sv.mode.slice(6), sv.scr);
+          };
+          // a Pyramorphix is a 2x2 in a different shape, so it gets a real 2x2 scramble. the letters move over to the three parts you turn
+          // on it (R, L and B), and the whole lot is turned in one go, so it's exactly as mixed up as the 2x2 would be
+          const pmxScramble = (alg) => alg.toString().replace(/[URF]/g, (c) => ({ R: "L", U: "R", F: "B" })[c]);
+          // cubing.js can't draw one, so the picture comes from the guide's own puzzle
+          let pmxKit;
+          const pmxPicture = async (alg) => {
+            pmxKit ||= Promise.all(["engine", "render"].map((f) => fetch(`guide/${f}.js`).then((r) => (r.ok ? r.text() : Promise.reject(Error(f)))))).then((src) =>
+              new Function("geos", src.join("\n") + "\n;return {model, apply, render, palette};")({}),
+            );
+            pmxKit.catch(() => (pmxKit = null)); // no signal? try again next time
+            const K = await pmxKit,
+              s = K.apply("pmx", K.model("pmx"), alg),
+              colors = { ...K.palette, D: "#ffdc45", L: "#379bff", R: "#ff534d", B: "#24d89d" },
+              box = mk("div", { class: "pmxPic", role: "img", "aria-label": "The scrambled Pyramorphix, from the front and the back" });
+            for (const turn of [0, Math.PI]) {
+              const c = mk("canvas", { width: 360, height: 360 });
+              K.render(c, "pmx", s, turn, 0.2, colors);
+              box.append(c);
+            }
+            return box;
           };
           window.makeEvent = async (auto, fixed) => {
             const token = ++generation,
@@ -22729,7 +22753,7 @@
             alt.replaceChildren();
             try {
               const { randomScrambleForEvent, TwistyPlayer } = await import("./events/public-events.js");
-              const alg = fixed || (await randomScrambleForEvent(id));
+              const alg = fixed || (id === "pmx" ? pmxScramble(await randomScrambleForEvent("222")) : await randomScrambleForEvent(id));
               if (token !== generation || id !== otherEvent || mode !== "full") return;
               curScr = alg.toString();
               phase = "hand";
@@ -22744,9 +22768,14 @@
                 setStatus(quip());
               }
               twoScramble();
+              if (id === "pmx") {
+                const pic = await pmxPicture(curScr);
+                if (token === generation) alt.replaceChildren(pic);
+                return;
+              }
               const puzzle = Number(id)
                 ? [id[0], id[0], id[0]].join("x")
-                : { pyram: "pyraminx", minx: "megaminx", skewb: "skewb", sq1: "square1", clock: "clock" }[id];
+                : { pyram: "pyraminx", minx: "megaminx", skewb: "skewb", sq1: "square1", clock: "clock", fto: "fto" }[id];
               alt.append(
                 new TwistyPlayer({
                   puzzle,

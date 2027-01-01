@@ -58,13 +58,45 @@ function bitParts(L){
  const next=L.bits[L.bits.indexOf(B)+1],tour=c.tour||B.tour,under=tour?[...tour.map(([t,cam])=>({t,keep:true,cam})),{t:'Back to where we were.',keep:true,cam:L.view}]:B.under?[{t:'And from underneath, so you can see the other color you need.',keep:true,cam:[L.view[0],-.6]},{t:'Back to where we were.',keep:true,cam:L.view}]:[]
  const goal=B.scenes||[{t:B.done,from:B.from,at:B.at,lit:B.plain?[]:B.goalLit,cam:B.goalCam||D.view}]
  const steps=L.parts.map(([m,text,lit],i)=>({n:c.titles[i]||lesson.name,t:text,m,keep:true,cam:lit.cam||L.parts.slice(0,i).map(p=>p[2].cam).filter(Boolean).at(-1)||L.view,...(i===L.parts.length-1&&c.endCam?{after:c.endCam}:{}),ok:i<L.parts.length-1?'That’s this bit done.':c.ok||B.done}))
- return [
+ // Group turns only in the lesson player. Replay and practice still use the original frames.
+ if(pid==='fto'){
+  const group=(start,count,n,t)=>{
+   const run=steps.slice(start,start+count),last=run.at(-1)
+   if(run.length!==count||run.some(p=>!p.m))return
+   steps.splice(start,count,{...run[0],n,t:t||run.map(p=>p.t).join(' '),m:run.map(p=>p.m).join(' '),ok:last.ok,after:last.after})
+  }
+  switch(c.id){
+   case 'w-joined':group(0,2,'Check your pair','Turn the top and turn it back. See how the two white pieces travel together? Leave them joined.');break
+   case 'w-smallone':case 'w-apart':case 'w-bigright':case 'w-bigleft':case 'w-jointop':case 'w-joinfront':
+    group(0,2,'Line up both sides');break
+   case 'w-smallnone':group(3,3,'Add the second triangle');group(0,3,'Join the first triangle');break
+   case 't-first-b':case 't-first-f':case 't-first-bl':
+    group(steps.length-2,2,'Tuck the pair away');group(steps.length-3,2,'Bring the corner to its triangle');break
+   case 't-second-f':case 't-second-b':group(0,2,'Join the second triangle');break
+   case 'm-pair':case 'm-big':case 'm-small1':case 'm-small2':case 'm-join':
+    group(0,3,'Line up the two sides');break
+   case 'm-swap1':case 'm-swap2':group(0,3,'Lift, slide and drop');break
+   case 's-learn':group(0,4,'Try the sledgehammer','Right down, left up, right up, left down. Watch the stack that starts at the back left. Where did it end up?');break
+   case 's-inright':case 's-inleft':group(0,2,'Bring the gap under the triple');break
+   case 'p-count':group(0,3,'Watch the side pair','Follow the corner as the top turns. Its side triangle stays behind. The pair on top travels together. After three turns you’re back where you started.');break
+   case 'y-learn':group(0,4,'Try the hedgeslammer','Right up, back to the right, right down, back to the left. Watch the strip where the top meets the back. It slides to your right on B′ and back on B.');break
+   case 'l-slice':group(0,2,'Try the slice and undo it','Turn the slice with Rs and bring it back with Rs′. Watch the outside face. It stays put.');break
+  }
+  if(/^m3-\d+$/.test(c.id)){
+   for(let i=steps.length-2;i>=0;i--)if(/^U'?$/.test(steps[i].m))group(i,2,'Line up and swap')
+  }
+ }
+ const cards=[
   {tag2:'Where we’re heading',n:B.head,t:paras(B.aim,B.why),show:goal},
   {tag2:'What you’ve got now',n:B.ask,t:B.look,note:'<b>Hold it:</b> '+(c.gripOwn||B.grip),pick:true,show:[{t:mine.length>1?'We’ll do this one: <b>'+c.name+'</b>. '+c.note:c.note||'We’re starting with this.',keep:true,cam:L.view},...under]},
   ...steps,
   {tag2:'Check it',n:'Did it work?',t:B.check,nextBit:next,cam:B.endCam||c.endCam,
    more:(B.again?'<button class="primary againBit" data-act="bit:'+B.again[0]+'">'+B.again[1]+'</button>':'')+(B.no?.length?'<div class="pno"><h3>What if it didn’t?</h3>'+more(B.no)+'</div>':'')+more(B.more),
    show:[{t:c.ok||B.done,at:-1,...(B.plain?{plain:true}:{keep:true}),cam:B.endCam||c.endCam}]}]
+ if(pid==='fto'&&(c.id==='s-tip'||c.id==='l-tipright')){
+  return [{...steps[0],t:paras(B.look,steps[0].t),note:B.grip},cards.at(-1)]
+ }
+ return cards
 }
 // the buttons above the puzzle, one for each job
 const bitTabs=()=>lesson.bits?.length>1?'<div class="bitTabs" role="group" aria-label="Where are you up to?">'+lesson.bits.map((b,i)=>'<button data-act="bit:'+b.id+'" class="'+(b===bitNow()?'on':'')+'"'+(b===bitNow()?' aria-current="step"':'')+'><i>'+(i+1)+'</i>'+b.name+'</button>').join('')+'</div>':''
@@ -278,7 +310,7 @@ function playScenes(from=0){
  sceneT=setTimeout(()=>{if(!sceneOn)return;if(scene<part().show.length-1)playScenes(scene+1);else{sceneOn=false;transport();partWords()}},(1500+say.length*48)/Math.max(.5,Math.min(1.5,data.speed)))
 }
 // called every time a page opens, and when the words get drawn again
-function partPage(keep){partDraw(keep);playLinks();tapWords($('instruct'))}
+function partPage(keep){partDraw(keep);playLinks();tapWords($("instruct"));pieceWords($("instruct"))}
 function partDraw(keep){
  loadParts()
  const on=parting(),el=$('instruct');stopScenes()
@@ -286,6 +318,10 @@ function partDraw(keep){
  el.querySelectorAll('.partBox,.oneBit').forEach(e=>e.remove())
  if(!on){
   if(lesson._ph!==undefined){lesson.phases=lesson._ph;lesson.stops=lesson._st}
+  if(pid==='fto'&&lesson.bits&&partList){
+   let end=0
+   lesson.stops=partList.filter(q=>q.m).map(q=>end+=split(q.m).length).slice(0,-1)
+  }
   sceneFrame=null
   if(partList&&!liveOn())el.querySelector('.line').insertAdjacentHTML('afterend','<button class="oneBit" data-act="onebit">'+ic('ListOrdered',16)+'Show me one bit at a time</button>')
   return
